@@ -1,0 +1,90 @@
+# 云膳外卖 · 接口清单（W1 后端闭环）
+
+- Base URL：`http://localhost:8080`（经 Nginx 时用 `http://localhost/api/...`）
+- 鉴权：除登录类接口外，一律 `Authorization: Bearer <token>`
+- 响应：统一 `{code, msg, data, timestamp}`；`code=200` 成功，401 未登录/串端，600 业务拒绝
+
+## 一、顾客端 `/api/user`
+
+| 方法 | 路径 | 说明 | 鉴权 |
+|---|---|---|---|
+| GET | `/api/user/auth/sms-code?phone=` | 取验证码（本地模拟，固定 1234） | 否 |
+| POST | `/api/user/auth/login` | 手机号 + 验证码登录，首次自动注册 | 否 |
+| GET | `/api/user/dish/menu` | 菜单：分类 + 在售菜品 | 是 |
+| GET | `/api/user/dish/shop-location` | 门店位置（模拟） | 是 |
+| POST | `/api/user/cart/add` | 加购物车 | 是 |
+| GET | `/api/user/cart/list` | 购物车（含合计） | 是 |
+| DELETE | `/api/user/cart/{id}` | 删一条 | 是 |
+| DELETE | `/api/user/cart/clear` | 清空 | 是 |
+| POST | `/api/user/order/submit` | 提交订单 | 是 |
+| POST | `/api/user/order/{id}/pay` | 模拟支付 | 是 |
+| GET | `/api/user/order/list?status=` | 我的订单 | 是 |
+| GET | `/api/user/order/{id}` | 订单详情（含明细） | 是 |
+
+## 二、商家端 `/api/shop`
+
+| 方法 | 路径 | 说明 |
+|---|---|---|
+| POST | `/api/shop/auth/login` | 商家登录（username/password，无需 token） |
+| GET | `/api/shop/order/list?status=` | 订单列表（按状态筛） |
+| GET | `/api/shop/order/{id}` | 订单详情 |
+| POST | `/api/shop/order/{id}/accept` | 接单 `2→3` |
+| POST | `/api/shop/order/{id}/reject?reason=` | 拒单退款 `2→7` |
+| POST | `/api/shop/order/{id}/deliver` | 派送 `3→4` |
+| POST | `/api/shop/order/{id}/complete` | 完成 `4→5` |
+
+## 三、curl 全链路示例（可直接粘贴）
+
+```bash
+API=http://127.0.0.1:8080
+
+# 1. 顾客登录（验证码固定 1234）
+UT=$(curl -s -X POST $API/api/user/auth/login -H "Content-Type: application/json" \
+  -d '{"phone":"13800138000","code":"1234"}' | python -c "import sys,json;print(json.load(sys.stdin)['data']['token'])")
+
+# 2. 看菜单
+curl -s $API/api/user/dish/menu -H "Authorization: Bearer $UT"
+
+# 3. 加购物车（宫保鸡丁 x2）
+curl -s -X POST $API/api/user/cart/add -H "Authorization: Bearer $UT" \
+  -H "Content-Type: application/json" -d '{"dishId":1,"number":2}'
+
+# 4. 下单（amount 可传，只作篡改检测；真实金额后端重算）
+curl -s -X POST $API/api/user/order/submit -H "Authorization: Bearer $UT" \
+  -H "Content-Type: application/json" \
+  -d '{"addressBookId":1,"items":[{"dishId":1,"number":2}],"amount":56.00,
+       "idempotencyKey":"demo-001","clearCart":true}'
+
+# 5. 支付
+curl -s -X POST $API/api/user/order/1/pay -H "Authorization: Bearer $UT" \
+  -H "Content-Type: application/json" -d '{"payMethod":1}'
+
+# 6. 商家登录 + 接单/派送/完成
+ST=$(curl -s -X POST $API/api/shop/auth/login -H "Content-Type: application/json" \
+  -d '{"username":"shop01","password":"123456"}' | python -c "import sys,json;print(json.load(sys.stdin)['data']['token'])")
+curl -s -X POST $API/api/shop/order/1/accept   -H "Authorization: Bearer $ST"
+curl -s -X POST $API/api/shop/order/1/deliver  -H "Authorization: Bearer $ST"
+curl -s -X POST $API/api/shop/order/1/complete -H "Authorization: Bearer $ST"
+```
+
+## 四、关键约束（实现时不许绕开）
+
+1. **金额只信后端**：明细单价从 `dish.price` 取，`amount` 与重算结果不一致直接 600 拒绝。
+2. **状态只走 CAS**：`UPDATE ... WHERE id=? AND status=期望态`，影响行数≠1 即失败。
+3. **幂等**：下单靠 `orders.idempotency_key` 唯一索引，支付靠 `payment_record.order_id` 唯一索引。
+4. **三端隔离**：user/shop/admin 三套 audience + 三把独立密钥，串端一律 401。
+5. **超时兜底**：支付前先判 `order_time + 15min`，超时直接取消；定时任务每 60s 再扫一遍。
+
+## 五、测试账号
+
+| 端 | 账号 | 口令 |
+|---|---|---|
+| 顾客 | 手机号 13800138000 | 验证码 1234 |
+| 商家 | shop01 | 123456 |
+| 后台 | admin | 123456 |
+
+## 六、演示数据
+
+- 21 个菜品、7 个分类、2 个套餐
+- 3 笔种子订单：1 待付款 / 2 待接单 / 5 已完成（覆盖三条演示分支）
+- 测试会写库，演示前执行 `scripts\reset-demo-data.cmd` 复位

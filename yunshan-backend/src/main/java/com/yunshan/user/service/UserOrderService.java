@@ -1,0 +1,302 @@
+package com.yunshan.user.service;
+
+import com.baomidou.mybatisplus.core.conditions.query.LambdaQueryWrapper;
+import com.yunshan.common.constant.OrderStatus;
+import com.yunshan.common.exception.BusinessException;
+import com.yunshan.common.result.ErrorCode;
+import com.yunshan.common.util.MoneyUtils;
+import com.yunshan.mock.MockPayComponent;
+import com.yunshan.mock.MockPayResult;
+import com.yunshan.payment.entity.PaymentRecord;
+import com.yunshan.payment.service.PaymentRecordService;
+import com.yunshan.shop.entity.Dish;
+import com.yunshan.shop.mapper.DishMapper;
+import com.yunshan.shop.service.ShopConfigService;
+import com.yunshan.user.dto.OrderItemDTO;
+import com.yunshan.user.dto.OrderSubmitDTO;
+import com.yunshan.user.entity.AddressBook;
+import com.yunshan.user.entity.Order;
+import com.yunshan.user.entity.OrderDetail;
+import com.yunshan.user.mapper.AddressBookMapper;
+import com.yunshan.user.mapper.OrderDetailMapper;
+import com.yunshan.user.mapper.OrderMapper;
+import com.yunshan.user.vo.OrderSubmitVO;
+import com.yunshan.user.vo.PayVO;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
+import org.springframework.dao.DuplicateKeyException;
+import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
+
+import java.math.BigDecimal;
+import java.time.LocalDateTime;
+import java.time.format.DateTimeFormatter;
+import java.util.ArrayList;
+import java.util.LinkedHashMap;
+import java.util.List;
+import java.util.Map;
+import java.util.concurrent.ThreadLocalRandom;
+
+/**
+ * 下单与支付（核心链路 U-06 → U-07）。
+ *
+ * <p>三条不可妥协的规则：
+ * <ol>
+ *   <li>金额只信后端：明细价一律从 DB 取，前端传的合计只用来做篡改检测；</li>
+ *   <li>状态只走 CAS：{@code WHERE id=? AND status=期望态}，影响行数不为 1 就失败；</li>
+ *   <li>幂等：下单靠 idempotency_key 唯一索引，支付靠 payment_record.order_id 唯一索引。</li>
+ * </ol>
+ */
+@Service
+public class UserOrderService {
+
+    private static final Logger log = LoggerFactory.getLogger(UserOrderService.class);
+    private static final DateTimeFormatter NUMBER_TS = DateTimeFormatter.ofPattern("yyyyMMddHHmmss");
+
+    private final OrderMapper orderMapper;
+    private final OrderDetailMapper orderDetailMapper;
+    private final AddressBookMapper addressBookMapper;
+    private final DishMapper dishMapper;
+    private final CartService cartService;
+    private final PaymentRecordService paymentRecordService;
+    private final MockPayComponent mockPayComponent;
+    private final ShopConfigService shopConfigService;
+
+    public UserOrderService(OrderMapper orderMapper, OrderDetailMapper orderDetailMapper,
+                            AddressBookMapper addressBookMapper, DishMapper dishMapper,
+                            CartService cartService, PaymentRecordService paymentRecordService,
+                            MockPayComponent mockPayComponent, ShopConfigService shopConfigService) {
+        this.orderMapper = orderMapper;
+        this.orderDetailMapper = orderDetailMapper;
+        this.addressBookMapper = addressBookMapper;
+        this.dishMapper = dishMapper;
+        this.cartService = cartService;
+        this.paymentRecordService = paymentRecordService;
+        this.mockPayComponent = mockPayComponent;
+        this.shopConfigService = shopConfigService;
+    }
+
+    @Transactional
+    public OrderSubmitVO submit(Long userId, OrderSubmitDTO dto) {
+        String idemKey = trimToNull(dto.getIdempotencyKey());
+        if (idemKey != null) {
+            Order existing = findByIdempotencyKey(idemKey);
+            if (existing != null) {
+                assertOwner(existing, userId);
+                return new OrderSubmitVO(existing.getId(), existing.getNumber(),
+                        existing.getAmount(), existing.getStatus(), true);
+            }
+        }
+
+        AddressBook address = addressBookMapper.selectById(dto.getAddressBookId());
+        if (address == null) {
+            throw new BusinessException(ErrorCode.NOT_FOUND, "收货地址不存在");
+        }
+        if (!address.getUserId().equals(userId)) {
+            throw new BusinessException(ErrorCode.FORBIDDEN, "无权使用他人的收货地址");
+        }
+
+        BigDecimal total = MoneyUtils.zero();
+        List<OrderDetail> details = new ArrayList<>();
+        for (OrderItemDTO item : dto.getItems()) {
+            Dish dish = dishMapper.selectById(item.getDishId());
+            if (dish == null) {
+                throw new BusinessException(ErrorCode.NOT_FOUND, "菜品不存在：id=" + item.getDishId());
+            }
+            if (dish.getStatus() == null || dish.getStatus() != 1) {
+                throw new BusinessException(ErrorCode.BUSINESS_ERROR, "菜品「" + dish.getName() + "」已停售");
+            }
+            int number = item.getNumber() == null ? 1 : item.getNumber();
+            BigDecimal lineAmount = MoneyUtils.multiply(dish.getPrice(), number);
+
+            OrderDetail detail = new OrderDetail();
+            detail.setDishId(dish.getId());
+            detail.setName(dish.getName());
+            detail.setImage(dish.getImage());
+            detail.setFlavor(item.getFlavor());
+            detail.setNumber(number);
+            detail.setAmount(lineAmount);
+            details.add(detail);
+
+            total = MoneyUtils.add(total, lineAmount);
+        }
+
+        if (total.compareTo(MoneyUtils.zero()) <= 0) {
+            throw new BusinessException(ErrorCode.PARAM_ERROR, "订单金额必须大于 0");
+        }
+        if (dto.getAmount() != null && !MoneyUtils.sameAmount(total, dto.getAmount())) {
+            throw new BusinessException(ErrorCode.BUSINESS_ERROR,
+                    "订单金额校验失败：页面金额 " + MoneyUtils.format(dto.getAmount())
+                            + "，实际应付 " + MoneyUtils.format(total) + "，请刷新菜单后重试");
+        }
+
+        Order order = new Order();
+        order.setNumber(generateOrderNumber());
+        order.setStatus(OrderStatus.PENDING_PAY);
+        order.setUserId(userId);
+        order.setAddressBookId(address.getId());
+        order.setConsignee(address.getConsignee());
+        order.setPhone(address.getPhone());
+        order.setAddress(address.fullAddress());
+        order.setAmount(total);
+        order.setRemark(dto.getRemark());
+        order.setPayMethod(dto.getPayMethod());
+        order.setOrderTime(LocalDateTime.now());
+        order.setIdempotencyKey(idemKey);
+
+        try {
+            orderMapper.insert(order);
+        } catch (DuplicateKeyException e) {
+            // 并发下同一幂等键同时插入，后到者回读已有订单
+            Order existing = findByIdempotencyKey(idemKey);
+            if (existing != null) {
+                assertOwner(existing, userId);
+                return new OrderSubmitVO(existing.getId(), existing.getNumber(),
+                        existing.getAmount(), existing.getStatus(), true);
+            }
+            throw new BusinessException(ErrorCode.BUSINESS_ERROR, "订单提交失败，请重试");
+        }
+
+        for (OrderDetail detail : details) {
+            detail.setOrderId(order.getId());
+            orderDetailMapper.insert(detail);
+        }
+
+        if (Boolean.TRUE.equals(dto.getClearCart())) {
+            cartService.clear(userId);
+        }
+        log.info("下单成功 orderId={} number={} amount={} items={}",
+                order.getId(), order.getNumber(), total, details.size());
+        return new OrderSubmitVO(order.getId(), order.getNumber(), total, order.getStatus(), false);
+    }
+
+    @Transactional
+    public PayVO pay(Long userId, Long orderId, Integer payMethod, String idempotencyKey) {
+        Order order = orderMapper.selectById(orderId);
+        if (order == null) {
+            throw new BusinessException(ErrorCode.NOT_FOUND, "订单不存在");
+        }
+        assertOwner(order, userId);
+
+        // 已支付：幂等返回，不重复扣款
+        if (order.getStatus() == OrderStatus.PENDING_ACCEPT) {
+            PaymentRecord paid = paymentRecordService.findByOrderId(orderId);
+            if (paid == null) {
+                throw new BusinessException(ErrorCode.SERVER_ERROR, "订单已支付但缺少支付流水，请联系管理员");
+            }
+            return new PayVO(orderId, order.getNumber(), paid.getPayNo(), paid.getTradeNo(),
+                    paid.getAmount(), order.getStatus(), true);
+        }
+
+        if (order.getStatus() != OrderStatus.PENDING_PAY) {
+            throw new BusinessException(ErrorCode.BUSINESS_ERROR,
+                    "当前订单状态为「" + OrderStatus.nameOf(order.getStatus()) + "」，不能支付");
+        }
+
+        // 兜底超时判定：定时任务可能还没跑到这一单
+        int timeoutMinutes = shopConfigService.getInt("order.timeout.minutes", 15);
+        if (order.getOrderTime() != null
+                && order.getOrderTime().plusMinutes(timeoutMinutes).isBefore(LocalDateTime.now())) {
+            int cancelled = orderMapper.cancelUnpaid(orderId, "超时未支付，自动取消");
+            if (cancelled == 1) {
+                log.info("支付时发现订单已超时，转已取消 orderId={}", orderId);
+                throw new BusinessException(ErrorCode.BUSINESS_ERROR, "订单已超时关闭，请重新下单");
+            }
+            throw new BusinessException(ErrorCode.BUSINESS_ERROR, "订单状态已变更，请刷新后重试");
+        }
+
+        Integer method = payMethod == null ? (order.getPayMethod() == null ? 1 : order.getPayMethod()) : payMethod;
+        MockPayResult payResult = mockPayComponent.pay(order.getNumber(), order.getAmount(), method);
+        if (!payResult.isSuccess()) {
+            throw new BusinessException(ErrorCode.BUSINESS_ERROR, payResult.getMessage());
+        }
+
+        int rows;
+        try {
+            PaymentRecord record = new PaymentRecord();
+            record.setOrderId(orderId);
+            record.setOrderNumber(order.getNumber());
+            record.setPayNo(payResult.getPayNo());
+            record.setTradeNo(payResult.getTradeNo());
+            record.setAmount(order.getAmount());
+            record.setPayMethod(method);
+            record.setStatus(1);
+            record.setPayTime(LocalDateTime.now());
+            record.setIdempotencyKey(trimToNull(idempotencyKey));
+            paymentRecordService.save(record);
+
+            rows = orderMapper.paySuccess(orderId, method);
+        } catch (DuplicateKeyException e) {
+            // 并发重复支付：唯一索引挡住了第二条流水，回读已成功的记录
+            PaymentRecord paid = paymentRecordService.findByOrderId(orderId);
+            if (paid != null) {
+                return new PayVO(orderId, order.getNumber(), paid.getPayNo(), paid.getTradeNo(),
+                        paid.getAmount(), OrderStatus.PENDING_ACCEPT, true);
+            }
+            throw new BusinessException(ErrorCode.BUSINESS_ERROR, "支付失败，请重试");
+        }
+
+        if (rows != 1) {
+            // 状态已被别人改走（超时取消/重复支付），整笔事务回滚，流水不留
+            throw new BusinessException(ErrorCode.BUSINESS_ERROR, "订单状态已变更，支付未生效");
+        }
+
+        log.info("支付成功 orderId={} number={} payNo={} amount={}",
+                orderId, order.getNumber(), payResult.getPayNo(), order.getAmount());
+        return new PayVO(orderId, order.getNumber(), payResult.getPayNo(), payResult.getTradeNo(),
+                order.getAmount(), OrderStatus.PENDING_ACCEPT, false);
+    }
+
+    public List<Order> list(Long userId, Integer status) {
+        LambdaQueryWrapper<Order> query = new LambdaQueryWrapper<Order>()
+                .eq(Order::getUserId, userId)
+                .orderByDesc(Order::getOrderTime);
+        if (status != null) {
+            query.eq(Order::getStatus, status);
+        }
+        return orderMapper.selectList(query);
+    }
+
+    public Map<String, Object> detail(Long userId, Long orderId) {
+        Order order = orderMapper.selectById(orderId);
+        if (order == null) {
+            throw new BusinessException(ErrorCode.NOT_FOUND, "订单不存在");
+        }
+        assertOwner(order, userId);
+        List<OrderDetail> details = orderDetailMapper.selectList(
+                new LambdaQueryWrapper<OrderDetail>().eq(OrderDetail::getOrderId, orderId));
+        Map<String, Object> result = new LinkedHashMap<>();
+        result.put("order", order);
+        result.put("details", details);
+        result.put("statusText", OrderStatus.nameOf(order.getStatus()));
+        return result;
+    }
+
+    private Order findByIdempotencyKey(String key) {
+        if (key == null) {
+            return null;
+        }
+        List<Order> list = orderMapper.selectList(
+                new LambdaQueryWrapper<Order>().eq(Order::getIdempotencyKey, key));
+        return list.isEmpty() ? null : list.get(0);
+    }
+
+    private void assertOwner(Order order, Long userId) {
+        if (!order.getUserId().equals(userId)) {
+            throw new BusinessException(ErrorCode.FORBIDDEN, "无权访问他人的订单");
+        }
+    }
+
+    private String generateOrderNumber() {
+        return "YS" + LocalDateTime.now().format(NUMBER_TS)
+                + String.format("%04d", ThreadLocalRandom.current().nextInt(10000));
+    }
+
+    private String trimToNull(String value) {
+        if (value == null) {
+            return null;
+        }
+        String trimmed = value.trim();
+        return trimmed.isEmpty() ? null : trimmed;
+    }
+}

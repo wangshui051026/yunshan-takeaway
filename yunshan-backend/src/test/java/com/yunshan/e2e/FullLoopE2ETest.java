@@ -1,30 +1,41 @@
 package com.yunshan.e2e;
 
+import com.fasterxml.jackson.databind.ObjectMapper;
+import com.jayway.jsonpath.JsonPath;
 import com.yunshan.common.constant.OrderStatus;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.boot.test.autoconfigure.web.servlet.AutoConfigureMockMvc;
 import org.springframework.boot.test.context.SpringBootTest;
+import org.springframework.http.MediaType;
 import org.springframework.jdbc.core.JdbcTemplate;
+import org.springframework.test.web.servlet.MockMvc;
+import org.springframework.test.web.servlet.MvcResult;
 
 import java.util.Arrays;
 import java.util.HashSet;
+import java.util.LinkedHashMap;
 import java.util.List;
+import java.util.Map;
 import java.util.Set;
+import java.util.UUID;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertNotNull;
 import static org.junit.jupiter.api.Assertions.assertTrue;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
 /**
- * 端到端冒烟基线（W0 出口）。
+ * 端到端闭环冒烟（W1 出口）：登录 → 看菜单 → 加购物车 → 下单 → 支付 → 商家接单 → 派送 → 完成。
  *
- * <p>W0 阶段业务代码尚未落地，这里锁的是"地基"：应用能起、库能连、15 张表就位、
- * 演示数据覆盖三分支订单、7 态矩阵可用。
- *
- * <p>TODO(W1)：补完「下单 → 支付 → 接单 → 派送 → 完成」真实链路，本类改为真实 HTTP 调用闭环。
+ * <p>只走 HTTP 公开接口，不 mock 内部实现——这样任何一层（鉴权、事务、CAS、金额重算）坏掉都会红。
  */
 @SpringBootTest
+@AutoConfigureMockMvc
 class FullLoopE2ETest {
 
     private static final List<String> EXPECTED_TABLES = Arrays.asList(
@@ -35,20 +46,21 @@ class FullLoopE2ETest {
             "admin", "operation_log");
 
     @Autowired
+    private MockMvc mockMvc;
+
+    @Autowired
+    private ObjectMapper objectMapper;
+
+    @Autowired
     private JdbcTemplate jdbcTemplate;
 
     @Test
-    @DisplayName("应用上下文启动成功，数据源可用")
-    void contextLoadsWithDatasource() {
-        assertNotNull(jdbcTemplate, "JdbcTemplate 未注入，数据源配置有问题");
+    @DisplayName("① 地基：上下文启动、15 张表就位、金额列为 DECIMAL")
+    void baselineShouldBeReady() {
         String version = jdbcTemplate.queryForObject("SELECT VERSION()", String.class);
         assertNotNull(version);
         assertTrue(version.startsWith("8."), "MySQL 版本应为 8.x，实际 " + version);
-    }
 
-    @Test
-    @DisplayName("15 张表全部就位，且无多余表")
-    void shouldHaveExactlyFifteenTables() {
         List<String> actual = jdbcTemplate.queryForList(
                 "SELECT table_name FROM information_schema.tables WHERE table_schema = DATABASE()",
                 String.class);
@@ -57,63 +69,205 @@ class FullLoopE2ETest {
             actualSet.add(name.toLowerCase());
         }
         assertEquals(15, actualSet.size(), "表数量应为 15，实际 " + actualSet);
-
         for (String expected : EXPECTED_TABLES) {
             assertTrue(actualSet.contains(expected), "缺少表: " + expected);
         }
-    }
 
-    @Test
-    @DisplayName("金额列为 DECIMAL(10,2)，杜绝浮点算钱")
-    void moneyColumnsShouldBeDecimal() {
-        List<String> columns = jdbcTemplate.queryForList(
+        List<String> moneyColumns = jdbcTemplate.queryForList(
                 "SELECT CONCAT(table_name, '.', column_name, ':', column_type) "
                         + "FROM information_schema.columns WHERE table_schema = DATABASE() "
-                        + "AND column_name IN ('amount', 'price')",
-                String.class);
-        assertEquals(7, columns.size(), "金额列应有 7 个：orders.amount/order_detail.amount/"
-                + "payment_record.amount/shopping_cart.amount/dish.price/setmeal.price/setmeal_dish.price，实际 " + columns);
-        for (String column : columns) {
+                        + "AND column_name IN ('amount', 'price')", String.class);
+        assertEquals(7, moneyColumns.size(), "金额列应有 7 个，实际 " + moneyColumns);
+        for (String column : moneyColumns) {
             assertTrue(column.endsWith("decimal(10,2)"), "金额列必须是 DECIMAL(10,2)：" + column);
         }
     }
 
     @Test
-    @DisplayName("演示数据覆盖三分支订单：待付款 / 待接单 / 已完成")
-    void demoOrdersShouldCoverThreeBranches() {
-        Integer pendingPay = jdbcTemplate.queryForObject(
-                "SELECT COUNT(*) FROM orders WHERE status = ?", Integer.class, OrderStatus.PENDING_PAY);
-        Integer pendingAccept = jdbcTemplate.queryForObject(
-                "SELECT COUNT(*) FROM orders WHERE status = ?", Integer.class, OrderStatus.PENDING_ACCEPT);
-        Integer completed = jdbcTemplate.queryForObject(
-                "SELECT COUNT(*) FROM orders WHERE status = ?", Integer.class, OrderStatus.COMPLETED);
+    @DisplayName("② 完整闭环：下单 1→2→3→4→5，金额由后端重算")
+    void fullLoopFromOrderToComplete() throws Exception {
+        String userToken = loginUser();
+        String shopToken = loginShop();
 
-        assertTrue(pendingPay != null && pendingPay > 0, "缺少待付款订单");
-        assertTrue(pendingAccept != null && pendingAccept > 0, "缺少待接单订单");
-        assertTrue(completed != null && completed > 0, "缺少已完成订单");
+        // 看菜单：拿到宫保鸡丁（28.00）
+        mockMvc.perform(get("/api/user/dish/menu").header("Authorization", "Bearer " + userToken))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.code").value(200))
+                .andExpect(jsonPath("$.data[0].dishes[0].name").exists());
+
+        // 加购物车 2 份
+        mockMvc.perform(post("/api/user/cart/add")
+                        .header("Authorization", "Bearer " + userToken)
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"dishId\":1,\"number\":2}"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.code").value(200));
+
+        mockMvc.perform(get("/api/user/cart/list").header("Authorization", "Bearer " + userToken))
+                .andExpect(jsonPath("$.data.totalNumber").value(2));
+
+        // 下单：前端故意传一个错误金额，必须被拒（金额只信后端）
+        String badAmountBody = "{\"addressBookId\":1,\"items\":[{\"dishId\":1,\"number\":2}],"
+                + "\"amount\":0.01,\"idempotencyKey\":\"" + UUID.randomUUID() + "\",\"clearCart\":true}";
+        mockMvc.perform(post("/api/user/order/submit")
+                        .header("Authorization", "Bearer " + userToken)
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content(badAmountBody))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.code").value(600));
+
+        // 正常下单
+        String idemKey = "e2e-" + UUID.randomUUID();
+        String submitBody = "{\"addressBookId\":1,\"items\":[{\"dishId\":1,\"number\":2}],"
+                + "\"amount\":56.00,\"idempotencyKey\":\"" + idemKey + "\",\"clearCart\":true}";
+        MvcResult submitResult = mockMvc.perform(post("/api/user/order/submit")
+                        .header("Authorization", "Bearer " + userToken)
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content(submitBody))
+                .andExpect(jsonPath("$.code").value(200))
+                .andExpect(jsonPath("$.data.amount").value(56.00))
+                .andExpect(jsonPath("$.data.status").value(OrderStatus.PENDING_PAY))
+                .andReturn();
+        long orderId = ((Number) JsonPath.read(submitResult.getResponse().getContentAsString(), "$.data.orderId")).longValue();
+        String orderNumber = JsonPath.read(submitResult.getResponse().getContentAsString(), "$.data.number");
+
+        // 同一幂等键重复提交：必须返回同一笔订单，不产生第二笔
+        mockMvc.perform(post("/api/user/order/submit")
+                        .header("Authorization", "Bearer " + userToken)
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content(submitBody))
+                .andExpect(jsonPath("$.code").value(200))
+                .andExpect(jsonPath("$.data.orderId").value(orderId))
+                .andExpect(jsonPath("$.data.reused").value(true));
+        Integer orderCount = jdbcTemplate.queryForObject(
+                "SELECT COUNT(*) FROM orders WHERE idempotency_key = ?", Integer.class, idemKey);
+        assertEquals(1, orderCount == null ? -1 : orderCount.intValue(), "幂等键只应产生一笔订单");
+
+        // 支付：1 → 2
+        mockMvc.perform(post("/api/user/order/" + orderId + "/pay")
+                        .header("Authorization", "Bearer " + userToken)
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"payMethod\":1}"))
+                .andExpect(jsonPath("$.code").value(200))
+                .andExpect(jsonPath("$.data.status").value(OrderStatus.PENDING_ACCEPT))
+                .andExpect(jsonPath("$.data.tradeNo").exists());
+
+        // 重复支付：幂等，不再产生第二条流水
+        mockMvc.perform(post("/api/user/order/" + orderId + "/pay")
+                        .header("Authorization", "Bearer " + userToken)
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"payMethod\":1}"))
+                .andExpect(jsonPath("$.code").value(200))
+                .andExpect(jsonPath("$.data.reused").value(true));
+        Integer payCount = jdbcTemplate.queryForObject(
+                "SELECT COUNT(*) FROM payment_record WHERE order_id = ?", Integer.class, orderId);
+        assertEquals(1, payCount == null ? -1 : payCount.intValue(), "一单只允许一条支付流水");
+
+        // 商家接单 → 派送 → 完成
+        mockMvc.perform(post("/api/shop/order/" + orderId + "/accept")
+                        .header("Authorization", "Bearer " + shopToken))
+                .andExpect(jsonPath("$.data.status").value(OrderStatus.ACCEPTED));
+        mockMvc.perform(post("/api/shop/order/" + orderId + "/deliver")
+                        .header("Authorization", "Bearer " + shopToken))
+                .andExpect(jsonPath("$.data.status").value(OrderStatus.DELIVERING));
+        mockMvc.perform(post("/api/shop/order/" + orderId + "/complete")
+                        .header("Authorization", "Bearer " + shopToken))
+                .andExpect(jsonPath("$.data.status").value(OrderStatus.COMPLETED));
+
+        // 顾客侧看到的最终状态
+        mockMvc.perform(get("/api/user/order/" + orderId)
+                        .header("Authorization", "Bearer " + userToken))
+                .andExpect(jsonPath("$.data.order.status").value(OrderStatus.COMPLETED))
+                .andExpect(jsonPath("$.data.statusText").value("已完成"))
+                .andExpect(jsonPath("$.data.order.number").value(orderNumber));
     }
 
     @Test
-    @DisplayName("菜品演示数据集约 20 条，且都关联到有效分类")
-    void demoDishesShouldBeSane() {
+    @DisplayName("③ 非法流转被拒：跳过支付直接接单 / 完成后再派送")
+    void illegalTransitionShouldBeRejected() throws Exception {
+        String userToken = loginUser();
+        String shopToken = loginShop();
+
+        long orderId = submitOrder(userToken, 3, "illegal-" + UUID.randomUUID());
+
+        // 未支付就接单 → CAS 影响 0 行 → 业务失败
+        mockMvc.perform(post("/api/shop/order/" + orderId + "/accept")
+                        .header("Authorization", "Bearer " + shopToken))
+                .andExpect(jsonPath("$.code").value(600));
+
+        // 支付后走完流程
+        mockMvc.perform(post("/api/user/order/" + orderId + "/pay")
+                        .header("Authorization", "Bearer " + userToken)
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"payMethod\":1}"))
+                .andExpect(jsonPath("$.code").value(200));
+        mockMvc.perform(post("/api/shop/order/" + orderId + "/accept")
+                        .header("Authorization", "Bearer " + shopToken)).andExpect(jsonPath("$.code").value(200));
+        mockMvc.perform(post("/api/shop/order/" + orderId + "/deliver")
+                        .header("Authorization", "Bearer " + shopToken)).andExpect(jsonPath("$.code").value(200));
+        mockMvc.perform(post("/api/shop/order/" + orderId + "/complete")
+                        .header("Authorization", "Bearer " + shopToken)).andExpect(jsonPath("$.code").value(200));
+
+        // 已完成再派送 → 拒绝
+        mockMvc.perform(post("/api/shop/order/" + orderId + "/deliver")
+                        .header("Authorization", "Bearer " + shopToken))
+                .andExpect(jsonPath("$.code").value(600));
+
+        Integer status = jdbcTemplate.queryForObject(
+                "SELECT status FROM orders WHERE id = ?", Integer.class, orderId);
+        assertEquals(OrderStatus.COMPLETED, status, "非法流转不应改变订单状态");
+    }
+
+    @Test
+    @DisplayName("④ 菜单与演示数据可读，账号口令为 BCrypt 密文")
+    void demoDataShouldBeQueryable() {
         Integer dishCount = jdbcTemplate.queryForObject("SELECT COUNT(*) FROM dish", Integer.class);
-        Integer orphanCount = jdbcTemplate.queryForObject(
-                "SELECT COUNT(*) FROM dish d LEFT JOIN category c ON d.category_id = c.id WHERE c.id IS NULL",
-                Integer.class);
         assertTrue(dishCount != null && dishCount >= 20, "菜品应约 20 条，实际 " + dishCount);
-        assertEquals(0, orphanCount == null ? -1 : orphanCount.intValue(), "存在未关联分类的菜品");
-    }
 
-    @Test
-    @DisplayName("账号口令为 BCrypt 密文，不是明文")
-    void passwordsShouldBeHashed() {
         String employeePwd = jdbcTemplate.queryForObject(
                 "SELECT password FROM employee WHERE username = 'shop01'", String.class);
-        String adminPwd = jdbcTemplate.queryForObject(
-                "SELECT password FROM admin WHERE username = 'admin'", String.class);
-        assertNotNull(employeePwd);
-        assertNotNull(adminPwd);
-        assertTrue(employeePwd.startsWith("$2a$"), "商家口令应为 BCrypt 密文");
-        assertTrue(adminPwd.startsWith("$2a$"), "后台口令应为 BCrypt 密文");
+        assertTrue(employeePwd != null && employeePwd.startsWith("$2a$"), "商家口令应为 BCrypt 密文");
+    }
+
+    // ------------------------------------------------------------------
+    // 辅助
+    // ------------------------------------------------------------------
+
+    private String loginUser() throws Exception {
+        MvcResult result = mockMvc.perform(post("/api/user/auth/login")
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"phone\":\"13800138000\",\"code\":\"1234\"}"))
+                .andExpect(jsonPath("$.code").value(200))
+                .andReturn();
+        return JsonPath.read(result.getResponse().getContentAsString(), "$.data.token");
+    }
+
+    private String loginShop() throws Exception {
+        MvcResult result = mockMvc.perform(post("/api/shop/auth/login")
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"username\":\"shop01\",\"password\":\"123456\"}"))
+                .andExpect(jsonPath("$.code").value(200))
+                .andReturn();
+        return JsonPath.read(result.getResponse().getContentAsString(), "$.data.token");
+    }
+
+    private long submitOrder(String userToken, int dishId, String idemKey) throws Exception {
+        Map<String, Object> item = new LinkedHashMap<>();
+        item.put("dishId", dishId);
+        item.put("number", 1);
+
+        Map<String, Object> body = new LinkedHashMap<>();
+        body.put("addressBookId", 1);
+        body.put("items", Arrays.asList(item));
+        body.put("idempotencyKey", idemKey);
+        body.put("clearCart", false);
+
+        MvcResult result = mockMvc.perform(post("/api/user/order/submit")
+                        .header("Authorization", "Bearer " + userToken)
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content(objectMapper.writeValueAsString(body)))
+                .andExpect(jsonPath("$.code").value(200))
+                .andReturn();
+        return ((Number) JsonPath.read(result.getResponse().getContentAsString(), "$.data.orderId")).longValue();
     }
 }

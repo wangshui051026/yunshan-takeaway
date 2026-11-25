@@ -25,6 +25,7 @@
         <mybatis-plus.version>3.5.3</mybatis-plus.version>
         <jjwt.version>0.9.1</jjwt.version>
         <mysql.version>8.0.30</mysql.version>
+        <lombok.version>1.18.30</lombok.version>
     </properties>
 
     <dependencies>
@@ -72,6 +73,13 @@
         <dependency>
             <groupId>org.springframework.security</groupId>
             <artifactId>spring-security-crypto</artifactId>
+        </dependency>
+
+        <dependency>
+            <groupId>org.projectlombok</groupId>
+            <artifactId>lombok</artifactId>
+            <version>${lombok.version}</version>
+            <scope>provided</scope>
         </dependency>
 
         <dependency>
