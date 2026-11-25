@@ -1,0 +1,131 @@
+-- =====================================================================
+-- 云膳外卖 · 演示数据（C6：固化小集合，20+ 菜品，覆盖三分支订单）
+-- 前置：先执行 schema.sql
+-- 用法：mysql -uroot -p --default-character-set=utf8mb4 yunshan < demo_data.sql
+-- 账号口令统一为 123456（BCrypt 密文，见 employee/admin）
+-- =====================================================================
+
+USE `yunshan`;
+SET NAMES utf8mb4;
+
+-- ---------------------------------------------------------------------
+-- 店铺参数（图片走本地存储 + Nginx /images）
+-- ---------------------------------------------------------------------
+INSERT INTO `shop_config` (`id`, `config_key`, `config_value`, `remark`) VALUES
+(1, 'shop.name', '云膳小馆', '店铺名称'),
+(2, 'shop.notice', '本店为课程设计演示店，支付与短信均为本地模拟', '店铺公告'),
+(3, 'image.upload.dir', 'D:/xxxxxxxxxxxxxxxxxx/yunshan-takeaway/uploads', '图片本地存储目录'),
+(4, 'image.base.url', '/images', 'Nginx 静态图片访问前缀'),
+(5, 'order.timeout.minutes', '15', '待付款超时取消分钟数'),
+(6, 'pay.mock.fail.rate', '0', '模拟支付失败概率 0~1，用于演示失败分支'),
+(7, 'order.auto.accept', '0', '1=自动接单（压测/演示用），0=人工接单');
+
+-- ---------------------------------------------------------------------
+-- 分类：1-6 菜品分类，7 套餐分类
+-- ---------------------------------------------------------------------
+INSERT INTO `category` (`id`, `type`, `name`, `sort`, `status`) VALUES
+(1, 1, '本店热销', 1, 1),
+(2, 1, '招牌荤菜', 2, 1),
+(3, 1, '清爽素菜', 3, 1),
+(4, 1, '例汤', 4, 1),
+(5, 1, '主食', 5, 1),
+(6, 1, '饮品', 6, 1),
+(7, 2, '超值套餐', 7, 1);
+
+-- ---------------------------------------------------------------------
+-- 菜品 21 道
+-- ---------------------------------------------------------------------
+INSERT INTO `dish` (`id`, `name`, `category_id`, `price`, `image`, `description`, `status`, `sort`) VALUES
+(1,  '宫保鸡丁',   1, 28.00, '/images/dish/gongbao.jpg',   '花生米脆，微辣回甜', 1, 1),
+(2,  '麻婆豆腐',   1, 18.00, '/images/dish/mapo.jpg',     '麻辣鲜香，嫩豆腐',   1, 2),
+(3,  '水煮肉片',   1, 38.00, '/images/dish/shuizhu.jpg',  '厚切里脊，红油滚烫', 1, 3),
+(4,  '鱼香肉丝',   1, 26.00, '/images/dish/yuxiang.jpg',  '酸甜微辣，下饭首选', 1, 4),
+(5,  '红烧肉',     2, 42.00, '/images/dish/hongshao.jpg', '慢炖两小时，肥而不腻', 1, 1),
+(6,  '糖醋排骨',   2, 45.00, '/images/dish/tangcu.jpg',   '外酥里嫩，酸甜适口', 1, 2),
+(7,  '干锅花菜',   2, 24.00, '/images/dish/huacai.jpg',   '腊肉同炒，锅气足',   1, 3),
+(8,  '清炒时蔬',   3, 12.00, '/images/dish/shishu.jpg',   '当日鲜蔬，少油清炒', 1, 1),
+(9,  '蒜蓉西兰花', 3, 16.00, '/images/dish/xilanhua.jpg', '蒜香浓郁，脆嫩',     1, 2),
+(10, '手撕包菜',   3, 14.00, '/images/dish/baocai.jpg',   '干辣椒炝炒，爽脆',   1, 3),
+(11, '番茄蛋汤',   4, 10.00, '/images/dish/fanqie.jpg',   '家常味道，开胃',     1, 1),
+(12, '冬瓜排骨汤', 4, 22.00, '/images/dish/donggua.jpg',  '清甜解腻，炖足一小时', 1, 2),
+(13, '紫菜蛋花汤', 4,  8.00, '/images/dish/zicai.jpg',    '清淡爽口',           1, 3),
+(14, '米饭',       5,  2.00, '/images/dish/mifan.jpg',    '东北珍珠米',         1, 1),
+(15, '蛋炒饭',     5, 15.00, '/images/dish/chaofan.jpg',  '粒粒分明，配火腿丁', 1, 2),
+(16, '手工面',     5, 12.00, '/images/dish/mian.jpg',     '现擀面条，骨汤打底', 1, 3),
+(17, '酸梅汤',     6,  6.00, '/images/dish/suanmei.jpg',  '冰镇解辣',           1, 1),
+(18, '柠檬水',     6,  5.00, '/images/dish/ningmeng.jpg', '鲜柠檬现泡',         1, 2),
+(19, '可乐',       6,  4.00, '/images/dish/kele.jpg',     '冰镇罐装',           1, 3),
+(20, '冰红茶',     6,  4.00, '/images/dish/binghongcha.jpg', '冰镇瓶装',        1, 4),
+(21, '豆浆',       6,  3.00, '/images/dish/doujiang.jpg', '现磨无糖',           1, 5);
+
+-- ---------------------------------------------------------------------
+-- 口味：辣度 / 忌口（JSON 数组字符串）
+-- ---------------------------------------------------------------------
+INSERT INTO `dish_flavor` (`dish_id`, `name`, `value`) VALUES
+(1, '辣度', '["不辣","微辣","中辣","重辣"]'),
+(2, '辣度', '["微辣","中辣","重辣"]'),
+(3, '辣度', '["微辣","中辣","重辣"]'),
+(3, '忌口', '["不要香菜","不要葱","免蒜"]'),
+(5, '忌口', '["少糖","不要葱"]'),
+(16, '主食选择', '["细面","宽面","刀削面"]');
+
+-- ---------------------------------------------------------------------
+-- 套餐
+-- ---------------------------------------------------------------------
+INSERT INTO `setmeal` (`id`, `name`, `category_id`, `price`, `image`, `description`, `status`) VALUES
+(1, '单人工作餐', 7, 32.00, '/images/setmeal/work.jpg', '宫保鸡丁 + 米饭 + 紫菜蛋花汤', 1),
+(2, '双人套餐',   7, 72.00, '/images/setmeal/double.jpg', '红烧肉 + 清炒时蔬 + 2 份米饭 + 酸梅汤', 1);
+
+INSERT INTO `setmeal_dish` (`setmeal_id`, `dish_id`, `name`, `price`, `copies`) VALUES
+(1, 1,  '宫保鸡丁',   28.00, 1),
+(1, 14, '米饭',        2.00, 1),
+(1, 13, '紫菜蛋花汤',  8.00, 1),
+(2, 5,  '红烧肉',     42.00, 1),
+(2, 8,  '清炒时蔬',   12.00, 1),
+(2, 14, '米饭',        2.00, 2),
+(2, 17, '酸梅汤',      6.00, 1);
+
+-- ---------------------------------------------------------------------
+-- 账号：商家 + 后台 + 顾客（口令均为 123456）
+-- ---------------------------------------------------------------------
+INSERT INTO `employee` (`id`, `username`, `password`, `name`, `phone`, `status`) VALUES
+(1, 'shop01', '$2a$10$NbC1i95vrJaEi.OY/e7uCuJndgr6xrfzNnGJ5/pgHdGMyeOowCshS', '张店长', '13900001111', 1);
+
+INSERT INTO `admin` (`id`, `username`, `password`, `name`, `phone`, `role`, `status`) VALUES
+(1, 'admin', '$2a$10$NbC1i95vrJaEi.OY/e7uCuJndgr6xrfzNnGJ5/pgHdGMyeOowCshS', '系统管理员', '13900002222', 1, 1);
+
+INSERT INTO `user` (`id`, `openid`, `nickname`, `phone`, `gender`, `status`) VALUES
+(1, 'mock_openid_0001', '李小雨', '13800138000', 2, 1),
+(2, 'mock_openid_0002', '王大山', '13800138001', 1, 1);
+
+INSERT INTO `address_book` (`id`, `user_id`, `consignee`, `phone`, `province`, `city`, `district`, `detail`, `label`, `is_default`) VALUES
+(1, 1, '李小雨', '13800138000', '广东省', '深圳市', '南山区', '科技园南路 8 号 3 栋 502', '公司', 1),
+(2, 2, '王大山', '13800138001', '广东省', '深圳市', '福田区', '莲花路 66 号 A 座 1201', '家', 1);
+
+-- ---------------------------------------------------------------------
+-- 三分支演示订单：待付款 / 待接单（已支付）/ 已完成
+-- ---------------------------------------------------------------------
+INSERT INTO `orders` (`id`, `number`, `status`, `user_id`, `address_book_id`, `consignee`, `phone`, `address`, `amount`, `remark`, `pay_method`, `order_time`, `checkout_time`, `complete_time`, `idempotency_key`) VALUES
+(1, 'YS20261125000001', 1, 1, 1, '李小雨', '13800138000', '广东省深圳市南山区科技园南路 8 号 3 栋 502', 30.00, '少放辣', NULL, '2026-11-25 11:30:00', NULL, NULL, 'demo-idem-0001'),
+(2, 'YS20261125000002', 2, 1, 1, '李小雨', '13800138000', '广东省深圳市南山区科技园南路 8 号 3 栋 502', 44.00, '', 1, '2026-11-25 12:01:00', '2026-11-25 12:02:10', NULL, 'demo-idem-0002'),
+(3, 'YS20261125000003', 5, 2, 2, '王大山', '13800138001', '广东省深圳市福田区莲花路 66 号 A 座 1201', 32.00, '餐具一份', 1, '2026-11-24 18:20:00', '2026-11-24 18:21:00', '2026-11-24 19:05:00', 'demo-idem-0003');
+
+INSERT INTO `order_detail` (`order_id`, `dish_id`, `setmeal_id`, `name`, `image`, `flavor`, `number`, `amount`) VALUES
+(1, 1,  NULL, '宫保鸡丁', '/images/dish/gongbao.jpg', '微辣', 1, 28.00),
+(1, 14, NULL, '米饭',     '/images/dish/mifan.jpg',   NULL,   1,  2.00),
+(2, 5,  NULL, '红烧肉',   '/images/dish/hongshao.jpg','不要葱', 1, 42.00),
+(2, 14, NULL, '米饭',     '/images/dish/mifan.jpg',   NULL,   1,  2.00),
+(3, NULL, 1,  '单人工作餐','/images/setmeal/work.jpg', NULL, 1, 32.00);
+
+INSERT INTO `payment_record` (`order_id`, `order_number`, `pay_no`, `trade_no`, `amount`, `pay_method`, `status`, `pay_time`, `idempotency_key`) VALUES
+(2, 'YS20261125000002', 'PAY202611251202100001', 'MOCKTRADE0000000001', 44.00, 1, 1, '2026-11-25 12:02:10', 'demo-pay-idem-0001'),
+(3, 'YS20261125000003', 'PAY202611241821000001', 'MOCKTRADE0000000002', 32.00, 1, 1, '2026-11-24 18:21:00', 'demo-pay-idem-0002');
+
+-- ---------------------------------------------------------------------
+-- 校验
+-- ---------------------------------------------------------------------
+SELECT 'dish' AS t, COUNT(*) AS c FROM `dish`
+UNION ALL SELECT 'orders', COUNT(*) FROM `orders`
+UNION ALL SELECT 'orders_status_1', COUNT(*) FROM `orders` WHERE `status` = 1
+UNION ALL SELECT 'orders_status_2', COUNT(*) FROM `orders` WHERE `status` = 2
+UNION ALL SELECT 'orders_status_5', COUNT(*) FROM `orders` WHERE `status` = 5;

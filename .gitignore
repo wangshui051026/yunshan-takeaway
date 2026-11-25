@@ -1,0 +1,34 @@
+# ===== Java / Maven =====
+target/
+*.class
+*.jar
+!.mvn/wrapper/maven-wrapper.jar
+*.war
+
+# ===== IDE =====
+.idea/
+*.iml
+*.ipr
+*.iws
+.vscode/
+.settings/
+.classpath
+.project
+
+# ===== Node / 前端 =====
+node_modules/
+dist/
+.npm
+*.log
+npm-debug.log*
+yarn-error.log*
+
+# ===== 运行时产物 =====
+logs/
+*.pid
+uploads/
+!docs/
+
+# ===== 系统 =====
+Thumbs.db
+.DS_Store

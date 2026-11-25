@@ -1,0 +1,63 @@
+# 云膳外卖 YunShan
+
+单人软件工程课程设计。纯本地模拟的在线外卖点餐平台：顾客小程序下单 → 模拟支付 → 商家接单派送 → 后台管理，全链路无真实第三方依赖。
+
+## 技术栈（版本已锁定，勿改）
+
+| 层 | 技术 | 版本 |
+|---|---|---|
+| 后端 | Spring Boot | 2.7.18 |
+| 语言 | JDK | 1.8 |
+| 持久层 | MyBatis-Plus | 3.5.3 |
+| 数据库 | MySQL | 8.0（驱动 8.0.30） |
+| 缓存 | Redis | 5.0.14 |
+| 鉴权 | jjwt | 0.9.1 |
+| 商家/后台前端 | Vue2 + Element UI | 2.6.14 / 2.15.14 |
+| 顾客端 | 微信小程序 | 基础库 2.30 |
+
+## 端口分配
+
+| 端口 | 用途 |
+|---|---|
+| 3306 | MySQL |
+| 6379 | Redis |
+| 8080 | 后端 Spring Boot |
+| 8081 | 商家端 dev server |
+| 80 | Nginx（/api 反代、/images 静态、/shop、/admin） |
+
+## 目录
+
+```
+yunshan-takeaway/
+├── yunshan-backend/       # Spring Boot 单体后端（三端共用）
+├── yunshan-miniprogram/   # 顾客端微信小程序
+├── yunshan-shop-web/      # 商家端 Vue2
+├── yunshan-admin-web/     # 后台端 Vue2
+├── scripts/               # 启停脚本、数据快照
+├── docs/                  # 过程文档、接口集合、部署说明
+├── nginx/nginx.conf       # 80 端口统一入口
+└── .ai-memory/            # 基线 / 交接 / 日志
+```
+
+## 本地启动
+
+```bash
+# 1. 基础设施（D:\xxxxxxxxxxxxxxxxxx 下的脚本）
+启动Redis.cmd
+启动Nginx.cmd
+
+# 2. 建库建表
+mysql -uroot -p123456 < yunshan-backend/src/main/resources/db/schema.sql
+mysql -uroot -p123456 yunshan < yunshan-backend/src/main/resources/db/demo_data.sql
+
+# 3. 后端（JDK8 + Maven）
+cd yunshan-backend
+mvn spring-boot:run
+
+# 4. 冒烟
+mvn test
+```
+
+## 口径基线
+
+所有实现必须以 `.ai-memory/baseline.md` 为准：7 态订单矩阵、15 张表、C1–C6 决策、红线落点。文档与实现冲突时，以实现校验测试（`mvn test`）为准。
