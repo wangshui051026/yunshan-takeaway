@@ -23,6 +23,7 @@
 | 6379 | Redis |
 | 8080 | 后端 Spring Boot |
 | 8081 | 商家端 dev server |
+| 8082 | 后台端 dev server |
 | 80 | Nginx（/api 反代、/images 静态、/shop、/admin） |
 
 ## 目录
