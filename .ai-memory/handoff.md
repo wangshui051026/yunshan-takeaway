@@ -2,31 +2,52 @@
 
 ## 当前进度
 
-- 阶段：W0 已完成，即将进入 W1（薄片闭环）
-- 更新：2026-11-25
+- 阶段：W0 完成；W1 后端闭环完成，**剩三端最小页面**
+- 更新：2026-11-25 深夜
+- 最近提交：`4a4a709 feat(w1): 后端闭环打通`
 
 ## 已完成
 
-1. 基线冻结（V1.2，C1–C6 已确认）。
-2. 环境体检全绿：JDK 1.8.0_512 / Maven 3.8.8 / MySQL 8.0.46（root/123456，`caching_sha2_password`）/ Redis 5.0.14 PONG / Nginx 1.22.1 监听 80 / Node 22 / Git 2.55 / 8080、8081、8082 空闲 / 微信开发者工具就位。
-3. 目录骨架 + `git init`。
-4. 依赖版本已锁：Boot 2.7.18、MyBatis-Plus 3.5.3、jjwt 0.9.1、mysql-connector 8.0.30、spring-security-crypto（仅 BCrypt）。
-5. 契约类：`Result` / `ErrorCode`（200/400/401/403/404/500/600）/ `OrderStatus`（7 态 + 转移矩阵）/ `BusinessException` / `GlobalExceptionHandler` / `MoneyUtils` / `MaskUtils` / `JwtTokenProvider`（三端独立密钥）。
-6. 库表：`yunshan` 库 + 15 张表 + 演示数据（21 菜品、三分支订单、商家/后台账号口令均为 123456）。
-7. 冒烟基线：`mvn test` 15 个用例全绿。
+### W0（基线）
+1. 环境体检 12/12 全绿（JDK8 / Maven3.8.8 / MySQL8.0.46 / Redis / Nginx80 / Node / Git / 端口）。
+2. monorepo 骨架 + git 基线；依赖版本锁死（无 latest/*）。
+3. 契约：Result / ErrorCode / OrderStatus(7 态矩阵) / BusinessException / 全局异常 / MoneyUtils / MaskUtils / JwtTokenProvider。
+4. 15 张表 + 演示数据（21 菜品、三分支订单、账号 123456）。
 
-## 下一步（W1 薄片闭环）
+### W1 后端（2026-11-25 完成）
+5. 数据层：10 个 entity + mapper；`OrderMapper` 内置 CAS 方法（paySuccess / cancelUnpaid / accept / rejectAndRefund / deliver / complete / selectTimeoutUnpaidIds）。
+6. mock 三组件：`MockPayComponent`（失败率读 `shop_config.pay.mock.fail.rate`）、`MockSmsComponent`（固定 1234）、`MockLocationComponent`。
+7. 接口：`/api/user/{auth,dish,cart,order}`、`/api/shop/{auth,order}` 共 18 个端点，清单见 `docs/api.md`。
+8. 鉴权：`AuthInterceptor` 按路径前缀判 audience，三端独立密钥，串端 401。
+9. 定时任务：`OrderTimeoutTask` 每 60s 扫超时未支付订单（BR-01），逐单 try/catch。
+10. 测试：21 个用例全绿；并发 20 轮实测「支付胜 2 / 取消胜 18」，异常数据 0 条。
 
-1. 建 `dish`/`category`/`orders`/`order_detail`/`payment_record` 的 entity + mapper。
-2. `UserDishController` 菜品浏览、`UserCartController` 加购物车、`UserOrderController` 提交订单（后端重算金额、幂等键）。
-3. `MockPayComponent` + 支付接口（`1→2`，写 `payment_record`）。
-4. `ShopOrderController` 接单/派送/完成（`2→3→4→5`，条件更新）。
-5. 三端各一个最小页面；`FullLoopE2ETest` 改为真实 HTTP 闭环。
-6. JWT 拦截器（三端 audience 校验）+ 越权拦截。
+## 下一步（W1 收尾：三端最小页面）
+
+1. **商家端**（优先，能立刻看到闭环）：`yunshan-shop-web` 用 vue-cli 脚手架 + Element UI，页面：登录 → 订单列表（按状态 tab）→ 接单/派送/完成按钮，轮询或手刷即可。
+2. **小程序**：`yunshan-miniprogram` 三页（菜单、购物车、订单详情），`wx.request` 带 token。
+3. **后台端**：先只放登录页壳，W4 再补功能。
+4. 联调：Nginx `/shop` `/admin` 反代已就绪，跨域已在 `WebMvcConfig` 放开 8081/8082。
+
+## 常用命令
+
+```bash
+# 后端
+export JAVA_HOME=D:/xxxxxxxxxxxxxxxxxx/jdk8
+export PATH=$JAVA_HOME/bin:D:/xxxxxxxxxxxxxxxxxx/apache-maven-3.8.8/bin:$PATH
+cd D:/xxxxxxxxxxxxxxxxxx/yunshan-takeaway/yunshan-backend
+mvn spring-boot:run          # 8080
+mvn test                     # 21 用例
+
+# 演示库复位（测试会污染数据）
+scripts\reset-demo-data.cmd
+```
 
 ## 已知坑
 
-- 系统级 `JAVA_HOME` 指向已删除的 `E:\3333\jdk17`，新终端要靠用户级变量生效；用 `终端-JDK8.cmd` 最稳。
-- Redis / Nginx 都是手动启动，机器重启后必须 `scripts\start-all.cmd`。
-- 端口 8082 给后台端，已在 nginx 与 package.json 中固定；改端口要三处同步（nginx / package.json / 文档）。
-- `orders.idempotency_key` 与 `payment_record.idempotency_key` 是 UNIQUE，NULL 可重复，接入时不要用空串占位。
+- 系统级 `JAVA_HOME` 指向已删除的 `E:\3333\jdk17`，靠用户级变量生效；用 `终端-JDK8.cmd` 最稳。
+- Redis / Nginx 手动启动（`scripts\start-all.cmd`），机器重启后必须重拉。
+- Nginx 必须用项目 conf 启动（`-p nginx/ -c nginx/nginx.conf`），否则 `/api` 反代与 `/images` 不生效；`nginx/temp`、`nginx/logs` 目录缺了会 emerg 退出。
+- `orders.idempotency_key`、`payment_record.order_id`、`payment_record.pay_no` 均为唯一索引；空串会互相冲突，代码里已把空串转 null。
+- 并发支付时第二个线程可能因 RR 快照读不到已提交流水而抛"支付失败"，属预期（前端表现=重试即可），测试只断言不产生第二条流水。
+- 沙箱禁 `sc.exe` / `reg.exe` / `WMIC.exe`，查服务用 `netstat` / `tasklist`。

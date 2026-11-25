@@ -12,3 +12,16 @@
 - `mvn test`：15 个用例全绿（上下文、15 表、DECIMAL 金额、三分支数据、7 态矩阵、Result 契约、BCrypt 口令）。
 
 结论：W0 出口达成，可进 W1 薄片闭环。
+
+## 2026-11-25 深夜 · W1 后端闭环（下单→支付→接单→派送→完成）
+
+- 数据层：10 个 entity + mapper。`OrderMapper` 用注解写 CAS：paySuccess/cancelUnpaid/accept/rejectAndRefund/deliver/complete + selectTimeoutUnpaidIds，统一 `WHERE id=? AND status=期望态`。
+- mock 三组件落地（零真实第三方）：MockPay 失败率读 `shop_config`、MockSms 固定 1234、MockLocation 固定坐标。
+- 业务：DishQueryService（菜单分组）、CartService（同菜品同口味合并）、UserOrderService（后端重算金额+幂等+超时兜底+支付）、ShopOrderService（四类流转）、OrderTimeoutTask（BR-01，60s 扫描）。
+- 鉴权：AuthInterceptor + WebMvcConfig，路径前缀判 audience，跨端令牌 401；CORS 放行 8081/8082。
+- 测试从 15 → 21 个：FullLoopE2ETest 改为真实 MockMvc 闭环（含金额篡改拒绝、幂等回放、非法流转拒绝）；AuthIsolationTest 五项；PayVsTimeoutTest 三项。
+- 并发实测：20 轮支付 vs 取消，支付胜 2 / 取消胜 18，跨表核对异常记录 0 条（已取消却有流水 0、已支付无流水 0）。
+- 真实服务 curl 验证：62.00 订单走完 1→2→3→4→5，用户令牌打商家接口 401。
+- 演示库已用 schema+demo 复位；新增 `scripts/reset-demo-data.cmd`；新增 `docs/api.md`。
+- 提交 `4a4a709`。剩余：三端最小页面（W1 收尾）。
+
