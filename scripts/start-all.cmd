@@ -8,10 +8,14 @@ echo [1/4] Redis ...
 start "Redis Server" /D "%ROOT%\redis" redis-server.exe redis.windows.conf
 timeout /t 2 >nul
 
-echo [2/4] Nginx ...
+echo [2/4] Nginx (project conf) ...
+if not exist "%PROJ%\nginx\temp" mkdir "%PROJ%\nginx\temp"
+if not exist "%PROJ%\nginx\logs" mkdir "%PROJ%\nginx\logs"
+if not exist "%PROJ%\uploads\dish" mkdir "%PROJ%\uploads\dish"
+if not exist "%PROJ%\uploads\setmeal" mkdir "%PROJ%\uploads\setmeal"
 tasklist /fi "imagename eq nginx.exe" | find /i "nginx.exe" >nul
 if errorlevel 1 (
-    start "" /D "%ROOT%\nginx-1.22.1" nginx.exe
+    start "" /D "%PROJ%\nginx" "%ROOT%\nginx-1.22.1\nginx.exe" -p "%PROJ%\nginx/" -c "%PROJ%\nginx\nginx.conf"
 ) else (
     echo     nginx already running
 )
