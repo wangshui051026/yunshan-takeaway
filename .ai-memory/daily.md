@@ -25,3 +25,13 @@
 - 演示库已用 schema+demo 复位；新增 `scripts/reset-demo-data.cmd`；新增 `docs/api.md`。
 - 提交 `4a4a709`。剩余：三端最小页面（W1 收尾）。
 
+## 2026-11-26 上午 · 商家端页面（W1 收尾第一步）
+
+- 脚手架：vue-cli5 + Vue2.6.14 + Element UI 2.15.14；`vue.config.js` dev 8081、`/api` 代理 127.0.0.1:8080；`.npmrc` 指 npmmirror。
+- 页面：Login（预填 shop01/123456）、OrderList（5 个状态 tab、接单/拒单填原因/派送/完成、详情弹窗、8s 轮询开关）。
+- 请求层：axios 拦截器自动带 Bearer、`code!==200` 统一提示、401 清 token 回登录页；路由守卫拦未登录。
+- 踩坑：`npm install` 首跑被沙箱 safe-delete 拦在 npm 缓存清理（>50 文件/轮），改用项目内 `--cache .npm-cache` 后 34s 装完；该目录已加 .gitignore。
+- 验证：build 通过（app 13KB、vendors 915KB）；dev 8081 + 后端 8080 同时起，页面 HTML 正常、`/api` 代理登录返回「张店长」、待接单 1 笔；浏览器截图确认表格与状态标签已渲染。
+- 提交 `67698a5`。剩余：小程序三页 + 后台登录壳。
+
+

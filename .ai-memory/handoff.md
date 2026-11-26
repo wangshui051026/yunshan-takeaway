@@ -2,9 +2,9 @@
 
 ## 当前进度
 
-- 阶段：W0 完成；W1 后端闭环完成，**剩三端最小页面**
-- 更新：2026-11-25 深夜
-- 最近提交：`4a4a709 feat(w1): 后端闭环打通`
+- 阶段：W0 完成；W1 后端闭环 + 商家端页面完成，**剩小程序与后台登录壳**
+- 更新：2026-11-26 上午
+- 最近提交：`67698a5 feat(w1-web): 商家端可操作页面`
 
 ## 已完成
 
@@ -22,12 +22,18 @@
 9. 定时任务：`OrderTimeoutTask` 每 60s 扫超时未支付订单（BR-01），逐单 try/catch。
 10. 测试：21 个用例全绿；并发 20 轮实测「支付胜 2 / 取消胜 18」，异常数据 0 条。
 
-## 下一步（W1 收尾：三端最小页面）
+### W1 商家端页面（2026-11-26 完成）
+11. `yunshan-shop-web`：vue-cli5 + Vue2.6.14 + Element UI 2.15.14；`vue.config.js` dev 8081 + `/api` 代理 8080。
+12. `api/request.js`：自动带 Bearer、`code!==200` 统一 Message 提示、401 清 token 回登录页。
+13. `views/Login.vue`：账号密码登录（演示账号已预填 shop01/123456），token 存 localStorage。
+14. `views/OrderList.vue`：五个状态 tab、接单/拒单（填原因）/派送/完成、详情弹窗含明细、8s 轮询可开关。
+15. 验证：`npm run build` 通过（app 13KB / vendors 915KB）；dev server 起在 8081，页面 HTML 正常、`/api` 代理登录返回「张店长」、待接单列表返回 1 笔；浏览器实拍页面已渲染出表格与状态标签。
 
-1. **商家端**（优先，能立刻看到闭环）：`yunshan-shop-web` 用 vue-cli 脚手架 + Element UI，页面：登录 → 订单列表（按状态 tab）→ 接单/派送/完成按钮，轮询或手刷即可。
-2. **小程序**：`yunshan-miniprogram` 三页（菜单、购物车、订单详情），`wx.request` 带 token。
-3. **后台端**：先只放登录页壳，W4 再补功能。
-4. 联调：Nginx `/shop` `/admin` 反代已就绪，跨域已在 `WebMvcConfig` 放开 8081/8082。
+## 下一步（W1 收尾）
+
+1. **小程序三页**：`yunshan-miniprogram` 用原生小程序（基础库 2.30），页面：菜单（分类 + 菜品 + 加购）、购物车（改数量/结算）、订单详情（状态 + 支付按钮）。`utils/request.js` 带 token，登录走 `/api/user/auth/sms-code` + `/login`（验证码固定 1234）。
+2. **后台端登录壳**：`yunshan-admin-web` 只放登录页 + 空白框架，W4 再补账号/统计/日志（需要先写 `/api/admin/auth/login`）。
+3. 前端联调注意：小程序不走 devServer 代理，`baseURL` 直接写 `http://localhost:8080`，且需在开发者工具里勾选「不校验合法域名」。
 
 ## 常用命令
 
@@ -38,6 +44,11 @@ export PATH=$JAVA_HOME/bin:D:/xxxxxxxxxxxxxxxxxx/apache-maven-3.8.8/bin:$PATH
 cd D:/xxxxxxxxxxxxxxxxxx/yunshan-takeaway/yunshan-backend
 mvn spring-boot:run          # 8080
 mvn test                     # 21 用例
+
+# 商家端（另开一个终端）
+cd D:/xxxxxxxxxxxxxxxxxx/yunshan-takeaway/yunshan-shop-web
+npm run serve                # 8081，自动代理 /api → 8080
+npm run build                # 产物在 dist/
 
 # 演示库复位（测试会污染数据）
 scripts\reset-demo-data.cmd

@@ -59,6 +59,20 @@ mvn spring-boot:run
 mvn test
 ```
 
+## 商家端（Vue2 + Element UI）
+
+```bash
+cd yunshan-shop-web
+npm install          # 首次；若沙箱限制缓存清理，加 --cache .npm-cache
+npm run serve        # http://localhost:8081 ，/api 自动代理到 8080
+```
+
+登录账号：`shop01 / 123456`。页面按状态分 tab，可接单、拒单（填原因）、派送、完成，8 秒自动刷新可关。
+
+## 接口文档
+
+见 `docs/api.md`（18 个接口 + 可直接粘贴的 curl 全链路）。
+
 ## 口径基线
 
 所有实现必须以 `.ai-memory/baseline.md` 为准：7 态订单矩阵、15 张表、C1–C6 决策、红线落点。文档与实现冲突时，以实现校验测试（`mvn test`）为准。
