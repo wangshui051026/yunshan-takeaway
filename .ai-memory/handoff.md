@@ -52,6 +52,13 @@
 25. 修复 Redis 停机拖慢主链路：`ShopConfigService` 加 30 秒熔断 + Redis 超时 300ms；并发测试 86s → 2.1s，21 用例在 Redis 停机时全绿。
 26. 验证：按小程序调用顺序 curl 走通（登录→菜单→加购→改量→地址→提交→支付→详情，含"不传地址"分支）；JSON 与 JS 语法全部校验通过。未做真机/模拟器运行（开发者工具 CLI 端口未开启）。
 
+### 小程序模拟器实测修正（2026-11-26 下午）
+27. 在微信开发者工具里实跑发现并修掉两个布局问题：
+    - 分类横滑栏 `scroll-view` 高度塌陷，被下方菜品卡压住 → 显式 `height: 100rpx` + `align-items: center`。
+    - 购物车地址卡右侧「默认」标签溢出卡片 → `.addr/.addr-main` 加 `overflow: hidden`，`.addr-line1` 允许换行。
+28. 补 tabBar 图标：原先无图标时底栏是灰色纯文字；用 PIL 生成 81×81 双色 PNG（点餐/购物车/订单各两态）放 `images/`，`backgroundColor` 改纸色 `#faf7f2`。
+29. 待真机确认：模拟器里 tabBar 底色仍显示为灰（配置已写死纸色），怀疑是模拟器渲染，真机再验。
+
 ## 下一步（W1 收尾）
 
 1. **后台登录壳**（W1 最后一项）：后端加 `Admin` entity/mapper + `AdminAuthService` + `POST /api/admin/auth/login`（BCrypt，audience=ADMIN，复用 `admin` 表的 admin/123456）；前端 `yunshan-admin-web` 复用商家端的 tokens/base + AppShell，只放登录页与空白框架。W4 再补账号/统计/日志。

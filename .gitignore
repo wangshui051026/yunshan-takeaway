@@ -39,3 +39,6 @@ nginx/logs/
 
 # ===== 前端本地缓存（避免 npm 缓存清理触发沙箱限制）=====
 .npm-cache/
+
+# ===== 微信开发者工具个人配置（含本机偏好）=====
+yunshan-miniprogram/project.private.config.json

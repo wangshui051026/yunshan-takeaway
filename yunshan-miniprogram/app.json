@@ -17,20 +17,26 @@
   "tabBar": {
     "color": "#8c8175",
     "selectedColor": "#c8452b",
-    "backgroundColor": "#ffffff",
+    "backgroundColor": "#faf7f2",
     "borderStyle": "white",
     "list": [
       {
         "pagePath": "pages/menu/menu",
-        "text": "点餐"
+        "text": "点餐",
+        "iconPath": "images/tab-menu.png",
+        "selectedIconPath": "images/tab-menu-on.png"
       },
       {
         "pagePath": "pages/cart/cart",
-        "text": "购物车"
+        "text": "购物车",
+        "iconPath": "images/tab-cart.png",
+        "selectedIconPath": "images/tab-cart-on.png"
       },
       {
         "pagePath": "pages/orders/orders",
-        "text": "订单"
+        "text": "订单",
+        "iconPath": "images/tab-order.png",
+        "selectedIconPath": "images/tab-order-on.png"
       }
     ]
   },

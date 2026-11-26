@@ -52,10 +52,13 @@
 
 /* ---------------- 分类 ---------------- */
 .cats {
+  /* scroll-view 高度会塌，必须显式给高度，否则会被下面的列表压住 */
+  height: 100rpx;
   margin: 24rpx -24rpx 0;
   padding: 0 24rpx;
   white-space: nowrap;
   display: flex;
+  align-items: center;
 }
 
 .cat {
@@ -81,7 +84,7 @@
 
 /* ---------------- 菜品 ---------------- */
 .list {
-  margin-top: 20rpx;
+  margin-top: 8rpx;
 }
 
 .dish {
