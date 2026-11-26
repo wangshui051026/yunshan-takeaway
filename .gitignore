@@ -26,7 +26,14 @@ yarn-error.log*
 # ===== 运行时产物 =====
 logs/
 *.pid
-uploads/
+# 图片是演示必需品，只忽略非图片的临时文件
+uploads/*
+!uploads/dish/
+!uploads/setmeal/
+uploads/dish/*
+!uploads/dish/*.jpg
+uploads/setmeal/*
+!uploads/setmeal/*.jpg
 !docs/
 
 # ===== 系统 =====
