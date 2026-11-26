@@ -1,0 +1,60 @@
+<view class="page">
+  <view class="hero">
+    <view class="hero-row">
+      <view class="logo serif">云膳</view>
+      <view class="hero-text">
+        <view class="shop-name">云膳小馆</view>
+        <view class="shop-meta">
+          <text wx:if="{{shop.distanceKm}}">距你 {{shop.distanceKm}} km · 约 {{shop.deliveryMinutes}} 分钟</text>
+          <text wx:else>正在获取门店信息…</text>
+        </view>
+      </view>
+    </view>
+    <view class="notice">本店为课程设计演示店，支付与短信均为本地模拟</view>
+  </view>
+
+  <scroll-view class="cats" scroll-x enable-flex show-scrollbar="{{false}}">
+    <view
+      wx:for="{{categories}}"
+      wx:key="id"
+      class="cat {{index === activeIndex ? 'is-active' : ''}}"
+      data-index="{{index}}"
+      bindtap="onCategory"
+    >{{item.name}}</view>
+  </scroll-view>
+
+  <view class="list">
+    <block wx:if="{{current.dishes.length}}">
+      <view class="dish" wx:for="{{current.dishes}}" wx:key="id">
+        <view class="thumb">{{item.initial}}</view>
+        <view class="dish-main">
+          <view class="dish-name">{{item.name}}</view>
+          <view class="dish-desc">{{item.description || '本店招牌'}}</view>
+          <view class="dish-foot">
+            <text class="price amount">¥{{item.priceText}}</text>
+            <view class="add" data-id="{{item.id}}" catchtap="onAdd">＋</view>
+          </view>
+        </view>
+      </view>
+    </block>
+    <view wx:else class="empty">
+      <view class="empty-title">这个分类还没有菜</view>
+      <view>换个分类看看</view>
+    </view>
+  </view>
+
+  <view class="cart-space"></view>
+
+  <view class="cartbar {{cart.totalNumber > 0 ? 'is-on' : ''}}" bindtap="goCart">
+    <view class="cartbar-left">
+      <view class="bag">
+        <view class="bag-count">{{cart.totalNumber}}</view>
+      </view>
+      <view class="cartbar-sum">
+        <text class="sum amount">¥{{cart.totalAmountText}}</text>
+        <text class="sum-label">已选 {{cart.totalNumber}} 件</text>
+      </view>
+    </view>
+    <view class="cartbar-btn">去结算</view>
+  </view>
+</view>

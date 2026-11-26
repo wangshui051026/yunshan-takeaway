@@ -17,7 +17,6 @@ import com.yunshan.user.dto.OrderSubmitDTO;
 import com.yunshan.user.entity.AddressBook;
 import com.yunshan.user.entity.Order;
 import com.yunshan.user.entity.OrderDetail;
-import com.yunshan.user.mapper.AddressBookMapper;
 import com.yunshan.user.mapper.OrderDetailMapper;
 import com.yunshan.user.mapper.OrderMapper;
 import com.yunshan.user.vo.OrderSubmitVO;
@@ -55,7 +54,7 @@ public class UserOrderService {
 
     private final OrderMapper orderMapper;
     private final OrderDetailMapper orderDetailMapper;
-    private final AddressBookMapper addressBookMapper;
+    private final AddressService addressService;
     private final DishMapper dishMapper;
     private final CartService cartService;
     private final PaymentRecordService paymentRecordService;
@@ -63,12 +62,12 @@ public class UserOrderService {
     private final ShopConfigService shopConfigService;
 
     public UserOrderService(OrderMapper orderMapper, OrderDetailMapper orderDetailMapper,
-                            AddressBookMapper addressBookMapper, DishMapper dishMapper,
+                            AddressService addressService, DishMapper dishMapper,
                             CartService cartService, PaymentRecordService paymentRecordService,
                             MockPayComponent mockPayComponent, ShopConfigService shopConfigService) {
         this.orderMapper = orderMapper;
         this.orderDetailMapper = orderDetailMapper;
-        this.addressBookMapper = addressBookMapper;
+        this.addressService = addressService;
         this.dishMapper = dishMapper;
         this.cartService = cartService;
         this.paymentRecordService = paymentRecordService;
@@ -88,13 +87,8 @@ public class UserOrderService {
             }
         }
 
-        AddressBook address = addressBookMapper.selectById(dto.getAddressBookId());
-        if (address == null) {
-            throw new BusinessException(ErrorCode.NOT_FOUND, "收货地址不存在");
-        }
-        if (!address.getUserId().equals(userId)) {
-            throw new BusinessException(ErrorCode.FORBIDDEN, "无权使用他人的收货地址");
-        }
+        // 传了地址 id 就校验归属，没传就落到默认地址（小程序结算页可以不传）
+        AddressBook address = addressService.requireUsable(userId, dto.getAddressBookId());
 
         BigDecimal total = MoneyUtils.zero();
         List<OrderDetail> details = new ArrayList<>();

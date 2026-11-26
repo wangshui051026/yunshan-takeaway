@@ -3,6 +3,7 @@ package com.yunshan.user.controller;
 import com.yunshan.common.interceptor.AuthInterceptor;
 import com.yunshan.common.result.Result;
 import com.yunshan.user.dto.CartAddDTO;
+import com.yunshan.user.dto.CartNumberDTO;
 import com.yunshan.user.entity.ShoppingCart;
 import com.yunshan.user.service.CartService;
 import com.yunshan.user.vo.CartVO;
@@ -39,6 +40,13 @@ public class UserCartController {
     @GetMapping("/list")
     public Result<CartVO> list(@RequestAttribute(AuthInterceptor.ATTR_USER_ID) Long userId) {
         return Result.ok(cartService.list(userId));
+    }
+
+    /** 加减号：直接设定数量，<=0 删除该行。 */
+    @PostMapping("/number")
+    public Result<ShoppingCart> updateNumber(@RequestAttribute(AuthInterceptor.ATTR_USER_ID) Long userId,
+                                             @Valid @RequestBody CartNumberDTO dto) {
+        return Result.ok(cartService.updateNumber(userId, dto.getCartId(), dto.getNumber()));
     }
 
     @DeleteMapping("/{id}")

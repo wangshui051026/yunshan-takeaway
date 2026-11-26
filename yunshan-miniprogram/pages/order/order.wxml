@@ -1,0 +1,65 @@
+<view class="page">
+  <view class="status-card status-s{{order.status}}">
+    <view class="status-text">{{statusText}}</view>
+    <view class="status-sub mono">{{order.number}}</view>
+    <view class="status-hint" wx:if="{{order.status === 1}}">15 分钟内未支付将自动取消</view>
+    <view class="status-hint" wx:elif="{{order.status === 4}}">骑手正在路上，请保持电话畅通</view>
+    <view class="status-hint" wx:elif="{{order.status === 2}}">已支付，等待商家接单</view>
+  </view>
+
+  <view class="card block">
+    <view class="block-title">流转记录</view>
+    <view class="step {{item.state}}" wx:for="{{steps}}" wx:key="label">
+      <view class="node"></view>
+      <view class="step-body">
+        <view class="step-line">
+          <text class="step-label">{{item.label}}</text>
+          <text class="step-time">{{item.timeText}}</text>
+        </view>
+        <view class="step-reason" wx:if="{{item.reason}}">{{item.reason}}</view>
+      </view>
+    </view>
+  </view>
+
+  <view class="card block">
+    <view class="block-title">菜品明细</view>
+    <view class="item" wx:for="{{details}}" wx:key="id">
+      <text class="item-name">{{item.name}}</text>
+      <text class="item-flavor" wx:if="{{item.flavor}}">{{item.flavor}}</text>
+      <text class="item-num">×{{item.number}}</text>
+      <text class="item-amount amount">¥{{item.amountText}}</text>
+    </view>
+    <view class="total">
+      <text class="total-label">合计</text>
+      <text class="total-amount amount">¥{{order.amountText}}</text>
+    </view>
+  </view>
+
+  <view class="card block">
+    <view class="block-title">收货信息</view>
+    <view class="info-row">
+      <text class="k">收货人</text>
+      <text class="v">{{order.consignee}} · {{order.phone}}</text>
+    </view>
+    <view class="info-row">
+      <text class="k">地址</text>
+      <text class="v">{{order.address}}</text>
+    </view>
+    <view class="info-row" wx:if="{{order.remark}}">
+      <text class="k">备注</text>
+      <text class="v">{{order.remark}}</text>
+    </view>
+  </view>
+
+  <view class="bottom-space"></view>
+
+  <view class="footer" wx:if="{{canPay}}">
+    <view class="footer-sum">
+      <text class="footer-label">应付</text>
+      <text class="footer-amount amount">¥{{order.amountText}}</text>
+    </view>
+    <view class="footer-btn {{paying ? 'btn-disabled' : ''}}" bindtap="onPay">
+      {{paying ? '支付中…' : '立即支付'}}
+    </view>
+  </view>
+</view>

@@ -4,7 +4,6 @@ import lombok.Data;
 
 import javax.validation.Valid;
 import javax.validation.constraints.NotEmpty;
-import javax.validation.constraints.NotNull;
 import java.math.BigDecimal;
 import java.util.List;
 
@@ -17,7 +16,7 @@ import java.util.List;
 @Data
 public class OrderSubmitDTO {
 
-    @NotNull(message = "地址不能为空")
+    /** 不传则使用默认地址。 */
     private Long addressBookId;
 
     @Valid

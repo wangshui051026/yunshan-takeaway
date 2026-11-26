@@ -1,0 +1,235 @@
+.page {
+  min-height: 100vh;
+  padding: 24rpx 24rpx 0;
+}
+
+/* ---------------- 地址 ---------------- */
+.addr {
+  display: flex;
+  align-items: center;
+  padding: 28rpx;
+  margin-bottom: 20rpx;
+}
+
+.addr-main {
+  flex: 1;
+  min-width: 0;
+}
+
+.addr-line1 {
+  display: flex;
+  align-items: center;
+}
+
+.addr-name {
+  font-size: 30rpx;
+  font-weight: 600;
+}
+
+.addr-phone {
+  margin-left: 16rpx;
+  font-size: 24rpx;
+  color: var(--ink-500);
+}
+
+.addr-tag {
+  margin-left: 12rpx;
+  padding: 2rpx 12rpx;
+  border-radius: var(--r-full);
+  background: var(--surface-2);
+  font-size: 20rpx;
+  color: var(--ink-400);
+}
+
+.addr-detail {
+  margin-top: 10rpx;
+  font-size: 24rpx;
+  color: var(--ink-500);
+  line-height: 1.5;
+}
+
+.addr-note {
+  flex: none;
+  margin-left: 20rpx;
+  font-size: 20rpx;
+  color: var(--ember-600);
+  border: 1rpx solid var(--ember-100);
+  background: var(--ember-050);
+  border-radius: var(--r-full);
+  padding: 4rpx 14rpx;
+}
+
+/* ---------------- 列表 ---------------- */
+.list {
+  margin-bottom: 20rpx;
+}
+
+.row {
+  display: flex;
+  padding: 24rpx;
+}
+
+.row + .row {
+  border-top: 1rpx solid var(--line-soft);
+}
+
+.thumb {
+  flex: none;
+  width: 96rpx;
+  height: 96rpx;
+  margin-right: 20rpx;
+  border-radius: var(--r-md);
+  background: linear-gradient(160deg, var(--ember-050), var(--surface-2));
+  color: var(--ember-600);
+  font-family: Georgia, serif;
+  font-size: 36rpx;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.row-main {
+  flex: 1;
+  min-width: 0;
+}
+
+.row-name {
+  font-size: 28rpx;
+  font-weight: 600;
+}
+
+.row-flavor {
+  margin-top: 4rpx;
+  font-size: 22rpx;
+  color: var(--ink-400);
+}
+
+.row-foot {
+  margin-top: 12rpx;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+
+.row-price {
+  font-size: 30rpx;
+  color: var(--ember-600);
+}
+
+.stepper {
+  display: flex;
+  align-items: center;
+}
+
+.step {
+  width: 52rpx;
+  height: 52rpx;
+  border-radius: var(--r-full);
+  border: 1rpx solid var(--line);
+  color: var(--ink-700);
+  font-size: 30rpx;
+  line-height: 48rpx;
+  text-align: center;
+}
+
+.step:active {
+  background: var(--surface-2);
+}
+
+.step-num {
+  min-width: 56rpx;
+  text-align: center;
+  font-size: 26rpx;
+  font-variant-numeric: tabular-nums;
+}
+
+/* ---------------- 备注 ---------------- */
+.remark {
+  display: flex;
+  align-items: center;
+  padding: 24rpx 28rpx;
+}
+
+.remark-label {
+  flex: none;
+  font-size: 26rpx;
+  color: var(--ink-500);
+  margin-right: 20rpx;
+}
+
+.remark-input {
+  flex: 1;
+  font-size: 26rpx;
+}
+
+.ph {
+  color: var(--ink-300);
+}
+
+/* ---------------- 底部 ---------------- */
+.bottom-space {
+  height: 180rpx;
+}
+
+.footer {
+  position: fixed;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  height: 120rpx;
+  padding: 0 24rpx;
+  background: rgba(255, 255, 255, 0.97);
+  border-top: 1rpx solid var(--line);
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+
+.footer-sum {
+  display: flex;
+  align-items: baseline;
+}
+
+.footer-label {
+  font-size: 24rpx;
+  color: var(--ink-400);
+  margin-right: 8rpx;
+}
+
+.footer-amount {
+  font-size: 40rpx;
+  color: var(--ink-900);
+}
+
+.footer-count {
+  margin-left: 12rpx;
+  font-size: 22rpx;
+  color: var(--ink-400);
+}
+
+.footer-btn {
+  height: 80rpx;
+  padding: 0 44rpx;
+  border-radius: var(--r-full);
+  background: var(--ember-500);
+  color: #ffffff;
+  font-size: 28rpx;
+  font-weight: 600;
+  display: flex;
+  align-items: center;
+  box-shadow: 0 12rpx 26rpx -14rpx rgba(176, 58, 34, 0.8);
+}
+
+.footer-btn:active {
+  transform: scale(0.98);
+  background: var(--ember-600);
+}
+
+.go-menu {
+  margin-top: 32rpx;
+  width: 240rpx;
+  height: 76rpx;
+  margin-left: auto;
+  margin-right: auto;
+  font-size: 26rpx;
+}

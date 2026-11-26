@@ -1,0 +1,128 @@
+import { getCart, updateCartNumber, submitOrder, getAddressList } from '../../utils/api'
+import { hasToken } from '../../utils/request'
+import { money } from '../../utils/format'
+
+Page({
+  data: {
+    items: [],
+    total: { number: 0, amountText: '0.00', amount: 0 },
+    address: {},
+    remark: '',
+    loading: true,
+    submitting: false
+  },
+
+  onShow () {
+    if (!hasToken()) {
+      wx.reLaunch({ url: '/pages/login/login' })
+      return
+    }
+    this.load()
+  },
+
+  load () {
+    const cartTask = getCart()
+      .then(data => {
+        const cart = data || { items: [], totalNumber: 0, totalAmount: 0 }
+        const items = (cart.items || []).map(item => ({
+          id: item.id,
+          name: item.name,
+          flavor: item.flavor,
+          number: item.number,
+          dishId: item.dishId,
+          priceText: money(item.amount),
+          initial: (item.name || '菜').substring(0, 1)
+        }))
+        this.setData({
+          items,
+          total: {
+            number: cart.totalNumber || 0,
+            amount: cart.totalAmount || 0,
+            amountText: money(cart.totalAmount || 0)
+          },
+          loading: false
+        })
+      })
+      .catch(() => this.setData({ loading: false }))
+
+    const addressTask = getAddressList()
+      .then(list => {
+        if (list && list.length) {
+          const address = list[0]
+          this.setData({
+            address: {
+              id: address.id,
+              consignee: address.consignee,
+              phone: address.phone,
+              label: address.label,
+              fullAddress: (address.province || '') + (address.city || '')
+                + (address.district || '') + (address.detail || '')
+            }
+          })
+        }
+      })
+      .catch(() => {})
+
+    return Promise.all([cartTask, addressTask])
+  },
+
+  onStep (e) {
+    const cartId = Number(e.currentTarget.dataset.id)
+    const delta = Number(e.currentTarget.dataset.delta)
+    const target = this.data.items.find(item => item.id === cartId)
+    if (!target) return
+    const next = target.number + delta
+    if (next > 99) {
+      wx.showToast({ title: '单品最多 99 份', icon: 'none' })
+      return
+    }
+    updateCartNumber(cartId, next)
+      .then(() => this.load())
+      .catch(() => {})
+  },
+
+  onRemark (e) {
+    this.setData({ remark: e.detail.value })
+  },
+
+  goMenu () {
+    wx.switchTab({ url: '/pages/menu/menu' })
+  },
+
+  onSubmit () {
+    if (this.data.submitting) return
+    const { items, address, remark, total } = this.data
+    if (!items.length) {
+      wx.showToast({ title: '购物车是空的', icon: 'none' })
+      return
+    }
+    if (!address.id) {
+      wx.showToast({ title: '缺少收货地址', icon: 'none' })
+      return
+    }
+
+    const payload = {
+      addressBookId: address.id,
+      items: items.map(item => ({ dishId: item.dishId, number: item.number })),
+      amount: total.amount,
+      remark: remark || '',
+      payMethod: 1,
+      clearCart: true,
+      // 幂等键：同一份购物车重复点提交不会产生两笔订单
+      idempotencyKey: 'mp-' + Date.now() + '-' + Math.floor(Math.random() * 10000)
+    }
+
+    this.setData({ submitting: true })
+    submitOrder(payload)
+      .then(data => {
+        this.setData({ submitting: false })
+        wx.showToast({ title: '下单成功', icon: 'success' })
+        setTimeout(() => {
+          wx.navigateTo({ url: '/pages/order/order?id=' + data.orderId })
+        }, 500)
+      })
+      .catch(() => {
+        this.setData({ submitting: false })
+      })
+  }
+})

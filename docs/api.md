@@ -14,9 +14,12 @@
 | GET | `/api/user/dish/shop-location` | 门店位置（模拟） | 是 |
 | POST | `/api/user/cart/add` | 加购物车 | 是 |
 | GET | `/api/user/cart/list` | 购物车（含合计） | 是 |
+| POST | `/api/user/cart/number` | 改某行数量（`{cartId,number}`，≤0 即删） | 是 |
 | DELETE | `/api/user/cart/{id}` | 删一条 | 是 |
 | DELETE | `/api/user/cart/clear` | 清空 | 是 |
-| POST | `/api/user/order/submit` | 提交订单 | 是 |
+| GET | `/api/user/address/list` | 我的收货地址（默认排最前） | 是 |
+| GET | `/api/user/address/default` | 结算要用的那个地址 | 是 |
+| POST | `/api/user/order/submit` | 提交订单（不传 addressBookId 用默认地址） | 是 |
 | POST | `/api/user/order/{id}/pay` | 模拟支付 | 是 |
 | GET | `/api/user/order/list?status=` | 我的订单 | 是 |
 | GET | `/api/user/order/{id}` | 订单详情（含明细） | 是 |
@@ -88,3 +91,12 @@ curl -s -X POST $API/api/shop/order/1/complete -H "Authorization: Bearer $ST"
 - 21 个菜品、7 个分类、2 个套餐
 - 3 笔种子订单：1 待付款 / 2 待接单 / 5 已完成（覆盖三条演示分支）
 - 测试会写库，演示前执行 `scripts\reset-demo-data.cmd` 复位
+
+## 七、顾客端小程序
+
+目录 `yunshan-miniprogram`，原生小程序（基础库 2.30），无构建步骤。
+
+- 后端地址在 `utils/request.js` 里写死 `http://localhost:8080/api`（小程序不走 devServer 代理）
+- 微信开发者工具导入该目录，`project.config.json` 已设 `urlCheck: false`；若仍被拦，在「详情 → 本地设置」勾「不校验合法域名」
+- 页面：`pages/login`（手机号 + 固定验证码 1234）、`pages/menu`（分类 + 加购 + 购物车浮条）、`pages/cart`（改数量 / 备注 / 提交）、`pages/orders`（列表 + 筛选）、`pages/order`（详情 + 模拟支付）
+- tabBar 走原生（点餐 / 购物车 / 订单），无图标依赖图片资源

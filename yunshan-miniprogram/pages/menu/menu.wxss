@@ -1,0 +1,241 @@
+.page {
+  min-height: 100vh;
+  padding: 24rpx 24rpx 0;
+}
+
+/* ---------------- 门店信息 ---------------- */
+.hero {
+  background: var(--ink-900);
+  border-radius: var(--r-lg);
+  padding: 32rpx 30rpx;
+  color: #f4efe8;
+}
+
+.hero-row {
+  display: flex;
+  align-items: center;
+}
+
+.logo {
+  width: 84rpx;
+  height: 84rpx;
+  border-radius: 20rpx;
+  background: var(--ember-500);
+  color: #ffffff;
+  font-size: 30rpx;
+  letter-spacing: 2rpx;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  margin-right: 20rpx;
+}
+
+.shop-name {
+  font-size: 34rpx;
+  font-weight: 600;
+  letter-spacing: 1rpx;
+}
+
+.shop-meta {
+  margin-top: 6rpx;
+  font-size: 22rpx;
+  color: rgba(244, 239, 232, 0.6);
+}
+
+.notice {
+  margin-top: 24rpx;
+  padding-top: 20rpx;
+  border-top: 1rpx solid rgba(244, 239, 232, 0.14);
+  font-size: 22rpx;
+  color: rgba(244, 239, 232, 0.5);
+}
+
+/* ---------------- 分类 ---------------- */
+.cats {
+  margin: 24rpx -24rpx 0;
+  padding: 0 24rpx;
+  white-space: nowrap;
+  display: flex;
+}
+
+.cat {
+  display: inline-flex;
+  align-items: center;
+  height: 64rpx;
+  padding: 0 28rpx;
+  margin-right: 12rpx;
+  border-radius: var(--r-full);
+  background: var(--surface);
+  border: 1rpx solid var(--line);
+  font-size: 26rpx;
+  color: var(--ink-500);
+  transition: all 0.18s ease-out;
+}
+
+.cat.is-active {
+  background: var(--ink-900);
+  border-color: var(--ink-900);
+  color: #f7f3ec;
+  font-weight: 600;
+}
+
+/* ---------------- 菜品 ---------------- */
+.list {
+  margin-top: 20rpx;
+}
+
+.dish {
+  display: flex;
+  padding: 24rpx;
+  margin-bottom: 16rpx;
+  background: var(--surface);
+  border-radius: var(--r-md);
+  border: 1rpx solid var(--line);
+}
+
+.thumb {
+  flex: none;
+  width: 120rpx;
+  height: 120rpx;
+  margin-right: 20rpx;
+  border-radius: var(--r-md);
+  background: linear-gradient(160deg, var(--ember-050), var(--surface-2));
+  color: var(--ember-600);
+  font-family: Georgia, serif;
+  font-size: 44rpx;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.dish-main {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+}
+
+.dish-name {
+  font-size: 30rpx;
+  font-weight: 600;
+  color: var(--ink-900);
+}
+
+.dish-desc {
+  margin-top: 6rpx;
+  font-size: 22rpx;
+  color: var(--ink-400);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.dish-foot {
+  margin-top: auto;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding-top: 12rpx;
+}
+
+.price {
+  font-size: 32rpx;
+  color: var(--ember-600);
+}
+
+.add {
+  width: 56rpx;
+  height: 56rpx;
+  border-radius: var(--r-full);
+  background: var(--ember-500);
+  color: #ffffff;
+  font-size: 32rpx;
+  line-height: 52rpx;
+  text-align: center;
+  box-shadow: 0 8rpx 20rpx -10rpx rgba(176, 58, 34, 0.8);
+}
+
+.add:active {
+  transform: scale(0.92);
+  background: var(--ember-600);
+}
+
+/* ---------------- 底部购物车 ---------------- */
+.cart-space {
+  height: 180rpx;
+}
+
+.cartbar {
+  position: fixed;
+  left: 24rpx;
+  right: 24rpx;
+  bottom: 24rpx;
+  height: 104rpx;
+  padding: 0 12rpx 0 16rpx;
+  border-radius: var(--r-full);
+  background: var(--ink-900);
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  opacity: 0;
+  transform: translateY(24rpx);
+  pointer-events: none;
+  transition: opacity 0.24s ease-out, transform 0.24s cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+.cartbar.is-on {
+  opacity: 1;
+  transform: translateY(0);
+  pointer-events: auto;
+}
+
+.cartbar-left {
+  display: flex;
+  align-items: center;
+}
+
+.bag {
+  position: relative;
+  width: 76rpx;
+  height: 76rpx;
+  border-radius: var(--r-full);
+  background: rgba(247, 243, 236, 0.12);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.bag-count {
+  font-size: 26rpx;
+  font-weight: 700;
+  color: #f7f3ec;
+}
+
+.cartbar-sum {
+  margin-left: 18rpx;
+  display: flex;
+  flex-direction: column;
+  line-height: 1.25;
+}
+
+.sum {
+  font-size: 32rpx;
+  color: #ffffff;
+}
+
+.sum-label {
+  font-size: 20rpx;
+  color: rgba(247, 243, 236, 0.5);
+}
+
+.cartbar-btn {
+  height: 80rpx;
+  padding: 0 40rpx;
+  border-radius: var(--r-full);
+  background: var(--ember-500);
+  color: #ffffff;
+  font-size: 28rpx;
+  font-weight: 600;
+  display: flex;
+  align-items: center;
+}

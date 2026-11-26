@@ -1,0 +1,97 @@
+.page {
+  min-height: 100vh;
+  padding: 20rpx 24rpx 40rpx;
+}
+
+.filters {
+  white-space: nowrap;
+  display: flex;
+  margin: 0 -24rpx 20rpx;
+  padding: 0 24rpx;
+}
+
+.filter {
+  display: inline-flex;
+  align-items: center;
+  height: 60rpx;
+  padding: 0 26rpx;
+  margin-right: 12rpx;
+  border-radius: var(--r-full);
+  background: var(--surface);
+  border: 1rpx solid var(--line);
+  font-size: 24rpx;
+  color: var(--ink-500);
+}
+
+.filter.is-active {
+  background: var(--ink-900);
+  border-color: var(--ink-900);
+  color: #f7f3ec;
+  font-weight: 600;
+}
+
+.order {
+  background: var(--surface);
+  border: 1rpx solid var(--line);
+  border-radius: var(--r-md);
+  padding: 26rpx;
+  margin-bottom: 16rpx;
+}
+
+.order:active {
+  background: var(--surface-2);
+}
+
+.order-top {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+
+.order-no {
+  font-size: 24rpx;
+  color: var(--ink-500);
+}
+
+.order-mid {
+  margin-top: 16rpx;
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+}
+
+.order-time {
+  font-size: 22rpx;
+  color: var(--ink-400);
+}
+
+.order-amount {
+  font-size: 36rpx;
+  color: var(--ink-900);
+}
+
+.order-foot {
+  margin-top: 14rpx;
+  padding-top: 14rpx;
+  border-top: 1rpx solid var(--line-soft);
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+
+.order-addr {
+  flex: 1;
+  min-width: 0;
+  font-size: 22rpx;
+  color: var(--ink-400);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  margin-right: 16rpx;
+}
+
+.order-more {
+  flex: none;
+  font-size: 24rpx;
+  color: var(--ember-600);
+}

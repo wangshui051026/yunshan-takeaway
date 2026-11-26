@@ -69,6 +69,26 @@ public class CartService {
         return cart;
     }
 
+    /**
+     * 直接设置某一行数量；数量 <= 0 等价于删除。
+     * 金额按菜品现价重算，不信任前端传的金额。
+     */
+    public ShoppingCart updateNumber(Long userId, Long cartId, Integer number) {
+        ShoppingCart cart = shoppingCartMapper.selectById(cartId);
+        if (cart == null || !cart.getUserId().equals(userId)) {
+            throw new BusinessException(ErrorCode.NOT_FOUND, "购物车条目不存在");
+        }
+        if (number == null || number <= 0) {
+            shoppingCartMapper.deleteById(cartId);
+            return null;
+        }
+        Dish dish = cart.getDishId() == null ? null : dishMapper.selectById(cart.getDishId());
+        cart.setNumber(number);
+        cart.setAmount(dish == null ? MoneyUtils.zero() : MoneyUtils.multiply(dish.getPrice(), number));
+        shoppingCartMapper.updateById(cart);
+        return cart;
+    }
+
     public CartVO list(Long userId) {
         List<ShoppingCart> items = shoppingCartMapper.selectList(
                 new LambdaQueryWrapper<ShoppingCart>()

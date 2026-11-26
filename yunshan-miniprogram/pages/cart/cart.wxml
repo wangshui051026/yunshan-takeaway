@@ -1,0 +1,64 @@
+<view class="page">
+  <view class="addr card" wx:if="{{address.id}}">
+    <view class="addr-main">
+      <view class="addr-line1">
+        <text class="addr-name">{{address.consignee}}</text>
+        <text class="addr-phone">{{address.phone}}</text>
+        <text class="addr-tag" wx:if="{{address.label}}">{{address.label}}</text>
+      </view>
+      <view class="addr-detail">{{address.fullAddress}}</view>
+    </view>
+    <view class="addr-note">默认</view>
+  </view>
+
+  <block wx:if="{{items.length}}">
+    <view class="card list">
+      <view class="row" wx:for="{{items}}" wx:key="id">
+        <view class="thumb">{{item.initial}}</view>
+        <view class="row-main">
+          <view class="row-name">{{item.name}}</view>
+          <view class="row-flavor" wx:if="{{item.flavor}}">{{item.flavor}}</view>
+          <view class="row-foot">
+            <text class="row-price amount">¥{{item.priceText}}</text>
+            <view class="stepper">
+              <view class="step" data-id="{{item.id}}" data-delta="-1" catchtap="onStep">−</view>
+              <text class="step-num">{{item.number}}</text>
+              <view class="step" data-id="{{item.id}}" data-delta="1" catchtap="onStep">＋</view>
+            </view>
+          </view>
+        </view>
+      </view>
+    </view>
+
+    <view class="card remark">
+      <text class="remark-label">备注</text>
+      <input
+        class="remark-input"
+        placeholder="口味、忌口、餐具需求"
+        placeholder-class="ph"
+        maxlength="50"
+        value="{{remark}}"
+        bindinput="onRemark"
+      />
+    </view>
+  </block>
+
+  <view wx:else class="empty">
+    <view class="empty-title">购物车是空的</view>
+    <view>去点两个菜吧</view>
+    <view class="go-menu btn btn-ghost" bindtap="goMenu">去点餐</view>
+  </view>
+
+  <view class="bottom-space"></view>
+
+  <view class="footer" wx:if="{{items.length}}">
+    <view class="footer-sum">
+      <text class="footer-label">合计</text>
+      <text class="footer-amount amount">¥{{total.amountText}}</text>
+      <text class="footer-count">共 {{total.number}} 件</text>
+    </view>
+    <view class="footer-btn {{submitting ? 'btn-disabled' : ''}}" bindtap="onSubmit">
+      {{submitting ? '提交中…' : '提交订单'}}
+    </view>
+  </view>
+</view>

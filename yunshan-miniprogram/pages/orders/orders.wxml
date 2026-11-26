@@ -1,0 +1,36 @@
+<view class="page">
+  <scroll-view class="filters" scroll-x enable-flex show-scrollbar="{{false}}">
+    <view
+      wx:for="{{filters}}"
+      wx:key="key"
+      class="filter {{activeFilter === item.key ? 'is-active' : ''}}"
+      data-key="{{item.key}}"
+      bindtap="onFilter"
+    >{{item.label}}</view>
+  </scroll-view>
+
+  <block wx:if="{{list.length}}">
+    <view class="order" wx:for="{{list}}" wx:key="id" data-id="{{item.id}}" bindtap="openOrder">
+      <view class="order-top">
+        <text class="order-no mono">{{item.number}}</text>
+        <view class="pill {{item.statusClass}}">
+          <view class="pill-dot"></view>
+          <text>{{item.statusText}}</text>
+        </view>
+      </view>
+      <view class="order-mid">
+        <text class="order-time">{{item.timeText}}</text>
+        <text class="order-amount amount">¥{{item.amountText}}</text>
+      </view>
+      <view class="order-foot">
+        <text class="order-addr">{{item.address}}</text>
+        <text class="order-more">{{item.actionText}} ›</text>
+      </view>
+    </view>
+  </block>
+
+  <view wx:else class="empty">
+    <view class="empty-title">{{loading ? '正在加载…' : '还没有订单'}}</view>
+    <view wx:if="{{!loading}}">去点一份热乎的</view>
+  </view>
+</view>

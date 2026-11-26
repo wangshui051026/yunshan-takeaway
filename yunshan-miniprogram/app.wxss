@@ -1,0 +1,188 @@
+/* ============================================================
+   云膳 · 全局样式（与 Web 端同一套语汇）
+   暖纸底 + 朱橙单点强调 + 墨色阶
+   ============================================================ */
+page {
+  --paper: #faf7f2;
+  --paper-deep: #f3ede4;
+  --surface: #ffffff;
+  --surface-2: #f7f2ea;
+  --line: #e8ded0;
+  --line-soft: #f0e8dc;
+
+  --ink-900: #14110e;
+  --ink-700: #3a332c;
+  --ink-500: #6e6459;
+  --ink-400: #8c8175;
+  --ink-300: #b4a99b;
+
+  --ember-700: #96301c;
+  --ember-600: #b03a22;
+  --ember-500: #c8452b;
+  --ember-100: #f8e4dc;
+  --ember-050: #fdf2ed;
+
+  --ok-700: #17624a;
+  --ok-600: #1e7a5a;
+  --ok-050: #e8f4ef;
+  --warn-700: #7d4a08;
+  --warn-600: #9a5b0b;
+  --warn-050: #fbf0df;
+  --info-700: #24486d;
+  --info-600: #2f5d8c;
+  --info-050: #e9f0f7;
+  --danger-700: #85251a;
+  --danger-600: #a32d20;
+  --danger-050: #fae9e6;
+
+  --r-sm: 12rpx;
+  --r-md: 20rpx;
+  --r-lg: 28rpx;
+  --r-full: 999rpx;
+
+  background-color: var(--paper);
+  color: var(--ink-900);
+  font-family: -apple-system, "PingFang SC", "Microsoft YaHei", sans-serif;
+  font-size: 28rpx;
+  line-height: 1.5;
+  -webkit-font-smoothing: antialiased;
+}
+
+view,
+text,
+scroll-view,
+input,
+textarea,
+button {
+  box-sizing: border-box;
+}
+
+/* ---------------- 卡片与分区 ---------------- */
+.card {
+  background: var(--surface);
+  border-radius: var(--r-lg);
+  border: 1rpx solid var(--line);
+  overflow: hidden;
+}
+
+.section {
+  padding: 28rpx 28rpx 8rpx;
+}
+
+.section-title {
+  font-size: 24rpx;
+  letter-spacing: 2rpx;
+  color: var(--ink-400);
+  margin-bottom: 16rpx;
+}
+
+.divider {
+  height: 1rpx;
+  background: var(--line-soft);
+}
+
+/* ---------------- 文字 ---------------- */
+.muted {
+  color: var(--ink-400);
+  font-size: 24rpx;
+}
+
+.strong {
+  font-weight: 600;
+}
+
+.mono {
+  font-family: "SF Mono", Consolas, monospace;
+  letter-spacing: -0.5rpx;
+}
+
+.serif {
+  font-family: Georgia, "Songti SC", serif;
+}
+
+/* ---------------- 按钮 ---------------- */
+.btn {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  height: 88rpx;
+  border-radius: var(--r-full);
+  font-size: 30rpx;
+  font-weight: 600;
+  transition: transform 0.12s ease-out, opacity 0.12s ease-out;
+}
+
+.btn::after {
+  border: none;
+}
+
+.btn-primary {
+  background: var(--ember-500);
+  color: #ffffff;
+  box-shadow: 0 12rpx 28rpx -14rpx rgba(176, 58, 34, 0.7);
+}
+
+.btn-primary:active {
+  transform: scale(0.98);
+  background: var(--ember-600);
+}
+
+.btn-ghost {
+  background: transparent;
+  color: var(--ink-700);
+  border: 1rpx solid var(--line);
+}
+
+.btn-disabled {
+  opacity: 0.45;
+}
+
+/* ---------------- 状态标签 ---------------- */
+.pill {
+  display: inline-flex;
+  align-items: center;
+  height: 44rpx;
+  padding: 0 18rpx;
+  border-radius: var(--r-full);
+  font-size: 22rpx;
+  font-weight: 600;
+}
+
+.pill-dot {
+  width: 10rpx;
+  height: 10rpx;
+  border-radius: var(--r-full);
+  margin-right: 10rpx;
+  background: currentColor;
+}
+
+.pill-neutral { background: var(--surface-2); color: var(--ink-500); }
+.pill-warn { background: var(--warn-050); color: var(--warn-700); }
+.pill-info { background: var(--info-050); color: var(--info-700); }
+.pill-dark { background: var(--ink-900); color: #f6f2ec; }
+.pill-ok { background: var(--ok-050); color: var(--ok-700); }
+.pill-danger { background: var(--danger-050); color: var(--danger-700); }
+
+/* ---------------- 金额 ---------------- */
+.amount {
+  font-family: Georgia, "Songti SC", serif;
+  font-weight: 600;
+  letter-spacing: -0.5rpx;
+}
+
+.amount-sm {
+  font-size: 28rpx;
+}
+
+/* ---------------- 空状态 ---------------- */
+.empty {
+  padding: 120rpx 40rpx;
+  text-align: center;
+  color: var(--ink-400);
+}
+
+.empty-title {
+  font-size: 30rpx;
+  color: var(--ink-700);
+  margin-bottom: 8rpx;
+}
