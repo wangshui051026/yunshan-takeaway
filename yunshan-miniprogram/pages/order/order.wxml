@@ -2,7 +2,7 @@
   <view class="status-card status-s{{order.status}}">
     <view class="status-text">{{statusText}}</view>
     <view class="status-sub mono">{{order.number}}</view>
-    <view class="status-hint" wx:if="{{order.status === 1}}">15 分钟内未支付将自动取消</view>
+    <view class="status-hint" wx:if="{{order.status === 1}}">15 分钟内未支付将自动取消（超时后端自动关单）</view>
     <view class="status-hint" wx:elif="{{order.status === 4}}">骑手正在路上，请保持电话畅通</view>
     <view class="status-hint" wx:elif="{{order.status === 2}}">已支付，等待商家接单</view>
   </view>

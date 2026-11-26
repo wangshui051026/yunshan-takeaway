@@ -1,6 +1,7 @@
+import { BASE_URL } from './config'
+
 export const TOKEN_KEY = 'yunshan_user_token'
 export const NAME_KEY = 'yunshan_user_name'
-const BASE_URL = 'http://localhost:8080/api'
 
 function toLogin () {
   wx.removeStorageSync(TOKEN_KEY)
