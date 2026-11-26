@@ -1,0 +1,428 @@
+<template>
+  <div class="shell">
+    <aside class="rail" aria-label="侧边导航">
+      <div class="brand">
+        <span class="mark" aria-hidden="true">云膳</span>
+        <span class="brand-text">
+          <strong>云膳小馆</strong>
+          <small>商家工作台</small>
+        </span>
+      </div>
+
+      <nav class="nav">
+        <button
+          v-for="item in nav"
+          :key="item.key"
+          class="nav-item"
+          :class="{ 'is-active': item.active, 'is-locked': !item.active }"
+          :aria-current="item.active ? 'page' : null"
+          :title="item.active ? item.label : item.label + ' · 即将开放'"
+          @click="handleNav(item)"
+        >
+          <span class="ico" v-html="item.icon" aria-hidden="true"></span>
+          <span class="label">{{ item.label }}</span>
+          <span v-if="!item.active" class="soon">soon</span>
+        </button>
+      </nav>
+
+      <div class="rail-foot">
+        <div class="who">
+          <span class="avatar" aria-hidden="true">{{ initial }}</span>
+          <span class="who-text">
+            <strong>{{ shopName }}</strong>
+            <small><i class="live"></i>营业中</small>
+          </span>
+        </div>
+        <button class="icon-btn" title="退出登录" aria-label="退出登录" @click="logout">
+          <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.7"
+               stroke-linecap="round" stroke-linejoin="round">
+            <path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4" />
+            <path d="M16 17l5-5-5-5" />
+            <path d="M21 12H9" />
+          </svg>
+        </button>
+      </div>
+    </aside>
+
+    <main class="main">
+      <slot />
+    </main>
+
+    <nav class="tabbar" aria-label="移动端导航">
+      <button
+        v-for="item in nav"
+        :key="'tab-' + item.key"
+        class="tab"
+        :class="{ 'is-active': item.active }"
+        @click="handleNav(item)"
+      >
+        <span class="ico" v-html="item.icon" aria-hidden="true"></span>
+        <span class="tab-label">{{ item.short || item.label }}</span>
+      </button>
+      <button class="tab" @click="logout">
+        <span class="ico" v-html="icons.exit" aria-hidden="true"></span>
+        <span class="tab-label">退出</span>
+      </button>
+    </nav>
+  </div>
+</template>
+
+<script>
+import { toastInfo } from '../utils/toast'
+import { NAME_KEY, TOKEN_KEY } from '../api/request'
+
+const ICONS = {
+  orders: '<svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M4 4h11l5 5v11a1 1 0 0 1-1 1H4a1 1 0 0 1-1-1V5a1 1 0 0 1 1-1z"/><path d="M14 4v6h6"/><path d="M8 14h5"/><path d="M8 17.5h8"/></svg>',
+  dish: '<svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M4 4.5h7v15H4z"/><path d="M14.5 4.5H20v15h-5.5z"/><path d="M4 9.5h7M14.5 9.5H20"/></svg>',
+  chart: '<svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M4 20V10"/><path d="M10 20V4"/><path d="M16 20v-7"/><path d="M22 20H2"/></svg>',
+  gear: '<svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3.2"/><path d="M19.4 15a1.6 1.6 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.6 1.6 0 0 0-1.8-.3 1.6 1.6 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.6 1.6 0 0 0-1-1.5 1.6 1.6 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.6 1.6 0 0 0 .3-1.8 1.6 1.6 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.6 1.6 0 0 0 1.5-1 1.6 1.6 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.6 1.6 0 0 0 1.8.3H9a1.6 1.6 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.6 1.6 0 0 0 1 1.5 1.6 1.6 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.6 1.6 0 0 0-.3 1.8V9a1.6 1.6 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.6 1.6 0 0 0-1.5 1z"/></svg>',
+  exit: '<svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"/><path d="M16 17l5-5-5-5"/><path d="M21 12H9"/></svg>'
+}
+
+export default {
+  name: 'AppShell',
+  data () {
+    return {
+      icons: ICONS,
+      nav: [
+        { key: 'orders', label: '订单处理', short: '订单', icon: ICONS.orders, active: true },
+        { key: 'dish', label: '菜品管理', short: '菜品', icon: ICONS.dish, active: false },
+        { key: 'chart', label: '经营统计', short: '统计', icon: ICONS.chart, active: false },
+        { key: 'gear', label: '店铺设置', short: '设置', icon: ICONS.gear, active: false }
+      ],
+      shopName: localStorage.getItem(NAME_KEY) || '商家'
+    }
+  },
+  computed: {
+    initial () {
+      return (this.shopName || '商').slice(0, 1)
+    }
+  },
+  methods: {
+    handleNav (item) {
+      if (!item.active) {
+        toastInfo(item.label + ' 将在后续版本开放')
+      }
+    },
+    logout () {
+      localStorage.removeItem(TOKEN_KEY)
+      localStorage.removeItem(NAME_KEY)
+      this.$router.replace('/login')
+    }
+  }
+}
+</script>
+
+<style scoped>
+.shell {
+  display: grid;
+  grid-template-columns: var(--rail-w) minmax(0, 1fr);
+  min-height: 100vh;
+}
+.rail {
+  position: sticky;
+  top: 0;
+  height: 100vh;
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-5);
+  padding: var(--space-5) var(--space-4) var(--space-4);
+  background: var(--surface);
+  border-right: 1px solid var(--line);
+}
+
+.brand {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 0 var(--space-1);
+}
+
+.mark {
+  flex: none;
+  width: 40px;
+  height: 40px;
+  display: grid;
+  place-items: center;
+  border-radius: 11px;
+  background: var(--ink-900);
+  color: #fdfbf8;
+  font-family: var(--font-serif);
+  font-size: 13px;
+  letter-spacing: 1px;
+}
+
+.brand-text {
+  display: flex;
+  flex-direction: column;
+  line-height: 1.25;
+  overflow: hidden;
+}
+
+.brand-text strong {
+  font-size: 14px;
+  font-weight: 700;
+  color: var(--ink-900);
+  letter-spacing: 0.01em;
+}
+
+.brand-text small {
+  font-size: 11px;
+  color: var(--ink-400);
+  letter-spacing: 0.06em;
+}
+
+.nav {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  flex: 1;
+}
+
+.nav-item {
+  position: relative;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  height: 42px;
+  padding: 0 12px;
+  border-radius: var(--r-sm);
+  color: var(--ink-500);
+  font-size: 13.5px;
+  font-weight: 500;
+  text-align: left;
+  transition: background-color var(--dur-1) var(--ease-out-quart), color var(--dur-1) var(--ease-out-quart);
+}
+
+.nav-item .ico {
+  flex: none;
+  display: grid;
+  place-items: center;
+  color: var(--ink-400);
+  transition: color var(--dur-1) var(--ease-out-quart);
+}
+
+.nav-item:hover {
+  background: var(--surface-2);
+  color: var(--ink-800);
+}
+
+.nav-item.is-active {
+  background: var(--ember-050);
+  color: var(--ember-700);
+  font-weight: 650;
+}
+
+.nav-item.is-active .ico {
+  color: var(--ember-600);
+}
+
+.nav-item.is-active::before {
+  content: '';
+  position: absolute;
+  left: -8px;
+  top: 11px;
+  bottom: 11px;
+  width: 3px;
+  border-radius: 0 3px 3px 0;
+  background: var(--ember-500);
+}
+
+.nav-item.is-locked {
+  color: var(--ink-400);
+  cursor: default;
+}
+
+.nav-item.is-locked:hover {
+  background: transparent;
+  color: var(--ink-500);
+}
+
+.soon {
+  margin-left: auto;
+  font-size: 9.5px;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--ink-300);
+  border: 1px solid var(--line);
+  border-radius: var(--r-full);
+  padding: 1px 6px;
+}
+
+.rail-foot {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding-top: var(--space-3);
+  border-top: 1px solid var(--line-soft);
+}
+
+.who {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  min-width: 0;
+  flex: 1;
+}
+
+.avatar {
+  flex: none;
+  width: 32px;
+  height: 32px;
+  border-radius: var(--r-full);
+  display: grid;
+  place-items: center;
+  background: var(--surface-2);
+  box-shadow: inset 0 0 0 1px var(--line);
+  color: var(--ink-700);
+  font-size: 13px;
+  font-weight: 600;
+}
+
+.who-text {
+  display: flex;
+  flex-direction: column;
+  line-height: 1.3;
+  min-width: 0;
+}
+
+.who-text strong {
+  font-size: 12.5px;
+  color: var(--ink-800);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.who-text small {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  font-size: 11px;
+  color: var(--ink-400);
+}
+
+.live {
+  width: 6px;
+  height: 6px;
+  border-radius: var(--r-full);
+  background: var(--ok-600);
+  box-shadow: 0 0 0 3px rgba(30, 122, 90, 0.14);
+}
+
+.icon-btn {
+  flex: none;
+  width: 32px;
+  height: 32px;
+  border-radius: var(--r-sm);
+  display: grid;
+  place-items: center;
+  color: var(--ink-400);
+  transition: background-color var(--dur-1) var(--ease-out-quart), color var(--dur-1) var(--ease-out-quart);
+}
+
+.icon-btn:hover {
+  background: var(--danger-050);
+  color: var(--danger-600);
+}
+
+/* ---------------- 主区 ---------------- */
+.main {
+  min-width: 0;
+  padding: var(--space-5) var(--space-6) var(--space-7);
+}
+
+.tabbar {
+  display: none;
+}
+
+/* ---------------- 响应式 ---------------- */
+@media (max-width: 1180px) {
+  .shell {
+    grid-template-columns: var(--rail-w-collapsed) minmax(0, 1fr);
+  }
+
+  .brand-text,
+  .label,
+  .soon,
+  .who-text {
+    display: none;
+  }
+
+  .rail {
+    align-items: center;
+    padding-left: var(--space-2);
+    padding-right: var(--space-2);
+  }
+
+  .nav-item {
+    justify-content: center;
+    padding: 0;
+    width: 44px;
+  }
+
+  .nav-item.is-active::before {
+    display: none;
+  }
+
+  .rail-foot {
+    flex-direction: column;
+  }
+
+  .who {
+    justify-content: center;
+  }
+}
+
+@media (max-width: 640px) {
+  .shell {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .rail {
+    display: none;
+  }
+
+  .main {
+    padding: var(--space-4) var(--space-4) 88px;
+  }
+
+  .tabbar {
+    position: fixed;
+    left: 0;
+    right: 0;
+    bottom: 0;
+    z-index: var(--z-sticky);
+    display: flex;
+    align-items: stretch;
+    justify-content: space-around;
+    gap: 2px;
+    padding: 6px 6px calc(6px + env(safe-area-inset-bottom));
+    background: rgba(255, 255, 255, 0.96);
+    border-top: 1px solid var(--line);
+  }
+
+  .tab {
+    flex: 1;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 3px;
+    height: 52px;
+    border-radius: var(--r-sm);
+    color: var(--ink-400);
+    font-size: 11px;
+    transition: color var(--dur-1) var(--ease-out-quart), background-color var(--dur-1) var(--ease-out-quart);
+  }
+
+  .tab.is-active {
+    color: var(--ember-600);
+    background: var(--ember-050);
+  }
+
+  .tab-label {
+    letter-spacing: 0.02em;
+  }
+}
+</style>

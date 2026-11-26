@@ -12,7 +12,7 @@
 | 数据库 | MySQL | 8.0（驱动 8.0.30） |
 | 缓存 | Redis | 5.0.14 |
 | 鉴权 | jjwt | 0.9.1 |
-| 商家/后台前端 | Vue2 + Element UI | 2.6.14 / 2.15.14 |
+| 商家/后台前端 | Vue2 + 自建设计系统（无组件库） | 2.6.14 |
 | 顾客端 | 微信小程序 | 基础库 2.30 |
 
 ## 端口分配
@@ -59,7 +59,7 @@ mvn spring-boot:run
 mvn test
 ```
 
-## 商家端（Vue2 + Element UI）
+## 商家端（Vue2 + 自建设计系统）
 
 ```bash
 cd yunshan-shop-web
@@ -67,7 +67,13 @@ npm install          # 首次；若沙箱限制缓存清理，加 --cache .npm-c
 npm run serve        # http://localhost:8081 ，/api 自动代理到 8080
 ```
 
-登录账号：`shop01 / 123456`。页面按状态分 tab，可接单、拒单（填原因）、派送、完成，8 秒自动刷新可关。
+登录账号：`shop01 / 123456`。页面按状态筛选，可接单、拒单（填原因）、派送、完成，10 秒自动刷新可关。
+
+**设计系统**（`src/styles/tokens.css`）：暖纸底 `#faf7f2` + 朱橙 `#c8452b` 单点强调 + 中性墨色阶；间距 4pt 基；动效只用 transform/opacity，指数缓动；支持 `prefers-reduced-motion`。
+
+**断点**：≥1180 全侧栏 + 表格；1040–1179 收窄侧栏 + 表格；≤1040 卡片式订单；≤640 隐藏侧栏改底部导航、抽屉全屏。
+
+**打包体积**：vendors 144KB / app 38KB / css 36KB（gzip 后 51 + 11 + 7KB）。
 
 ## 接口文档
 

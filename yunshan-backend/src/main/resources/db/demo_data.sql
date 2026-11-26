@@ -104,11 +104,12 @@ INSERT INTO `address_book` (`id`, `user_id`, `consignee`, `phone`, `province`, `
 
 -- ---------------------------------------------------------------------
 -- 三分支演示订单：待付款 / 待接单（已支付）/ 已完成
+-- 时间用相对 NOW()，保证每次复位后"刚刚下单"，待付款单不会立刻被超时任务取消
 -- ---------------------------------------------------------------------
 INSERT INTO `orders` (`id`, `number`, `status`, `user_id`, `address_book_id`, `consignee`, `phone`, `address`, `amount`, `remark`, `pay_method`, `order_time`, `checkout_time`, `complete_time`, `idempotency_key`) VALUES
-(1, 'YS20261125000001', 1, 1, 1, '李小雨', '13800138000', '广东省深圳市南山区科技园南路 8 号 3 栋 502', 30.00, '少放辣', NULL, '2026-11-25 11:30:00', NULL, NULL, 'demo-idem-0001'),
-(2, 'YS20261125000002', 2, 1, 1, '李小雨', '13800138000', '广东省深圳市南山区科技园南路 8 号 3 栋 502', 44.00, '', 1, '2026-11-25 12:01:00', '2026-11-25 12:02:10', NULL, 'demo-idem-0002'),
-(3, 'YS20261125000003', 5, 2, 2, '王大山', '13800138001', '广东省深圳市福田区莲花路 66 号 A 座 1201', 32.00, '餐具一份', 1, '2026-11-24 18:20:00', '2026-11-24 18:21:00', '2026-11-24 19:05:00', 'demo-idem-0003');
+(1, 'YS20261125000001', 1, 1, 1, '李小雨', '13800138000', '广东省深圳市南山区科技园南路 8 号 3 栋 502', 30.00, '少放辣', NULL, DATE_SUB(NOW(), INTERVAL 5 MINUTE), NULL, NULL, 'demo-idem-0001'),
+(2, 'YS20261125000002', 2, 1, 1, '李小雨', '13800138000', '广东省深圳市南山区科技园南路 8 号 3 栋 502', 44.00, '', 1, DATE_SUB(NOW(), INTERVAL 20 MINUTE), DATE_SUB(NOW(), INTERVAL 19 MINUTE), NULL, 'demo-idem-0002'),
+(3, 'YS20261125000003', 5, 2, 2, '王大山', '13800138001', '广东省深圳市福田区莲花路 66 号 A 座 1201', 32.00, '餐具一份', 1, DATE_SUB(NOW(), INTERVAL 1 DAY), DATE_SUB(NOW(), INTERVAL 1 DAY), DATE_SUB(NOW(), INTERVAL 23 HOUR), 'demo-idem-0003');
 
 INSERT INTO `order_detail` (`order_id`, `dish_id`, `setmeal_id`, `name`, `image`, `flavor`, `number`, `amount`) VALUES
 (1, 1,  NULL, '宫保鸡丁', '/images/dish/gongbao.jpg', '微辣', 1, 28.00),
@@ -118,8 +119,8 @@ INSERT INTO `order_detail` (`order_id`, `dish_id`, `setmeal_id`, `name`, `image`
 (3, NULL, 1,  '单人工作餐','/images/setmeal/work.jpg', NULL, 1, 32.00);
 
 INSERT INTO `payment_record` (`order_id`, `order_number`, `pay_no`, `trade_no`, `amount`, `pay_method`, `status`, `pay_time`, `idempotency_key`) VALUES
-(2, 'YS20261125000002', 'PAY202611251202100001', 'MOCKTRADE0000000001', 44.00, 1, 1, '2026-11-25 12:02:10', 'demo-pay-idem-0001'),
-(3, 'YS20261125000003', 'PAY202611241821000001', 'MOCKTRADE0000000002', 32.00, 1, 1, '2026-11-24 18:21:00', 'demo-pay-idem-0002');
+(2, 'YS20261125000002', 'PAY202611251202100001', 'MOCKTRADE0000000001', 44.00, 1, 1, DATE_SUB(NOW(), INTERVAL 19 MINUTE), 'demo-pay-idem-0001'),
+(3, 'YS20261125000003', 'PAY202611241821000001', 'MOCKTRADE0000000002', 32.00, 1, 1, DATE_SUB(NOW(), INTERVAL 1 DAY), 'demo-pay-idem-0002');
 
 -- ---------------------------------------------------------------------
 -- 校验

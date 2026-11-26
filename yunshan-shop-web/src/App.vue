@@ -1,25 +1,15 @@
 <template>
   <div id="app">
     <router-view />
+    <ToastHost />
   </div>
 </template>
 
 <script>
+import ToastHost from './components/ToastHost.vue'
+
 export default {
-  name: 'App'
+  name: 'App',
+  components: { ToastHost }
 }
 </script>
-
-<style>
-html, body, #app {
-  height: 100%;
-  margin: 0;
-  padding: 0;
-}
-
-body {
-  font-family: "Microsoft YaHei", "PingFang SC", Arial, sans-serif;
-  background: #f5f7fa;
-  color: #303133;
-}
-</style>

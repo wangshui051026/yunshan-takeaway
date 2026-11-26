@@ -1,5 +1,5 @@
 import axios from 'axios'
-import { Message } from 'element-ui'
+import { toastError } from '../utils/toast'
 
 export const TOKEN_KEY = 'yunshan_shop_token'
 export const NAME_KEY = 'yunshan_shop_name'
@@ -34,19 +34,22 @@ http.interceptors.response.use(
     }
     if (body && body.code === 401) {
       toLogin()
-      Message.error('登录已失效，请重新登录')
+      toastError('登录已失效，请重新登录')
       return Promise.reject(new Error(body.msg || '未登录'))
     }
-    Message.error((body && body.msg) || '请求失败')
+    // 业务拒绝：把后端原话透出来，别换成「操作失败」
+    toastError((body && body.msg) || '请求失败')
     return Promise.reject(new Error((body && body.msg) || '请求失败'))
   },
   error => {
     const status = error.response && error.response.status
     if (status === 401) {
       toLogin()
-      Message.error('登录已失效，请重新登录')
+      toastError('登录已失效，请重新登录')
+    } else if (status) {
+      toastError('服务异常（' + status + '），请稍后重试')
     } else {
-      Message.error('网络异常，请检查后端是否已启动（8080）')
+      toastError('连不上服务，请确认后端已在 8080 启动')
     }
     return Promise.reject(error)
   }
