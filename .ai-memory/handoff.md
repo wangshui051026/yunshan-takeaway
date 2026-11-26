@@ -2,9 +2,17 @@
 
 ## 当前进度
 
-- 阶段：W0 完成；W1 后端闭环 + 商家端页面完成，**剩小程序与后台登录壳**
-- 更新：2026-11-26 上午
-- 最近提交：`67698a5 feat(w1-web): 商家端可操作页面`
+- 阶段：W0 完成；W1 后端闭环完成；商家端已重构为设计系统版，**剩小程序三页 + 后台登录壳**
+- 更新：2026-11-26 中午
+- 最近提交：`94014df feat(shop-web): 重构为响应式设计系统，去掉组件库`
+
+## 设计基线（改样式前先读）
+
+- Token 唯一来源 `yunshan-shop-web/src/styles/tokens.css`（颜色/间距/圆角/阴影/缓动/层级/字体），不要在组件里写死色值。
+- 语汇：暖纸 `#faf7f2`、朱橙 `#c8452b`（只用于"需要动作"的地方）、墨色阶 `--ink-*`。
+- 动效：只动 `transform`/`opacity`；进入 `--ease-out-expo`，离开 `--ease-in-quad`；已支持 `prefers-reduced-motion`。
+- 断点：1180（侧栏收窄）、1040（表格→卡片）、640（侧栏隐藏 + 底部导航 + 全屏抽屉）。
+- 订单行左侧脊线颜色随状态变化，是"一眼看出待处理"的核心视觉，别删。
 
 ## 已完成
 
@@ -29,11 +37,19 @@
 14. `views/OrderList.vue`：五个状态 tab、接单/拒单（填原因）/派送/完成、详情弹窗含明细、8s 轮询可开关。
 15. 验证：`npm run build` 通过（app 13KB / vendors 915KB）；dev server 起在 8081，页面 HTML 正常、`/api` 代理登录返回「张店长」、待接单列表返回 1 笔；浏览器实拍页面已渲染出表格与状态标签。
 
+### W1 商家端设计重构（2026-11-26 中午）
+16. 设计系统落地：`styles/tokens.css` + `styles/base.css`（reset、按钮、输入、焦点、滚动条、减弱动效）。
+17. 组件：AppShell（侧栏/折叠/底部导航）、KpiCard（数字滚动 + 强调态）、StatusPill（7 态）、OrderDrawer（时间线 + 明细）、ReasonDialog、ToastHost（自建 toast，不再依赖组件库）。
+18. 页面：Login 左右分栏品牌页（900 以下收单栏并补小品牌标）；OrderList 加 KPI 概览、带计数的状态筛选、本地搜索、骨架屏、空状态、行进场动效。
+19. 交互：10s 自动刷新（隐藏页签暂停）、按钮内联 loading、ESC 关抽屉、拒绝原因必填。
+20. 性能：移除 Element UI 全量引入；vendors 915KB → 144KB，gzip 51KB；构建通过。
+21. 修掉的问题：窄屏表单横向溢出（grid 缺 minmax(0,1fr)）、780px 误判为手机（断点 860→640）、表头与行内边距错位 3px、抽屉占满整宽。
+
 ## 下一步（W1 收尾）
 
-1. **小程序三页**：`yunshan-miniprogram` 用原生小程序（基础库 2.30），页面：菜单（分类 + 菜品 + 加购）、购物车（改数量/结算）、订单详情（状态 + 支付按钮）。`utils/request.js` 带 token，登录走 `/api/user/auth/sms-code` + `/login`（验证码固定 1234）。
-2. **后台端登录壳**：`yunshan-admin-web` 只放登录页 + 空白框架，W4 再补账号/统计/日志（需要先写 `/api/admin/auth/login`）。
-3. 前端联调注意：小程序不走 devServer 代理，`baseURL` 直接写 `http://localhost:8080`，且需在开发者工具里勾选「不校验合法域名」。
+1. **小程序三页**：`yunshan-miniprogram` 原生小程序（基础库 2.30）：菜单（分类 + 菜品 + 加购）、购物车（改数量/结算）、订单详情（状态 + 支付按钮）。`utils/request.js` 带 token，登录走 `/api/user/auth/sms-code` + `/login`（验证码固定 1234），`baseURL` 直接写 `http://localhost:8080` 并在开发者工具勾「不校验合法域名」。
+2. **后台端登录壳**：`yunshan-admin-web` 只放登录页 + 空白框架，W4 再补账号/统计/日志（需先写 `/api/admin/auth/login`）。
+3. 交付前：清理 `package.json` 里已不用的依赖（element-ui 已移除）、跑一次 `npm install` 全新安装验证锁文件。
 
 ## 常用命令
 
