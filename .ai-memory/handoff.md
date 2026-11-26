@@ -2,9 +2,9 @@
 
 ## 当前进度
 
-- 阶段：W0 完成；W1 后端闭环完成；商家端已重构为设计系统版，**剩小程序三页 + 后台登录壳**
-- 更新：2026-11-26 中午
-- 最近提交：`94014df feat(shop-web): 重构为响应式设计系统，去掉组件库`
+- 阶段：W0 完成；W1 后端闭环 + 商家端 + 顾客端小程序均完成，**只剩后台登录壳**
+- 更新：2026-11-26 下午
+- 最近提交：`457de11 feat(miniprogram): 顾客端小程序五页 + 补齐后端两个缺口`
 
 ## 设计基线（改样式前先读）
 
@@ -45,11 +45,18 @@
 20. 性能：移除 Element UI 全量引入；vendors 915KB → 144KB，gzip 51KB；构建通过。
 21. 修掉的问题：窄屏表单横向溢出（grid 缺 minmax(0,1fr)）、780px 误判为手机（断点 860→640）、表头与行内边距错位 3px、抽屉占满整宽。
 
+### W1 顾客端小程序（2026-11-26 下午完成）
+22. 原生小程序（基础库 2.30，无构建），五页：login / menu / cart / orders / order，tabBar 用原生三项（点餐/购物车/订单，无图片依赖）。
+23. `utils/request.js` 统一 Result 处理、401 清 token 回登录页、错误透传后端原文；`utils/api.js` 收口 12 个接口调用。
+24. 后端补齐：`GET /api/user/address/list|default`、`POST /api/user/cart/number`；下单支持不传地址落默认地址。
+25. 修复 Redis 停机拖慢主链路：`ShopConfigService` 加 30 秒熔断 + Redis 超时 300ms；并发测试 86s → 2.1s，21 用例在 Redis 停机时全绿。
+26. 验证：按小程序调用顺序 curl 走通（登录→菜单→加购→改量→地址→提交→支付→详情，含"不传地址"分支）；JSON 与 JS 语法全部校验通过。未做真机/模拟器运行（开发者工具 CLI 端口未开启）。
+
 ## 下一步（W1 收尾）
 
-1. **小程序三页**：`yunshan-miniprogram` 原生小程序（基础库 2.30）：菜单（分类 + 菜品 + 加购）、购物车（改数量/结算）、订单详情（状态 + 支付按钮）。`utils/request.js` 带 token，登录走 `/api/user/auth/sms-code` + `/login`（验证码固定 1234），`baseURL` 直接写 `http://localhost:8080` 并在开发者工具勾「不校验合法域名」。
-2. **后台端登录壳**：`yunshan-admin-web` 只放登录页 + 空白框架，W4 再补账号/统计/日志（需先写 `/api/admin/auth/login`）。
-3. 交付前：清理 `package.json` 里已不用的依赖（element-ui 已移除）、跑一次 `npm install` 全新安装验证锁文件。
+1. **后台登录壳**（W1 最后一项）：后端加 `Admin` entity/mapper + `AdminAuthService` + `POST /api/admin/auth/login`（BCrypt，audience=ADMIN，复用 `admin` 表的 admin/123456）；前端 `yunshan-admin-web` 复用商家端的 tokens/base + AppShell，只放登录页与空白框架。W4 再补账号/统计/日志。
+2. **W2 用户端补齐**：菜品口味选择（`dish_flavor` 已就绪，需菜单接口带上口味）、地址增删改、订单取消（`1→6`）、来单 WebSocket 提醒。
+3. **演示前**：`scripts\reset-demo-data.cmd` 复位；小程序用微信开发者工具「导入项目」选 `yunshan-miniprogram`，勾「不校验合法域名」。
 
 ## 常用命令
 
