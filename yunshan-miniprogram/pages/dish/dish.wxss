@@ -7,40 +7,101 @@
 .hero {
   position: relative;
   width: 100%;
-  height: 560rpx;
+  height: 620rpx;
   background: var(--surface-2);
+  overflow: hidden;
 }
 
 .hero-img {
   width: 100%;
   height: 100%;
+  animation: img-in 520ms var(--ease-out) both;
 }
 
-.hero-fade {
+/* 图片轻微放大淡入，比直接"啪"地出现更稳 */
+@keyframes img-in {
+  from {
+    opacity: 0;
+    transform: scale(1.04);
+  }
+  to {
+    opacity: 1;
+    transform: scale(1);
+  }
+}
+
+/* 底部渐隐到纸色，让下面的卡片"压"上来 */
+.hero-shade {
   position: absolute;
   left: 0;
   right: 0;
   bottom: 0;
-  height: 140rpx;
+  height: 200rpx;
   background: linear-gradient(180deg, rgba(250, 247, 242, 0), var(--paper));
 }
 
-/* ---------------- 内容卡 ---------------- */
+/* 评分浮标：图上的信息必须能读，所以给深色玻璃底 */
+.hero-badge {
+  position: absolute;
+  left: 24rpx;
+  bottom: 108rpx;
+  display: flex;
+  align-items: baseline;
+  height: 52rpx;
+  padding: 0 18rpx;
+  border-radius: var(--r-full);
+  background: rgba(20, 17, 14, 0.6);
+  box-shadow: inset 0 0 0 1rpx rgba(255, 255, 255, 0.18);
+  color: #ffffff;
+}
+
+.hero-badge-star {
+  font-size: 22rpx;
+  color: #ffc46b;
+  margin-right: 6rpx;
+}
+
+.hero-badge-score {
+  font-size: 26rpx;
+  font-weight: 600;
+  letter-spacing: 0.5rpx;
+}
+
+.hero-badge-sep {
+  margin: 0 8rpx;
+  font-size: 20rpx;
+  color: rgba(255, 255, 255, 0.45);
+}
+
+.hero-badge-count {
+  font-size: 21rpx;
+  color: rgba(255, 255, 255, 0.72);
+}
+
+/* ---------------- 内容区 ---------------- */
 .sheet {
   position: relative;
-  margin-top: -48rpx;
+  margin-top: -64rpx;
   padding: 0 24rpx 24rpx;
+}
+
+.card {
+  background: var(--surface);
+  border-radius: var(--r-lg);
+  border: 1rpx solid var(--line);
+  box-shadow: var(--sh-1);
+}
+
+/* 标题卡：压在图片上，是整页最该被先读到的东西 */
+.title-card {
+  padding: 30rpx 28rpx;
+  box-shadow: var(--sh-2);
 }
 
 .title-row {
   display: flex;
   align-items: flex-start;
   justify-content: space-between;
-  padding: 28rpx;
-  background: var(--surface);
-  border-radius: var(--r-lg);
-  border: 1rpx solid var(--line);
-  box-shadow: 0 18rpx 36rpx -28rpx rgba(20, 17, 14, 0.7);
 }
 
 .title-main {
@@ -50,54 +111,68 @@
 }
 
 .name {
-  font-size: 40rpx;
+  font-size: 44rpx;
   font-weight: 700;
+  line-height: 1.25;
   letter-spacing: 1rpx;
   color: var(--ink-900);
 }
 
 .desc {
-  margin-top: 8rpx;
+  margin-top: 10rpx;
   font-size: 24rpx;
+  line-height: 1.55;
   color: var(--ink-400);
-  line-height: 1.5;
+}
+
+.price-wrap {
+  flex: none;
+  display: flex;
+  align-items: baseline;
+  padding-top: 6rpx;
+}
+
+.price-cur {
+  font-size: 26rpx;
+  font-weight: 600;
+  color: var(--ember-500);
+  margin-right: 2rpx;
 }
 
 .price {
-  flex: none;
-  font-size: 44rpx;
+  font-size: 54rpx;
+  line-height: 1;
+  font-weight: 600;
+  letter-spacing: -1rpx;
   color: var(--ember-600);
 }
 
-/* ---------------- 评分 ---------------- */
+/* ---------------- 评分卡 ---------------- */
 .score-card {
-  margin-top: 20rpx;
-  padding: 26rpx 28rpx;
-  background: var(--surface);
-  border-radius: var(--r-lg);
-  border: 1rpx solid var(--line);
   display: flex;
   align-items: center;
+  margin-top: 20rpx;
+  padding: 28rpx;
 }
 
 .score-left {
   flex: none;
-  width: 190rpx;
+  width: 186rpx;
+  padding-right: 24rpx;
   text-align: center;
   border-right: 1rpx solid var(--line-soft);
-  padding-right: 20rpx;
 }
 
 .score-num {
-  font-family: Georgia, serif;
-  font-size: 56rpx;
+  font-size: 66rpx;
+  line-height: 1;
   font-weight: 600;
+  letter-spacing: -1rpx;
   color: #b0741f;
-  line-height: 1.1;
 }
 
 .score-stars {
-  margin-top: 4rpx;
+  margin-top: 8rpx;
   font-size: 22rpx;
   color: #e0a03a;
   letter-spacing: 3rpx;
@@ -109,15 +184,16 @@
   color: var(--ink-400);
 }
 
-.score-bars {
+.score-right {
   flex: 1;
-  padding-left: 24rpx;
+  min-width: 0;
+  padding-left: 26rpx;
 }
 
 .bar-row {
   display: flex;
   align-items: center;
-  margin-bottom: 6rpx;
+  margin-bottom: 8rpx;
 }
 
 .bar-row:last-child {
@@ -126,7 +202,7 @@
 
 .bar-label {
   flex: none;
-  width: 56rpx;
+  width: 62rpx;
   font-size: 20rpx;
   color: var(--ink-400);
 }
@@ -134,16 +210,17 @@
 .bar-track {
   flex: 1;
   height: 10rpx;
+  margin: 0 12rpx;
   border-radius: var(--r-full);
   background: var(--surface-2);
-  margin: 0 12rpx;
   overflow: hidden;
 }
 
 .bar-fill {
   height: 100%;
   border-radius: var(--r-full);
-  background: #e0a03a;
+  background: linear-gradient(90deg, #f0c070, #e0a03a);
+  transition: width 420ms var(--ease-out);
 }
 
 .bar-num {
@@ -154,35 +231,48 @@
   color: var(--ink-300);
 }
 
+.recommend {
+  margin-top: 14rpx;
+  padding-top: 12rpx;
+  border-top: 1rpx dashed var(--line);
+  font-size: 21rpx;
+  color: var(--ink-400);
+}
+
+.recommend-num {
+  font-size: 24rpx;
+  font-weight: 700;
+  color: var(--ember-600);
+  margin-left: 4rpx;
+}
+
 /* ---------------- 评价 ---------------- */
-.section {
+.review-card {
   margin-top: 20rpx;
-  padding: 26rpx 28rpx 8rpx;
-  background: var(--surface);
-  border-radius: var(--r-lg);
-  border: 1rpx solid var(--line);
+  padding: 28rpx 28rpx 12rpx;
 }
 
 .section-head {
   display: flex;
   align-items: baseline;
   justify-content: space-between;
-  margin-bottom: 8rpx;
+  padding-bottom: 6rpx;
 }
 
 .section-title {
-  font-size: 28rpx;
-  font-weight: 600;
+  font-size: 29rpx;
+  font-weight: 650;
+  letter-spacing: 0.5rpx;
   color: var(--ink-900);
 }
 
 .section-sub {
-  font-size: 22rpx;
+  font-size: 21rpx;
   color: var(--ink-400);
 }
 
 .review {
-  padding: 22rpx 0;
+  padding: 24rpx 0;
   border-bottom: 1rpx solid var(--line-soft);
 }
 
@@ -197,16 +287,17 @@
 
 .avatar {
   flex: none;
-  width: 60rpx;
-  height: 60rpx;
+  width: 64rpx;
+  height: 64rpx;
+  margin-right: 16rpx;
   border-radius: var(--r-full);
   background: var(--surface-2);
+  box-shadow: inset 0 0 0 1rpx var(--line);
   color: var(--ink-700);
-  font-size: 24rpx;
+  font-size: 25rpx;
   display: flex;
   align-items: center;
   justify-content: center;
-  margin-right: 16rpx;
 }
 
 .review-meta {
@@ -216,11 +307,12 @@
 
 .review-name {
   font-size: 25rpx;
-  color: var(--ink-800);
   font-weight: 550;
+  color: var(--ink-800);
 }
 
 .review-stars {
+  margin-top: 2rpx;
   font-size: 20rpx;
   color: #e0a03a;
   letter-spacing: 2rpx;
@@ -233,15 +325,109 @@
 }
 
 .review-text {
-  margin-top: 12rpx;
+  margin-top: 14rpx;
   font-size: 26rpx;
-  line-height: 1.6;
+  line-height: 1.62;
   color: var(--ink-700);
+}
+
+.empty {
+  padding: 40rpx 0 48rpx;
+  text-align: center;
+}
+
+.empty-title {
+  font-size: 26rpx;
+  color: var(--ink-600);
+}
+
+.empty-sub {
+  margin-top: 8rpx;
+  font-size: 22rpx;
+  color: var(--ink-300);
+}
+
+.foot-note {
+  margin-top: 24rpx;
+  text-align: center;
+  font-size: 20rpx;
+  color: var(--ink-300);
+}
+
+/* ---------------- 骨架 ---------------- */
+.sk-hero {
+  background: var(--surface-2);
+}
+
+.sk-card {
+  padding: 30rpx 28rpx;
+  margin-top: 20rpx;
+}
+
+.sk-card:first-child {
+  margin-top: 0;
+}
+
+.sk-line {
+  height: 26rpx;
+  margin-bottom: 16rpx;
+  border-radius: var(--r-full);
+  background: var(--surface-2);
+  overflow: hidden;
+}
+
+.sk-line:last-child {
+  margin-bottom: 0;
+}
+
+.w20 { width: 20%; }
+.w35 { width: 35%; }
+.w40 { width: 40%; }
+.w55 { width: 55%; }
+.w70 { width: 70%; }
+.w80 { width: 80%; }
+
+/* ---------------- 异常态 ---------------- */
+.state {
+  padding: 180rpx 48rpx;
+  text-align: center;
+}
+
+.state-mark {
+  font-size: 64rpx;
+  color: var(--ember-400);
+}
+
+.state-title {
+  margin-top: 20rpx;
+  font-size: 32rpx;
+  font-weight: 600;
+  color: var(--ink-900);
+}
+
+.state-sub {
+  margin-top: 10rpx;
+  font-size: 24rpx;
+  color: var(--ink-400);
+}
+
+.state-btn {
+  display: inline-flex;
+  align-items: center;
+  height: 76rpx;
+  margin-top: 40rpx;
+  padding: 0 44rpx;
+  border-radius: var(--r-full);
+  background: var(--ember-500);
+  color: #ffffff;
+  font-size: 27rpx;
+  font-weight: 600;
+  box-shadow: var(--sh-ember);
 }
 
 /* ---------------- 底部 ---------------- */
 .bottom-space {
-  height: 170rpx;
+  height: calc(200rpx + env(safe-area-inset-bottom));
 }
 
 .footer {
@@ -249,45 +435,118 @@
   left: 0;
   right: 0;
   bottom: 0;
-  height: 124rpx;
-  padding: 0 24rpx;
-  background: rgba(255, 255, 255, 0.97);
-  border-top: 1rpx solid var(--line);
+  z-index: 20;
   display: flex;
   align-items: center;
   justify-content: space-between;
+  padding: 18rpx 24rpx calc(18rpx + env(safe-area-inset-bottom));
+  background: rgba(255, 255, 255, 0.97);
+  border-top: 1rpx solid var(--line);
+  box-shadow: 0 -12rpx 32rpx -24rpx rgba(20, 17, 14, 0.5);
+}
+
+.footer-left {
+  display: flex;
+  align-items: center;
+  min-width: 0;
 }
 
 .footer-sum {
   display: flex;
   align-items: baseline;
+  margin-right: 22rpx;
 }
 
-.footer-label {
+.footer-cur {
   font-size: 24rpx;
-  color: var(--ink-400);
-  margin-right: 8rpx;
+  font-weight: 600;
+  color: var(--ember-500);
+  margin-right: 2rpx;
 }
 
 .footer-amount {
-  font-size: 40rpx;
+  font-size: 42rpx;
+  line-height: 1;
+  font-weight: 600;
+  letter-spacing: -1rpx;
+  color: var(--ink-900);
+}
+
+/* 份数步进器 */
+.stepper {
+  display: flex;
+  align-items: center;
+  height: 62rpx;
+  padding: 0 6rpx;
+  border-radius: var(--r-full);
+  background: var(--surface-2);
+  box-shadow: inset 0 0 0 1rpx var(--line);
+}
+
+.step-btn {
+  width: 50rpx;
+  height: 50rpx;
+  border-radius: var(--r-full);
+  background: var(--surface);
+  color: var(--ink-700);
+  font-size: 30rpx;
+  line-height: 46rpx;
+  text-align: center;
+  box-shadow: 0 2rpx 6rpx -2rpx rgba(20, 17, 14, 0.3);
+  transition: transform var(--dur-quick) var(--ease-bounce);
+}
+
+.step-btn:active {
+  transform: scale(0.88);
+}
+
+.step-btn.is-plus {
+  background: var(--ember-500);
+  color: #ffffff;
+}
+
+.step-btn.is-off {
+  color: var(--ink-300);
+  box-shadow: none;
+  background: transparent;
+}
+
+.step-num {
+  min-width: 62rpx;
+  text-align: center;
+  font-size: 28rpx;
+  font-weight: 650;
   color: var(--ink-900);
 }
 
 .footer-btn {
+  flex: none;
   height: 84rpx;
-  padding: 0 52rpx;
+  padding: 0 48rpx;
   border-radius: var(--r-full);
-  background: var(--ember-500);
+  background: linear-gradient(180deg, #dc6248, var(--ember-500) 60%, var(--ember-600));
   color: #ffffff;
   font-size: 29rpx;
   font-weight: 600;
+  letter-spacing: 0.5rpx;
   display: flex;
   align-items: center;
-  box-shadow: 0 12rpx 26rpx -14rpx rgba(176, 58, 34, 0.85);
+  box-shadow: var(--sh-ember);
+  transition: transform var(--dur-quick) var(--ease-out);
 }
 
 .footer-btn:active {
-  transform: scale(0.98);
-  background: var(--ember-600);
+  transform: scale(0.96);
 }
+
+.footer-btn.is-busy {
+  opacity: 0.7;
+}
+
+/* ---------------- 入场错开 ---------------- */
+.rise {
+  animation: rise-in var(--dur-slow) var(--ease-out) both;
+}
+
+.d1 { animation-delay: 90ms; }
+.d2 { animation-delay: 170ms; }

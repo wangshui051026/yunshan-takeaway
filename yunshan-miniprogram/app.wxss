@@ -21,6 +21,7 @@ page {
   --ember-700: #96301c;
   --ember-600: #b03a22;
   --ember-500: #c8452b;
+  --ember-400: #dc6248;
   --ember-100: #f8e4dc;
   --ember-050: #fdf2ed;
 
