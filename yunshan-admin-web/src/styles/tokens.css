@@ -1,0 +1,95 @@
+/* ============================================================
+   云膳 · 设计 token（唯一来源，改这里影响全局）
+   方向：暖纸底 + 朱橙单点强调 + 秩序化留白
+   ============================================================ */
+:root {
+  /* —— 墨（文字） —— */
+  --ink-900: #14110e;
+  --ink-800: #241f1a;
+  --ink-700: #3a332c;
+  --ink-600: #554c42;
+  --ink-500: #6e6459;
+  --ink-400: #8c8175;
+  --ink-300: #b4a99b;
+
+  /* —— 纸（背景与线） —— */
+  --paper: #faf7f2;
+  --paper-deep: #f3ede4;
+  --surface: #ffffff;
+  --surface-2: #f7f2ea;
+  --line: #e8ded0;
+  --line-soft: #f0e8dc;
+  --line-strong: #d8cab6;
+
+  /* —— 品牌：朱橙 —— */
+  --ember-700: #96301c;
+  --ember-600: #b03a22;
+  --ember-500: #c8452b;
+  --ember-400: #dc6248;
+  --ember-100: #f8e4dc;
+  --ember-050: #fdf2ed;
+
+  /* —— 语义色 —— */
+  --ok-700: #17624a;
+  --ok-600: #1e7a5a;
+  --ok-050: #e8f4ef;
+  --warn-700: #7d4a08;
+  --warn-600: #9a5b0b;
+  --warn-050: #fbf0df;
+  --info-700: #24486d;
+  --info-600: #2f5d8c;
+  --info-050: #e9f0f7;
+  --danger-700: #85251a;
+  --danger-600: #a32d20;
+  --danger-050: #fae9e6;
+  --neutral-050: #f1ece4;
+
+  /* —— 间距（4pt 基） —— */
+  --space-1: 4px;
+  --space-2: 8px;
+  --space-3: 12px;
+  --space-4: 16px;
+  --space-5: 24px;
+  --space-6: 32px;
+  --space-7: 48px;
+  --space-8: 64px;
+
+  /* —— 圆角 —— */
+  --r-sm: 8px;
+  --r-md: 12px;
+  --r-lg: 16px;
+  --r-xl: 22px;
+  --r-full: 999px;
+
+  /* —— 阴影（克制，看得见就过了） —— */
+  --sh-xs: 0 1px 2px rgba(20, 17, 14, 0.05);
+  --sh-sm: 0 2px 6px rgba(20, 17, 14, 0.06), 0 1px 2px rgba(20, 17, 14, 0.04);
+  --sh-md: 0 10px 24px -14px rgba(20, 17, 14, 0.2), 0 2px 6px rgba(20, 17, 14, 0.05);
+  --sh-lg: 0 28px 64px -28px rgba(20, 17, 14, 0.3), 0 8px 18px -14px rgba(20, 17, 14, 0.14);
+
+  /* —— 动效（只动 transform / opacity） —— */
+  --ease-out-quart: cubic-bezier(0.25, 1, 0.5, 1);
+  --ease-out-expo: cubic-bezier(0.16, 1, 0.3, 1);
+  --ease-in-quad: cubic-bezier(0.7, 0, 0.84, 0);
+  --ease-in-out: cubic-bezier(0.65, 0, 0.35, 1);
+  --dur-1: 120ms;
+  --dur-2: 200ms;
+  --dur-3: 320ms;
+  --dur-4: 460ms;
+
+  /* —— 布局 —— */
+  --rail-w: 236px;
+  --rail-w-collapsed: 76px;
+  --header-h: 64px;
+
+  /* —— 层级 —— */
+  --z-sticky: 20;
+  --z-backdrop: 50;
+  --z-drawer: 60;
+  --z-toast: 80;
+
+  /* —— 字体 —— */
+  --font-sans: "Segoe UI", "Microsoft YaHei", "PingFang SC", system-ui, -apple-system, sans-serif;
+  --font-serif: Georgia, "Songti SC", "Times New Roman", serif;
+  --font-mono: "Cascadia Mono", Consolas, "Courier New", monospace;
+}

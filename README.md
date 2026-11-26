@@ -75,6 +75,17 @@ npm run serve        # http://localhost:8081 ，/api 自动代理到 8080
 
 **打包体积**：vendors 144KB / app 38KB / css 36KB（gzip 后 51 + 11 + 7KB）。
 
+## 后台端（Vue2 · 自建设计系统）
+
+```bash
+cd yunshan-admin-web
+npm install --cache .npm-cache   # 首次
+npm run serve        # http://localhost:8082 ，/api 自动代理到 8080
+```
+
+登录账号：`admin / 123456`。总览页给出今日订单、今日成交额、待接单、今日新增顾客，
+配 7 态分布与近 7 日趋势；W4 再补订单监控、菜品、账号与日志。
+
 ## 接口文档
 
 见 `docs/api.md`（20 个接口 + 可直接粘贴的 curl 全链路）。

@@ -41,6 +41,6 @@ public class ShopAuthService {
         }
 
         String token = jwtTokenProvider.createToken(Audience.SHOP, employee.getId(), 0);
-        return new LoginVO(token, Audience.SHOP.getValue(), employee.getId(), employee.getName(), 720);
+        return new LoginVO(token, Audience.SHOP.getValue(), employee.getId(), employee.getName(), 720, null);
     }
 }

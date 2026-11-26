@@ -65,3 +65,14 @@
 - 性能：商家端轮询加签名比对，内容未变不重渲染。
 - 回归：21 个用例全绿（16 表断言已同步）。
 - 审计文档：docs/security-review.md。
+
+## 2026-11-26 中午 · 后台端（W1 收官）
+
+- 后端 admin 包从占位变成真代码：Admin/Auth/Mapper/Dashboard/Overview 控制器；`POST /api/admin/auth/login` + `GET /api/admin/overview`。
+- 总览口径：今日订单、今日成交额（status 2-7? 实为 2/3/4/5）、待接单、今日新客；7 态固定顺序输出、趋势补 7 天、热销 Top5；进程内 10 秒缓存。
+- `LoginVO` 加 role 字段（null 被 Jackson 省略），三端登录返回体保持一个类。
+- 前端 admin-web 从零搭：无 element-ui / 无 echarts，柱图手写 SVG（7 根柱子不值得引 1MB）；vendors 143.89KB / app 23.31KB / css 23.10KB。
+- 小屏图表字号问题：SVG 等比缩小后 10px user unit 只剩 6.8px，改为 ≤640px 时 13px + 隐藏 Y 轴刻度。
+- 金额 KPI 从 `¥44` 改 `¥44.00`：截断的读数会被误读成整数。
+- 测试 26 例全绿（新增 AdminAuthTest 5 例）。
+- 截图的 95px 底部空白是无头 Chrome `--window-size` 含窗口边框导致 100vh 比截图矮，不是布局 bug；入库截图按侧栏底部裁齐。

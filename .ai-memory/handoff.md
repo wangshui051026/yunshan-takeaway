@@ -2,13 +2,14 @@
 
 ## 当前进度
 
-- 阶段：W0 完成；W1 后端 + 商家端 + 小程序完成（含菜品图片与评价）；**只剩后台登录壳**
-- 更新：2026-11-26 傍晚
-- 最近提交：待补（图片 + 评价 + 安全加固）
+- 阶段：**W1 完成**——后端闭环 + 商家端 + 顾客端小程序 + 后台端（登录 + 总览），三端齐活
+- 更新：2026-11-26 中午
+- 最近提交：待补（后台端登录 + 总览 + 26 个用例）
 
 ## 设计基线（改样式前先读）
 
 - Token 唯一来源 `yunshan-shop-web/src/styles/tokens.css`（颜色/间距/圆角/阴影/缓动/层级/字体），不要在组件里写死色值。
+- `yunshan-admin-web/src/styles/{tokens,base}.css` 是上面两份的**拷贝**（两套独立 bundle，没做共享包）；改配色时两处一起改，或者先抽共享包再改。
 - 语汇：暖纸 `#faf7f2`、朱橙 `#c8452b`（只用于"需要动作"的地方）、墨色阶 `--ink-*`。
 - 动效：只动 `transform`/`opacity`；进入 `--ease-out-expo`，离开 `--ease-in-quad`；已支持 `prefers-reduced-motion`。
 - 断点：1180（侧栏收窄）、1040（表格→卡片）、640（侧栏隐藏 + 底部导航 + 全屏抽屉）。
@@ -67,11 +68,22 @@
 34. 性能：Redis 熔断 30s；商家端轮询加签名比对跳过重渲染；图片压缩。
 35. 审计报告 `docs/security-review.md`（13 项，已修 7 项，其余为建议/待决策）。
 
-## 下一步（W1 收尾）
+### W1 后台端（2026-11-26 中午完成，W1 收官）
+36. 后端：`Admin` entity / `AdminMapper` / `AdminAuthService` / `POST /api/admin/auth/login`（BCrypt + audience=admin + 记录 `last_login_time` + 5 次/分限流）。
+37. 后端：`GET /api/admin/overview` 只读聚合——4 个 KPI + 7 态分布（按 1→7 固定输出、缺项补 0）+ 近 7 日趋势（补零）+ 热销 Top5；进程内 10 秒缓存。
+38. `LoginVO` 增加 `role` 字段（后台端用，另两端传 null 由 Jackson 省略），统一三端登录返回体。
+39. 前端 `yunshan-admin-web`：vue-cli5 + Vue2.6，复用同一套 tokens/base（拷贝，非 npm 包）；登录页（黑底品牌区 + 表单）+ 总览页（KPI 四联 / 手写 SVG 柱图 / 7 态条形 / 热销榜）；侧栏标注 W4 的项点击只给提示。
+40. 未引 element-ui 与 echarts：vendors 143.89KB（gzip 50.74KB）、app 23.31KB、css 23.10KB。
+41. 测试：新增 `AdminAuthTest` 5 例（登录成功/错误口令/空字段/越权/总览结构），全量 **26 例全绿**。
 
-1. **后台登录壳**（W1 最后一项）：后端加 `Admin` entity/mapper + `AdminAuthService` + `POST /api/admin/auth/login`（BCrypt，audience=ADMIN，复用 `admin` 表的 admin/123456）；前端 `yunshan-admin-web` 复用商家端的 tokens/base + AppShell，只放登录页与空白框架。W4 再补账号/统计/日志。
-2. **W2 用户端补齐**：菜品口味选择（`dish_flavor` 已就绪，需菜单接口带上口味）、地址增删改、订单取消（`1→6`）、来单 WebSocket 提醒。
-3. **演示前**：`scripts\reset-demo-data.cmd` 复位；小程序用微信开发者工具「导入项目」选 `yunshan-miniprogram`，勾「不校验合法域名」。
+## 下一步（W2 用户端补齐）
+
+1. **菜品口味选择**：`dish_flavor` 表已就绪，菜单接口带上口味选项，小程序详情页给单选/多选，下单时随明细落库。
+2. **地址增删改**：目前只有 list/default，缺新增与编辑（小程序结算页"换地址"要能改）。
+3. **订单取消**：顾客侧 `1→6` 主动取消（现在只有超时任务会取消）。
+4. **来单 WebSocket 提醒**：后端已有 `websocket` 包占位与 nginx `/ws/` 反代，商家端接上实时新单提醒。
+5. **后台端 W4**：订单监控、菜品管理、账号权限、操作日志（侧栏已占位）。
+6. **演示前**：`scripts\reset-demo-data.cmd` 复位；小程序用微信开发者工具「导入项目」选 `yunshan-miniprogram`，勾「不校验合法域名」。
 
 ## 常用命令
 
@@ -81,12 +93,17 @@ export JAVA_HOME=D:/xxxxxxxxxxxxxxxxxx/jdk8
 export PATH=$JAVA_HOME/bin:D:/xxxxxxxxxxxxxxxxxx/apache-maven-3.8.8/bin:$PATH
 cd D:/xxxxxxxxxxxxxxxxxx/yunshan-takeaway/yunshan-backend
 mvn spring-boot:run          # 8080
-mvn test                     # 21 用例
+mvn test                     # 26 用例
 
 # 商家端（另开一个终端）
 cd D:/xxxxxxxxxxxxxxxxxx/yunshan-takeaway/yunshan-shop-web
 npm run serve                # 8081，自动代理 /api → 8080
 npm run build                # 产物在 dist/
+
+# 后台端（另开一个终端）
+cd D:/xxxxxxxxxxxxxxxxxx/yunshan-takeaway/yunshan-admin-web
+npm run serve                # 8082，admin/123456
+npm run build
 
 # 演示库复位（测试会污染数据）
 scripts\reset-demo-data.cmd

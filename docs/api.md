@@ -1,4 +1,4 @@
-# 云膳外卖 · 接口清单（W1 后端闭环）
+# 云膳外卖 · 接口清单（W1 三端闭环）
 
 - Base URL：`http://localhost:8080`（经 Nginx 时用 `http://localhost/api/...`）
 - 鉴权：除登录类接口外，一律 `Authorization: Bearer <token>`
@@ -38,7 +38,17 @@
 | POST | `/api/shop/order/{id}/deliver` | 派送 `3→4` |
 | POST | `/api/shop/order/{id}/complete` | 完成 `4→5` |
 
-## 三、curl 全链路示例（可直接粘贴）
+## 三、后台端 `/api/admin`
+
+| 方法 | 路径 | 说明 | 需令牌 |
+|---|---|---|---|
+| POST | `/api/admin/auth/login` | 管理员登录（`{username,password}`，返回 role） | 否 |
+| GET | `/api/admin/overview` | 运营总览：4 个 KPI + 7 态分布 + 近 7 日趋势 + 热销 Top5 | 是 |
+
+> 总览是只读聚合，全部取自既有 16 张表；服务端缓存 10 秒，避免看板轮询压库。
+> 成交额口径：只统计 `status IN (2,3,4,5)`，待付款与已取消不计入。
+
+## 四、curl 全链路示例（可直接粘贴）
 
 ```bash
 API=http://127.0.0.1:8080
@@ -72,7 +82,7 @@ curl -s -X POST $API/api/shop/order/1/deliver  -H "Authorization: Bearer $ST"
 curl -s -X POST $API/api/shop/order/1/complete -H "Authorization: Bearer $ST"
 ```
 
-## 四、关键约束（实现时不许绕开）
+## 五、关键约束（实现时不许绕开）
 
 1. **金额只信后端**：明细单价从 `dish.price` 取，`amount` 与重算结果不一致直接 600 拒绝。
 2. **状态只走 CAS**：`UPDATE ... WHERE id=? AND status=期望态`，影响行数≠1 即失败。
@@ -80,7 +90,7 @@ curl -s -X POST $API/api/shop/order/1/complete -H "Authorization: Bearer $ST"
 4. **三端隔离**：user/shop/admin 三套 audience + 三把独立密钥，串端一律 401。
 5. **超时兜底**：支付前先判 `order_time + 15min`，超时直接取消；定时任务每 60s 再扫一遍。
 
-## 五、测试账号
+## 六、测试账号
 
 | 端 | 账号 | 口令 |
 |---|---|---|
@@ -88,14 +98,14 @@ curl -s -X POST $API/api/shop/order/1/complete -H "Authorization: Bearer $ST"
 | 商家 | shop01 | 123456 |
 | 后台 | admin | 123456 |
 
-## 六、演示数据
+## 七、演示数据
 
 - 21 个菜品、7 个分类、2 个套餐、23 条菜品评价（`dish_review`）
 - 菜品图片在 `uploads/dish/*.jpg`（720×720，平均 105KB），由后端 `/images/**` 直接服务
 - 3 笔种子订单：1 待付款 / 2 待接单 / 5 已完成（覆盖三条演示分支）
 - 测试会写库，演示前执行 `scripts\reset-demo-data.cmd` 复位
 
-## 七、顾客端小程序
+## 八、顾客端小程序
 
 目录 `yunshan-miniprogram`，原生小程序（基础库 2.30），无构建步骤。
 
@@ -103,3 +113,18 @@ curl -s -X POST $API/api/shop/order/1/complete -H "Authorization: Bearer $ST"
 - 微信开发者工具导入该目录，`project.config.json` 已设 `urlCheck: false`；若仍被拦，在「详情 → 本地设置」勾「不校验合法域名」
 - 页面：`pages/login`（手机号 + 固定验证码 1234）、`pages/menu`（分类 + 加购 + 购物车浮条）、`pages/cart`（改数量 / 备注 / 提交）、`pages/orders`（列表 + 筛选）、`pages/order`（详情 + 模拟支付）
 - tabBar 走原生（点餐 / 购物车 / 订单），无图标依赖图片资源
+
+## 九、后台端前端（Vue2 · 自建设计系统）
+
+目录 `yunshan-admin-web`，dev 端口 8082，`/api` 代理到 8080：
+
+```bash
+cd yunshan-admin-web
+npm install --cache .npm-cache   # 首次
+npm run serve                    # http://localhost:8082
+```
+
+- 登录：`admin / 123456`，令牌存 `localStorage.yunshan_admin_token`
+- 总览：4 个 KPI（今日订单 / 今日成交额 / 待接单 / 今日新增顾客）、近 7 日订单柱图（手写 SVG，未引图表库）、7 态分布、热销 Top5
+- 侧栏「订单监控 / 菜品管理 / 账号权限 / 操作日志」标注 W4，点击只给提示，不假装能用
+- 30 秒自动刷新可关；页签隐藏时暂停，回来立刻补一次

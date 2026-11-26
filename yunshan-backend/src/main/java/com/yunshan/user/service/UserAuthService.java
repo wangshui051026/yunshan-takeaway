@@ -53,6 +53,6 @@ public class UserAuthService {
         }
 
         String token = jwtTokenProvider.createToken(Audience.USER, user.getId(), 0);
-        return new LoginVO(token, Audience.USER.getValue(), user.getId(), user.getNickname(), 720);
+        return new LoginVO(token, Audience.USER.getValue(), user.getId(), user.getNickname(), 720, null);
     }
 }
