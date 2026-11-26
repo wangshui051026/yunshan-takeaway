@@ -1,8 +1,10 @@
 package com.yunshan.common.config;
 
 import com.yunshan.common.interceptor.AuthInterceptor;
+import org.springframework.beans.factory.annotation.Value;
 import org.springframework.context.annotation.Configuration;
 import org.springframework.web.servlet.config.annotation.CorsRegistry;
+import org.springframework.web.servlet.config.annotation.ResourceHandlerRegistry;
 import org.springframework.web.servlet.config.annotation.InterceptorRegistry;
 import org.springframework.web.servlet.config.annotation.WebMvcConfigurer;
 
@@ -14,8 +16,26 @@ public class WebMvcConfig implements WebMvcConfigurer {
 
     private final AuthInterceptor authInterceptor;
 
+    @Value("${yunshan.image.upload-dir:./uploads}")
+    private String uploadDir;
+
     public WebMvcConfig(AuthInterceptor authInterceptor) {
         this.authInterceptor = authInterceptor;
+    }
+
+    /**
+     * 菜品/套餐图片走本地文件目录（红线：图片本地存储）。
+     * 静态资源只读，Spring 自带路径穿越防护。
+     */
+    @Override
+    public void addResourceHandlers(ResourceHandlerRegistry registry) {
+        String location = uploadDir.replace("\\", "/");
+        if (!location.endsWith("/")) {
+            location = location + "/";
+        }
+        registry.addResourceHandler("/images/**")
+                .addResourceLocations("file:" + location)
+                .setCachePeriod(86400);
     }
 
     @Override

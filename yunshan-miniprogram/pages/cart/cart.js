@@ -1,6 +1,7 @@
 import { getCart, updateCartNumber, submitOrder, getAddressList } from '../../utils/api'
 import { hasToken } from '../../utils/request'
 import { money } from '../../utils/format'
+import { IMAGE_BASE } from '../../utils/config'
 
 Page({
   data: {
@@ -30,7 +31,8 @@ Page({
           flavor: item.flavor,
           number: item.number,
           dishId: item.dishId,
-          priceText: money(item.amount),
+          priceText: money(item.amount / (item.number || 1)),
+          imageUrl: item.image ? IMAGE_BASE + item.image : '',
           initial: (item.name || '菜').substring(0, 1)
         }))
         this.setData({

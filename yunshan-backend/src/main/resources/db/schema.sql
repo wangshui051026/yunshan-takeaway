@@ -1,5 +1,5 @@
 -- =====================================================================
--- 云膳外卖 · 数据结构（15 张表）
+-- 云膳外卖 · 数据结构（16 张表）
 -- 口径：项目启动方案 V1.2 §2.3；字符集 utf8mb4；金额 DECIMAL(10,2)
 -- 约定：表名 `user` 保留，SQL 中一律反引号转义（C2）
 -- 用法：mysql -uroot -p < schema.sql   （脚本自带建库与 USE）
@@ -21,6 +21,7 @@ DROP TABLE IF EXISTS `dish_flavor`;
 DROP TABLE IF EXISTS `dish`;
 DROP TABLE IF EXISTS `category`;
 DROP TABLE IF EXISTS `employee`;
+DROP TABLE IF EXISTS `dish_review`;
 DROP TABLE IF EXISTS `operation_log`;
 DROP TABLE IF EXISTS `admin`;
 DROP TABLE IF EXISTS `shop_config`;
@@ -319,7 +320,24 @@ CREATE TABLE `operation_log` (
   KEY `idx_log_module` (`module`, `create_time`)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COMMENT='后台操作日志表';
 
+
+-- ---------------------------------------------------------------------
+-- 16. dish_review —— 菜品评价（N-D06 补充表：菜单要展示评分与评论）
+-- ---------------------------------------------------------------------
+CREATE TABLE `dish_review` (
+  `id`          BIGINT       NOT NULL AUTO_INCREMENT COMMENT '主键',
+  `dish_id`     BIGINT       NOT NULL COMMENT '菜品 id',
+  `user_id`     BIGINT       NOT NULL COMMENT '评价人',
+  `nickname`    VARCHAR(64)  NOT NULL COMMENT '昵称快照',
+  `rating`      TINYINT      NOT NULL DEFAULT 5 COMMENT '评分 1-5 星',
+  `content`     VARCHAR(255) NOT NULL COMMENT '评价内容',
+  `create_time` DATETIME     NOT NULL DEFAULT CURRENT_TIMESTAMP COMMENT '评价时间',
+  PRIMARY KEY (`id`),
+  KEY `idx_review_dish` (`dish_id`, `create_time`),
+  KEY `idx_review_rating` (`dish_id`, `rating`)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COMMENT='菜品评价表';
+
 -- =====================================================================
--- 校验：应返回 15
+-- 校验：应返回 16
 -- =====================================================================
 SELECT COUNT(*) AS table_count FROM information_schema.tables WHERE table_schema = 'yunshan';

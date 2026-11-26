@@ -123,10 +123,40 @@ INSERT INTO `payment_record` (`order_id`, `order_number`, `pay_no`, `trade_no`, 
 (3, 'YS20261125000003', 'PAY202611241821000001', 'MOCKTRADE0000000002', 32.00, 1, 1, DATE_SUB(NOW(), INTERVAL 1 DAY), 'demo-pay-idem-0002');
 
 -- ---------------------------------------------------------------------
+-- 菜品评价（覆盖 4-5 星与少量 3 星，用于菜单评分与详情页评论）
+-- ---------------------------------------------------------------------
+INSERT INTO `dish_review` (`dish_id`, `user_id`, `nickname`, `rating`, `content`, `create_time`) VALUES
+(1, 1, '李小雨', 5, '花生米很脆，辣度刚好，下饭神器', DATE_SUB(NOW(), INTERVAL 2 HOUR)),
+(1, 2, '王大山', 4, '味道正，就是鸡丁再多点更值', DATE_SUB(NOW(), INTERVAL 1 DAY)),
+(1, 3, '食客8823', 5, '第 N 次回购了，稳定好吃', DATE_SUB(NOW(), INTERVAL 3 DAY)),
+(2, 1, '李小雨', 5, '麻味很足，豆腐嫩得刚好，拌饭一绝', DATE_SUB(NOW(), INTERVAL 5 HOUR)),
+(2, 4, '食客1207', 3, '口味偏咸了点，希望下次少放盐', DATE_SUB(NOW(), INTERVAL 2 DAY)),
+(3, 2, '王大山', 5, '肉片厚实，红油够劲，冬天吃着暖和', DATE_SUB(NOW(), INTERVAL 8 HOUR)),
+(4, 5, '食客4411', 4, '酸甜适口，笋丝脆，就是量偏小', DATE_SUB(NOW(), INTERVAL 1 DAY)),
+(5, 1, '李小雨', 5, '肥而不腻，入口即化，值得等那 40 分钟', DATE_SUB(NOW(), INTERVAL 6 HOUR)),
+(5, 3, '食客8823', 5, '本店最好吃的一道，没有之一', DATE_SUB(NOW(), INTERVAL 4 DAY)),
+(6, 2, '王大山', 4, '外酥里嫩，糖醋比例舒服', DATE_SUB(NOW(), INTERVAL 12 HOUR)),
+(7, 4, '食客1207', 4, '锅气足，腊肉香，配米饭刚好', DATE_SUB(NOW(), INTERVAL 9 HOUR)),
+(8, 5, '食客4411', 5, '青菜很新鲜，油不大，吃着舒服', DATE_SUB(NOW(), INTERVAL 3 HOUR)),
+(9, 1, '李小雨', 4, '蒜香够，西兰花火候刚好不面', DATE_SUB(NOW(), INTERVAL 20 HOUR)),
+(10, 3, '食客8823', 5, '干辣椒炝得香，包菜脆爽', DATE_SUB(NOW(), INTERVAL 2 DAY)),
+(11, 2, '王大山', 4, '家常味道，番茄给得实诚', DATE_SUB(NOW(), INTERVAL 7 HOUR)),
+(12, 4, '食客1207', 5, '汤清不油，冬瓜炖得透，排骨给得多', DATE_SUB(NOW(), INTERVAL 11 HOUR)),
+(13, 5, '食客4411', 4, '清爽解腻，配重口菜刚好', DATE_SUB(NOW(), INTERVAL 1 DAY)),
+(15, 1, '李小雨', 5, '粒粒分明，火腿丁不少，锅气足', DATE_SUB(NOW(), INTERVAL 4 HOUR)),
+(16, 3, '食客8823', 4, '面条筋道，汤底有骨香', DATE_SUB(NOW(), INTERVAL 2 DAY)),
+(17, 2, '王大山', 5, '冰得很到位，酸甜解辣', DATE_SUB(NOW(), INTERVAL 5 HOUR)),
+(18, 4, '食客1207', 4, '柠檬是现切的，清爽', DATE_SUB(NOW(), INTERVAL 1 DAY)),
+(19, 5, '食客4411', 3, '就是普通罐装可乐，胜在够冰', DATE_SUB(NOW(), INTERVAL 2 DAY)),
+(21, 1, '李小雨', 5, '现磨的豆香浓，不甜，配油条刚好', DATE_SUB(NOW(), INTERVAL 9 HOUR));
+
+
+-- ---------------------------------------------------------------------
 -- 校验
 -- ---------------------------------------------------------------------
 SELECT 'dish' AS t, COUNT(*) AS c FROM `dish`
 UNION ALL SELECT 'orders', COUNT(*) FROM `orders`
 UNION ALL SELECT 'orders_status_1', COUNT(*) FROM `orders` WHERE `status` = 1
 UNION ALL SELECT 'orders_status_2', COUNT(*) FROM `orders` WHERE `status` = 2
-UNION ALL SELECT 'orders_status_5', COUNT(*) FROM `orders` WHERE `status` = 5;
+UNION ALL SELECT 'orders_status_5', COUNT(*) FROM `orders` WHERE `status` = 5
+UNION ALL SELECT 'dish_review', COUNT(*) FROM `dish_review`;

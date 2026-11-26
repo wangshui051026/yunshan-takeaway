@@ -244,7 +244,9 @@ public class UserOrderService {
     public List<Order> list(Long userId, Integer status) {
         LambdaQueryWrapper<Order> query = new LambdaQueryWrapper<Order>()
                 .eq(Order::getUserId, userId)
-                .orderByDesc(Order::getOrderTime);
+                .orderByDesc(Order::getOrderTime)
+                // 上限 200 条：前端当前只做列表展示，分页留到 W3
+                .last("LIMIT 200");
         if (status != null) {
             query.eq(Order::getStatus, status);
         }

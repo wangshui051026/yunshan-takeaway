@@ -43,7 +43,8 @@ class FullLoopE2ETest {
             "employee", "category", "dish", "dish_flavor", "setmeal", "setmeal_dish", "shop_config",
             "orders", "order_detail",
             "payment_record",
-            "admin", "operation_log");
+            "admin", "operation_log",
+            "dish_review");
 
     @Autowired
     private MockMvc mockMvc;
@@ -55,7 +56,7 @@ class FullLoopE2ETest {
     private JdbcTemplate jdbcTemplate;
 
     @Test
-    @DisplayName("① 地基：上下文启动、15 张表就位、金额列为 DECIMAL")
+    @DisplayName("① 地基：上下文启动、16 张表就位、金额列为 DECIMAL")
     void baselineShouldBeReady() {
         String version = jdbcTemplate.queryForObject("SELECT VERSION()", String.class);
         assertNotNull(version);
@@ -68,7 +69,7 @@ class FullLoopE2ETest {
         for (String name : actual) {
             actualSet.add(name.toLowerCase());
         }
-        assertEquals(15, actualSet.size(), "表数量应为 15，实际 " + actualSet);
+        assertEquals(16, actualSet.size(), "表数量应为 16，实际 " + actualSet);
         for (String expected : EXPECTED_TABLES) {
             assertTrue(actualSet.contains(expected), "缺少表: " + expected);
         }

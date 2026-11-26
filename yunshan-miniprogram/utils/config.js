@@ -8,5 +8,8 @@
  */
 export const BASE_URL = 'http://localhost:8080/api'
 
+/** 图片走同一个后端，切换局域网 IP 时和 BASE_URL 一起改 */
+export const IMAGE_BASE = 'http://localhost:8080'
+
 /** 待支付超时提示用，与后端 shop_config.order.timeout.minutes 保持一致 */
 export const ORDER_TIMEOUT_MINUTES = 15

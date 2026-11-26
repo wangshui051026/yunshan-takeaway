@@ -34,7 +34,8 @@ public class ShopOrderService {
 
     public List<Order> list(Integer status) {
         LambdaQueryWrapper<Order> query = new LambdaQueryWrapper<Order>()
-                .orderByDesc(Order::getOrderTime);
+                .orderByDesc(Order::getOrderTime)
+                .last("LIMIT 200");
         if (status != null) {
             query.eq(Order::getStatus, status);
         }

@@ -77,6 +77,15 @@
   border-top: 1rpx solid var(--line-soft);
 }
 
+.thumb-img {
+  flex: none;
+  width: 96rpx;
+  height: 96rpx;
+  margin-right: 20rpx;
+  border-radius: var(--r-md);
+  background: var(--surface-2);
+}
+
 .thumb {
   flex: none;
   width: 96rpx;

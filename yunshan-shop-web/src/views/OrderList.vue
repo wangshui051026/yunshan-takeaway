@@ -262,6 +262,7 @@ export default {
       keyword: '',
       updatedAt: '—',
       timer: null,
+      lastSignature: '',
       actingId: null,
       drawerVisible: false,
       drawerOrder: {},
@@ -374,7 +375,13 @@ export default {
       }
       return listOrders(null)
         .then(data => {
-          this.orders = data || []
+          const next = data || []
+          // 轮询时如果订单集合与状态都没变，跳过重新渲染（10 秒一次，避免无意义 diff）
+          const signature = next.map(o => o.id + ':' + o.status + ':' + o.amount).join('|')
+          if (signature !== this.lastSignature) {
+            this.lastSignature = signature
+            this.orders = next
+          }
           this.updatedAt = clock()
         })
         .catch(() => {})

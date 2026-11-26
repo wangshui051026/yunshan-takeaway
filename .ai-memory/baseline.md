@@ -16,9 +16,9 @@
 - C5 Redis 读失败降级直读 DB，写失败仅记日志
 - C6 演示数据固化小集合（≈20 菜品），压测数据分离
 
-## 15 张表
+## 16 张表
 
-`user` `address_book` `shopping_cart` / `employee` `category` `dish` `dish_flavor` `setmeal` `setmeal_dish` `shop_config` / `orders` `order_detail` / `payment_record` / `operation_log` `admin`
+`user` `address_book` `shopping_cart` / `employee` `category` `dish` `dish_flavor` `setmeal` `setmeal_dish` `shop_config` / `orders` `order_detail` / `payment_record` / `operation_log` `admin` / `dish_review`
 
 归属：`dish` 系由 shop 独占写入，user 端只读。字符集 utf8mb4，金额 DECIMAL(10,2)。
 

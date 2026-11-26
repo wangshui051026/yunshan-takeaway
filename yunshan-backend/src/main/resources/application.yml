@@ -32,10 +32,11 @@ yunshan:
   order:
     timeout-minutes: 15
   # 三端独立密钥（本地开发用；上线必须换成环境变量）
+  # 生产环境必须用环境变量覆盖，不要用仓库里的默认值
   jwt:
-    user-secret: yunshan-user-secret-key-2026-please-change-in-production-01
-    shop-secret: yunshan-shop-secret-key-2026-please-change-in-production-02
-    admin-secret: yunshan-admin-secret-key-2026-please-change-in-production-03
+    user-secret: ${YUNSHAN_JWT_USER_SECRET:yunshan-user-secret-key-2026-please-change-in-production-01}
+    shop-secret: ${YUNSHAN_JWT_SHOP_SECRET:yunshan-shop-secret-key-2026-please-change-in-production-02}
+    admin-secret: ${YUNSHAN_JWT_ADMIN_SECRET:yunshan-admin-secret-key-2026-please-change-in-production-03}
     expire-minutes: 720
   image:
     upload-dir: D:/xxxxxxxxxxxxxxxxxx/yunshan-takeaway/uploads

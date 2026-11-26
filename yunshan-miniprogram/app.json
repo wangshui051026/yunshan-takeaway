@@ -3,6 +3,7 @@
     "pages/menu/menu",
     "pages/cart/cart",
     "pages/orders/orders",
+    "pages/dish/dish",
     "pages/order/order",
     "pages/login/login"
   ],

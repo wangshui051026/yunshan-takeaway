@@ -10,7 +10,9 @@
 |---|---|---|---|
 | GET | `/api/user/auth/sms-code?phone=` | 取验证码（本地模拟，固定 1234） | 否 |
 | POST | `/api/user/auth/login` | 手机号 + 验证码登录，首次自动注册 | 否 |
-| GET | `/api/user/dish/menu` | 菜单：分类 + 在售菜品 | 是 |
+| GET | `/api/user/dish/menu` | 菜单：分类 + 在售菜品（带评分与评价数） | 是 |
+| GET | `/api/user/dish/{id}` | 单个菜品详情（带评分） | 是 |
+| GET | `/api/user/dish/{id}/reviews` | 菜品评价：均分、分布、评论列表 | 是 |
 | GET | `/api/user/dish/shop-location` | 门店位置（模拟） | 是 |
 | POST | `/api/user/cart/add` | 加购物车 | 是 |
 | GET | `/api/user/cart/list` | 购物车（含合计） | 是 |
@@ -88,7 +90,8 @@ curl -s -X POST $API/api/shop/order/1/complete -H "Authorization: Bearer $ST"
 
 ## 六、演示数据
 
-- 21 个菜品、7 个分类、2 个套餐
+- 21 个菜品、7 个分类、2 个套餐、23 条菜品评价（`dish_review`）
+- 菜品图片在 `uploads/dish/*.jpg`（720×720，平均 105KB），由后端 `/images/**` 直接服务
 - 3 笔种子订单：1 待付款 / 2 待接单 / 5 已完成（覆盖三条演示分支）
 - 测试会写库，演示前执行 `scripts\reset-demo-data.cmd` 复位
 

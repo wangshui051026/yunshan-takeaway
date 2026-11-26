@@ -3,12 +3,16 @@
   padding: 24rpx 24rpx 0;
 }
 
-/* ---------------- 门店信息 ---------------- */
+/* ---------------- 门店卡 ---------------- */
 .hero {
-  background: var(--ink-900);
+  position: relative;
   border-radius: var(--r-lg);
   padding: 32rpx 30rpx;
   color: #f4efe8;
+  background:
+    radial-gradient(120% 90% at 100% 0%, rgba(200, 69, 43, 0.85) 0%, rgba(200, 69, 43, 0) 55%),
+    var(--ink-900);
+  overflow: hidden;
 }
 
 .hero-row {
@@ -20,7 +24,7 @@
   width: 84rpx;
   height: 84rpx;
   border-radius: 20rpx;
-  background: var(--ember-500);
+  background: rgba(255, 255, 255, 0.14);
   color: #ffffff;
   font-size: 30rpx;
   letter-spacing: 2rpx;
@@ -30,8 +34,13 @@
   margin-right: 20rpx;
 }
 
+.hero-text {
+  flex: 1;
+  min-width: 0;
+}
+
 .shop-name {
-  font-size: 34rpx;
+  font-size: 36rpx;
   font-weight: 600;
   letter-spacing: 1rpx;
 }
@@ -39,21 +48,30 @@
 .shop-meta {
   margin-top: 6rpx;
   font-size: 22rpx;
-  color: rgba(244, 239, 232, 0.6);
+  color: rgba(244, 239, 232, 0.62);
+}
+
+.hero-badge {
+  flex: none;
+  padding: 6rpx 16rpx;
+  border-radius: var(--r-full);
+  background: rgba(255, 255, 255, 0.16);
+  font-size: 20rpx;
+  color: #ffffff;
 }
 
 .notice {
   margin-top: 24rpx;
   padding-top: 20rpx;
-  border-top: 1rpx solid rgba(244, 239, 232, 0.14);
+  border-top: 1rpx solid rgba(244, 239, 232, 0.16);
   font-size: 22rpx;
-  color: rgba(244, 239, 232, 0.5);
+  color: rgba(244, 239, 232, 0.55);
 }
 
 /* ---------------- 分类 ---------------- */
 .cats {
-  /* scroll-view 高度会塌，必须显式给高度，否则会被下面的列表压住 */
-  height: 100rpx;
+  /* scroll-view 高度会塌，必须显式给高度 */
+  height: 108rpx;
   margin: 24rpx -24rpx 0;
   padding: 0 24rpx;
   white-space: nowrap;
@@ -64,8 +82,8 @@
 .cat {
   display: inline-flex;
   align-items: center;
-  height: 64rpx;
-  padding: 0 28rpx;
+  height: 68rpx;
+  padding: 0 26rpx;
   margin-right: 12rpx;
   border-radius: var(--r-full);
   background: var(--surface);
@@ -75,6 +93,12 @@
   transition: all 0.18s ease-out;
 }
 
+.cat-count {
+  margin-left: 10rpx;
+  font-size: 20rpx;
+  color: var(--ink-300);
+}
+
 .cat.is-active {
   background: var(--ink-900);
   border-color: var(--ink-900);
@@ -82,33 +106,37 @@
   font-weight: 600;
 }
 
-/* ---------------- 菜品 ---------------- */
+.cat.is-active .cat-count {
+  color: rgba(247, 243, 236, 0.5);
+}
+
+/* ---------------- 菜品卡 ---------------- */
 .list {
   margin-top: 8rpx;
 }
 
 .dish {
   display: flex;
-  padding: 24rpx;
-  margin-bottom: 16rpx;
+  padding: 20rpx;
+  margin-bottom: 18rpx;
   background: var(--surface);
-  border-radius: var(--r-md);
+  border-radius: var(--r-lg);
   border: 1rpx solid var(--line);
+  transition: transform 0.16s ease-out, box-shadow 0.16s ease-out;
 }
 
-.thumb {
+.dish:active {
+  transform: scale(0.995);
+  box-shadow: 0 12rpx 30rpx -18rpx rgba(20, 17, 14, 0.5);
+}
+
+.dish-img {
   flex: none;
-  width: 120rpx;
-  height: 120rpx;
-  margin-right: 20rpx;
+  width: 210rpx;
+  height: 210rpx;
+  margin-right: 22rpx;
   border-radius: var(--r-md);
-  background: linear-gradient(160deg, var(--ember-050), var(--surface-2));
-  color: var(--ember-600);
-  font-family: Georgia, serif;
-  font-size: 44rpx;
-  display: flex;
-  align-items: center;
-  justify-content: center;
+  background: var(--surface-2);
 }
 
 .dish-main {
@@ -119,9 +147,10 @@
 }
 
 .dish-name {
-  font-size: 30rpx;
+  font-size: 31rpx;
   font-weight: 600;
   color: var(--ink-900);
+  letter-spacing: 0.5rpx;
 }
 
 .dish-desc {
@@ -133,39 +162,65 @@
   white-space: nowrap;
 }
 
+/* 评分行 */
+.rate {
+  margin-top: 10rpx;
+  display: flex;
+  align-items: center;
+}
+
+.stars {
+  font-size: 20rpx;
+  color: #e0a03a;
+  letter-spacing: 2rpx;
+}
+
+.rate-score {
+  margin-left: 8rpx;
+  font-size: 22rpx;
+  font-weight: 600;
+  color: #b0741f;
+}
+
+.rate-count {
+  margin-left: 10rpx;
+  font-size: 20rpx;
+  color: var(--ink-300);
+}
+
 .dish-foot {
   margin-top: auto;
   display: flex;
-  align-items: center;
+  align-items: flex-end;
   justify-content: space-between;
   padding-top: 12rpx;
 }
 
 .price {
-  font-size: 32rpx;
+  font-size: 34rpx;
   color: var(--ember-600);
 }
 
 .add {
-  width: 56rpx;
-  height: 56rpx;
+  width: 58rpx;
+  height: 58rpx;
   border-radius: var(--r-full);
   background: var(--ember-500);
   color: #ffffff;
-  font-size: 32rpx;
-  line-height: 52rpx;
+  font-size: 34rpx;
+  line-height: 54rpx;
   text-align: center;
-  box-shadow: 0 8rpx 20rpx -10rpx rgba(176, 58, 34, 0.8);
+  box-shadow: 0 10rpx 22rpx -12rpx rgba(176, 58, 34, 0.9);
 }
 
 .add:active {
-  transform: scale(0.92);
+  transform: scale(0.9);
   background: var(--ember-600);
 }
 
 /* ---------------- 底部购物车 ---------------- */
 .cart-space {
-  height: 180rpx;
+  height: 190rpx;
 }
 
 .cartbar {
@@ -173,7 +228,7 @@
   left: 24rpx;
   right: 24rpx;
   bottom: 24rpx;
-  height: 104rpx;
+  height: 108rpx;
   padding: 0 12rpx 0 16rpx;
   border-radius: var(--r-full);
   background: var(--ink-900);
@@ -183,6 +238,7 @@
   opacity: 0;
   transform: translateY(24rpx);
   pointer-events: none;
+  box-shadow: 0 20rpx 40rpx -20rpx rgba(20, 17, 14, 0.8);
   transition: opacity 0.24s ease-out, transform 0.24s cubic-bezier(0.16, 1, 0.3, 1);
 }
 
@@ -232,8 +288,8 @@
 }
 
 .cartbar-btn {
-  height: 80rpx;
-  padding: 0 40rpx;
+  height: 84rpx;
+  padding: 0 42rpx;
   border-radius: var(--r-full);
   background: var(--ember-500);
   color: #ffffff;

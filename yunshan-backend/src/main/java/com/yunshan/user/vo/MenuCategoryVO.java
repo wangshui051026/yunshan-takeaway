@@ -1,6 +1,5 @@
 package com.yunshan.user.vo;
 
-import com.yunshan.shop.entity.Dish;
 import lombok.AllArgsConstructor;
 import lombok.Data;
 
@@ -16,5 +15,5 @@ public class MenuCategoryVO {
     private Long id;
     private String name;
     private Integer type;
-    private List<Dish> dishes;
+    private List<DishVO> dishes;
 }

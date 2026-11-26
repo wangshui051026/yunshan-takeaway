@@ -1,6 +1,7 @@
 import { getMenu, getShopLocation, addCart, getCart } from '../../utils/api'
 import { hasToken } from '../../utils/request'
 import { money } from '../../utils/format'
+import { IMAGE_BASE } from '../../utils/config'
 
 Page({
   data: {
@@ -30,13 +31,20 @@ Page({
         const categories = (list || []).map(category => ({
           id: category.id,
           name: category.name,
-          dishes: (category.dishes || []).map(dish => ({
-            id: dish.id,
-            name: dish.name,
-            description: dish.description,
-            priceText: money(dish.price),
-            initial: (dish.name || '菜').substring(0, 1)
-          }))
+          dishes: (category.dishes || []).map(dish => {
+            const rating = Number(dish.rating || 0)
+            const filled = Math.round(rating)
+            return {
+              id: dish.id,
+              name: dish.name,
+              description: dish.description,
+              priceText: money(dish.price),
+              imageUrl: dish.image ? IMAGE_BASE + dish.image : '',
+              rating: rating ? rating.toFixed(1) : '',
+              reviewCount: dish.reviewCount || 0,
+              stars: '★'.repeat(filled) + '☆'.repeat(5 - filled)
+            }
+          })
         }))
         const activeIndex = categories.length ? Math.min(this.data.activeIndex, categories.length - 1) : 0
         this.setData({
@@ -95,6 +103,11 @@ Page({
         this.refreshCart()
       })
       .catch(() => {})
+  },
+
+  openDish (e) {
+    const id = e.currentTarget.dataset.id
+    wx.navigateTo({ url: '/pages/dish/dish?id=' + id })
   },
 
   goCart () {

@@ -14,7 +14,8 @@
   <block wx:if="{{items.length}}">
     <view class="card list">
       <view class="row" wx:for="{{items}}" wx:key="id">
-        <view class="thumb">{{item.initial}}</view>
+        <image class="thumb-img" src="{{item.imageUrl}}" mode="aspectFill" lazy-load />
+        <view class="thumb" wx:if="{{!item.imageUrl}}">{{item.initial}}</view>
         <view class="row-main">
           <view class="row-name">{{item.name}}</view>
           <view class="row-flavor" wx:if="{{item.flavor}}">{{item.flavor}}</view>
