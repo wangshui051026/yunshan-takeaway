@@ -1,5 +1,6 @@
 /* ============================================================
-   基础样式：reset、排版、通用按钮/输入、焦点与滚动条
+   基础样式：reset、排版、通用按钮/输入、动效原语、滚动条
+   v2：加入分层表面、入场/错开动画、shimmer 骨架、光晕
    ============================================================ */
 *,
 *::before,
@@ -16,12 +17,15 @@ body,
 
 body {
   font-family: var(--font-sans);
-  font-size: 14px;
+  font-size: var(--fs-body);
   line-height: 1.55;
-  color: var(--ink-800);
-  background-color: var(--paper);
-  /* 极淡的暖光，给纸面一点层次，不影响可读性 */
-  background-image: radial-gradient(1200px 600px at 8% -10%, rgba(200, 69, 43, 0.05), transparent 60%);
+  color: var(--fg);
+  background-color: var(--bg);
+  /* 底部留一层极淡暖光，纸面才有"被光照到"的层次 */
+  background-image:
+    radial-gradient(1100px 520px at 6% -8%, rgba(200, 69, 43, 0.06), transparent 62%),
+    radial-gradient(900px 480px at 100% 0%, rgba(154, 91, 11, 0.045), transparent 58%);
+  background-attachment: fixed;
   -webkit-font-smoothing: antialiased;
   text-rendering: optimizeLegibility;
 }
@@ -42,7 +46,9 @@ button {
   cursor: pointer;
 }
 
-input {
+input,
+select,
+textarea {
   font: inherit;
   color: inherit;
 }
@@ -52,13 +58,18 @@ a {
   text-decoration: none;
 }
 
+img {
+  display: block;
+  max-width: 100%;
+}
+
 /* —— 焦点：键盘可见，鼠标不打扰 —— */
 :focus {
   outline: none;
 }
 
 :focus-visible {
-  outline: 2px solid var(--ember-500);
+  outline: 2px solid var(--ring);
   outline-offset: 2px;
   border-radius: var(--r-sm);
 }
@@ -78,8 +89,37 @@ a {
   font-family: var(--font-serif);
 }
 
+/* —— 表面：卡片只靠 1px 边框分层，浮层才上阴影（shadcn 铁律） —— */
+.surface {
+  background: var(--card);
+  border: 1px solid var(--card-border);
+  border-radius: var(--r-lg);
+}
+
+.surface-raised {
+  background: var(--card);
+  border: 1px solid var(--card-border);
+  border-radius: var(--r-lg);
+  box-shadow: var(--sh-sm);
+}
+
+/* 悬停才抬起：位移 + 阴影一起变，别只改阴影 */
+.lift {
+  transition:
+    transform var(--duration-fast) var(--ease-smooth-out),
+    box-shadow var(--duration-fast) var(--ease-smooth-out),
+    border-color var(--duration-fast) var(--ease-smooth-out);
+}
+
+.lift:hover {
+  transform: translateY(-2px);
+  box-shadow: var(--sh-md);
+  border-color: var(--line);
+}
+
 /* —— 通用按钮 —— */
 .btn {
+  position: relative;
   display: inline-flex;
   align-items: center;
   justify-content: center;
@@ -92,15 +132,15 @@ a {
   letter-spacing: 0.01em;
   white-space: nowrap;
   transition:
-    background-color var(--dur-1) var(--ease-out-quart),
-    color var(--dur-1) var(--ease-out-quart),
-    box-shadow var(--dur-2) var(--ease-out-quart),
-    transform var(--dur-1) var(--ease-out-quart),
-    border-color var(--dur-1) var(--ease-out-quart);
+    background-color var(--duration-quick) var(--ease-smooth-out),
+    color var(--duration-quick) var(--ease-smooth-out),
+    box-shadow var(--duration-fast) var(--ease-smooth-out),
+    transform var(--duration-quick) var(--ease-smooth-out),
+    border-color var(--duration-quick) var(--ease-smooth-out);
 }
 
 .btn:active {
-  transform: scale(0.975);
+  transform: scale(0.97);
 }
 
 .btn[disabled] {
@@ -109,14 +149,18 @@ a {
 }
 
 .btn-primary {
-  background: var(--ember-500);
+  background: linear-gradient(180deg, var(--ember-400), var(--ember-500) 62%, var(--ember-600));
   color: #fff;
-  box-shadow: 0 6px 16px -8px rgba(176, 58, 34, 0.65);
+  box-shadow: var(--sh-ember);
 }
 
 .btn-primary:hover {
-  background: var(--ember-600);
-  box-shadow: 0 10px 22px -10px rgba(176, 58, 34, 0.7);
+  box-shadow: var(--sh-ember-lg);
+  transform: translateY(-1px);
+}
+
+.btn-primary:active {
+  transform: translateY(0) scale(0.98);
 }
 
 .btn-ghost {
@@ -155,7 +199,7 @@ a {
 .btn-sm {
   height: 30px;
   padding: 0 12px;
-  font-size: 12.5px;
+  font-size: var(--fs-sm);
 }
 
 /* —— 输入框 —— */
@@ -164,10 +208,13 @@ a {
   height: 40px;
   padding: 0 12px;
   background: var(--surface);
-  border: 1px solid var(--line);
+  border: 1px solid var(--input);
   border-radius: var(--r-sm);
-  color: var(--ink-800);
-  transition: border-color var(--dur-1) var(--ease-out-quart), box-shadow var(--dur-2) var(--ease-out-quart);
+  color: var(--fg);
+  transition:
+    border-color var(--duration-quick) var(--ease-smooth-out),
+    box-shadow var(--duration-fast) var(--ease-smooth-out),
+    background-color var(--duration-quick) var(--ease-smooth-out);
 }
 
 .field::placeholder {
@@ -182,6 +229,95 @@ a {
   border-color: var(--ember-400);
   box-shadow: 0 0 0 3px var(--ember-050);
   outline: none;
+}
+
+/* ============================================================
+   动效原语（transitions.dev：进慢出快、blur 交叉溶解、错开入场）
+   ============================================================ */
+
+/* 上浮入场：位移 8px + 模糊 3px，是这个体系的签名手法 */
+@keyframes rise-in {
+  from {
+    opacity: 0;
+    transform: translateY(var(--distance-medium));
+    filter: blur(var(--blur-medium));
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+    filter: blur(0);
+  }
+}
+
+/* 数字出现：略微放大回落，用于 KPI */
+@keyframes digit-pop {
+  0% {
+    opacity: 0;
+    transform: translateY(var(--distance-base)) scale(0.96);
+    filter: blur(var(--blur-small));
+  }
+  60% {
+    opacity: 1;
+    filter: blur(0);
+  }
+  100% {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+  }
+}
+
+/* 骨架：不再整块呼吸，改成一条光带扫过，更像"在加载" */
+@keyframes shimmer-sweep {
+  from {
+    background-position: -160% 0;
+  }
+  to {
+    background-position: 260% 0;
+  }
+}
+
+/* 光晕漂移：点睛用，必须能被 reduced-motion 冻住 */
+@keyframes glow-drift {
+  0%, 100% {
+    transform: translate3d(0, 0, 0) scale(1);
+  }
+  33% {
+    transform: translate3d(4%, -6%, 0) scale(1.08);
+  }
+  66% {
+    transform: translate3d(-5%, 4%, 0) scale(0.96);
+  }
+}
+
+/* 待处理呼吸：只给"需要你动手"的元素 */
+@keyframes breathe {
+  0%, 100% { opacity: 1; }
+  50% { opacity: 0.42; }
+}
+
+.rise {
+  animation: rise-in var(--duration-slow) var(--ease-smooth-out) both;
+}
+
+.pop {
+  animation: digit-pop var(--duration-very-slow) var(--ease-bounce) both;
+}
+
+/* 错开：配合 :style="{ '--i': index }" 使用 */
+.stagger > * {
+  animation: rise-in var(--duration-slow) var(--ease-smooth-out) both;
+  animation-delay: calc(var(--i, 0) * var(--duration-stagger) * 1.6);
+}
+
+.shimmer {
+  background-image: linear-gradient(
+    100deg,
+    var(--surface-2) 20%,
+    #fff 42%,
+    var(--surface-2) 62%
+  );
+  background-size: 220% 100%;
+  animation: shimmer-sweep 1.4s var(--ease-linear) infinite;
 }
 
 /* —— 滚动条 —— */
@@ -205,12 +341,6 @@ a {
 *::-webkit-scrollbar-thumb:hover {
   background: var(--ink-300);
   background-clip: content-box;
-}
-
-/* —— 加载态：不改变布局的骨架呼吸 —— */
-@keyframes pulse-soft {
-  0%, 100% { opacity: 1; }
-  50% { opacity: 0.55; }
 }
 
 /* —— 尊重系统减弱动效偏好 —— */

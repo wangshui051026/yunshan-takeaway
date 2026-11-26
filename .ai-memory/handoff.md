@@ -6,13 +6,16 @@
 - 更新：2026-11-26 中午
 - 最近提交：待补（后台端登录 + 总览 + 26 个用例）
 
-## 设计基线（改样式前先读）
+## 设计基线 v2（2026-11-26 下午重做，改样式前先读 `docs/design-system.md`）
 
-- Token 唯一来源 `yunshan-shop-web/src/styles/tokens.css`（颜色/间距/圆角/阴影/缓动/层级/字体），不要在组件里写死色值。
+- 语言：shadcn/ui 定骨架 + transitions.dev 管动效 + Rare UI 每页一处点睛（已装技能 `ui-design-languages`、`web-design-layout`）。
+- Token 唯一来源 `yunshan-shop-web/src/styles/tokens.css`（语义层/圆角单源/4 级阴影/动效 token/字号阶），不要在组件里写死色值。
 - `yunshan-admin-web/src/styles/{tokens,base}.css` 是上面两份的**拷贝**（两套独立 bundle，没做共享包）；改配色时两处一起改，或者先抽共享包再改。
 - 语汇：暖纸 `#faf7f2`、朱橙 `#c8452b`（只用于"需要动作"的地方）、墨色阶 `--ink-*`。
 - 动效：只动 `transform`/`opacity`；进入 `--ease-out-expo`，离开 `--ease-in-quad`；已支持 `prefers-reduced-motion`。
-- 断点：1180（侧栏收窄）、1040（表格→卡片）、640（侧栏隐藏 + 底部导航 + 全屏抽屉）。
+- 断点：1180（侧栏收窄 + 图表堆叠）、1040（表格→卡片）、640（侧栏隐藏 + 底部导航 + 全屏抽屉 + 指标 2 列）。
+- v2 骨架：**深色控制带 + 暖纸内容区**。商家端放待接单大数字，后台端放 4 个指标（发丝线分隔），小程序放门店卡。
+- 光晕（Rare UI 点睛）：每屏一处 `radial-gradient + blur + glow-drift 20s`，必须能被 reduced-motion 冻住。
 - 订单行左侧脊线颜色随状态变化，是"一眼看出待处理"的核心视觉，别删。
 
 ## 已完成
@@ -68,6 +71,15 @@
 34. 性能：Redis 熔断 30s；商家端轮询加签名比对跳过重渲染；图片压缩。
 35. 审计报告 `docs/security-review.md`（13 项，已修 7 项，其余为建议/待决策）。
 
+### 设计系统 v2（2026-11-26 下午）
+42. 装了 `UI 设计语言库`（shadcn / transitions.dev / beUI / Rare UI / Beautiful UI 路由）与 `网站设计与排版美化` 两个技能，按路由表取 shadcn + transitions + rareui 三套。
+43. tokens v2：语义层（bg/fg/card/muted/primary/border/ring/chart-1..5）、圆角单源 `--radius` 派生、阴影 4 级 + 品牌光、transitions.dev 全套动效 token、字号阶；旧名 `--dur-*`/`--ease-out-quart` 保留映射，老组件零改动。
+44. 商家端：侧栏改深色（带底部微光），页头换成深色控制带（待接单大数字 + 实时徽标），KPI 从 4 张减到 3 张并加悬停抬起，筛选改分段控件（白色药丸浮起）。
+45. 后台端：页头换成深色数据带，4 个指标用发丝线分隔（不再用卡片），柱图逐根生长，状态行/热销榜错开入场，0 值状态整行降噪。
+46. 小程序：全局补 `--sh-1/2`、`--sh-ember`、`--dur-*`、`--ease-*`、`--r-xl` 与 `rise-in`/`glow-drift`；门店卡加暖光漂移，分类选中改朱橙渐变，菜品卡加静态阴影，加号按压缩放。
+47. 修一个真 bug：小程序 `--ink-800` 未定义（只在 Web 端有），`dish.wxss`/`order.wxss` 里两处文字色其实是失效的，已补 `--ink-800/--ink-600`。
+48. 修窄屏缺陷：后台数据带堆叠后左侧发丝分隔线变成"L 形挂线"，1180 以下全部撤掉。
+
 ### W1 后台端（2026-11-26 中午完成，W1 收官）
 36. 后端：`Admin` entity / `AdminMapper` / `AdminAuthService` / `POST /api/admin/auth/login`（BCrypt + audience=admin + 记录 `last_login_time` + 5 次/分限流）。
 37. 后端：`GET /api/admin/overview` 只读聚合——4 个 KPI + 7 态分布（按 1→7 固定输出、缺项补 0）+ 近 7 日趋势（补零）+ 热销 Top5；进程内 10 秒缓存。
@@ -77,6 +89,9 @@
 41. 测试：新增 `AdminAuthTest` 5 例（登录成功/错误口令/空字段/越权/总览结构），全量 **26 例全绿**。
 
 ## 下一步（W2 用户端补齐）
+
+0. **视觉走查遗留**：小程序只做了代码级校验（JSON/JS/WXSS 变量审计全绿），本轮没能在模拟器实拍——
+   微信开发者工具 CLI 报 "initialize" 失败（IDE 服务端口未开），需手动打开工具看一遍菜单/详情/购物车。
 
 1. **菜品口味选择**：`dish_flavor` 表已就绪，菜单接口带上口味选项，小程序详情页给单选/多选，下单时随明细落库。
 2. **地址增删改**：目前只有 list/default，缺新增与编辑（小程序结算页"换地址"要能改）。

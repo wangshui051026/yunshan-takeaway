@@ -129,8 +129,26 @@ export default {
   flex-direction: column;
   gap: var(--space-5);
   padding: var(--space-5) var(--space-4) var(--space-4);
-  background: var(--ink-900);
+  background:
+    radial-gradient(120% 60% at 50% 0%, #241d17 0%, transparent 62%),
+    linear-gradient(180deg, #1b1611 0%, var(--ink-900) 62%, #100d0a 100%);
   color: #f4efe8;
+  overflow: hidden;
+  isolation: isolate;
+}
+
+/* 底部一层微光，和商家端同一手法 */
+.rail::after {
+  content: '';
+  position: absolute;
+  left: -28%;
+  bottom: -20%;
+  width: 150%;
+  aspect-ratio: 1;
+  background: radial-gradient(circle at 50% 50%, rgba(200, 69, 43, 0.18), transparent 62%);
+  filter: blur(30px);
+  z-index: -1;
+  pointer-events: none;
 }
 
 .brand {
@@ -175,7 +193,7 @@ export default {
 }
 
 .nav-item.is-active {
-  background: rgba(244, 239, 232, 0.1);
+  background: linear-gradient(90deg, rgba(244, 239, 232, 0.14), rgba(244, 239, 232, 0.04));
   color: #fff;
 }
 
@@ -188,7 +206,8 @@ export default {
   bottom: 11px;
   width: 3px;
   border-radius: 0 3px 3px 0;
-  background: var(--ember-400);
+  background: #ff8f70;
+  box-shadow: 0 0 12px rgba(255, 143, 112, 0.65);
 }
 
 .nav-item.is-todo {

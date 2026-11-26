@@ -1,6 +1,9 @@
 /* ============================================================
-   云膳 · 设计 token（唯一来源，改这里影响全局）
-   方向：暖纸底 + 朱橙单点强调 + 秩序化留白
+   云膳 · 设计 token v2（唯一来源，改这里影响全局）
+   语言：shadcn/ui 定骨架（语义 token + 单源圆角）
+        + transitions.dev 管动效（进慢出快 / blur 交叉溶解）
+        + Rare UI 点睛（每页最多一处光晕/数字滚动）
+   方向：暖纸底 + 朱橙单点强调 + 深度分层
    ============================================================ */
 :root {
   /* —— 墨（文字） —— */
@@ -44,6 +47,34 @@
   --danger-050: #fae9e6;
   --neutral-050: #f1ece4;
 
+  /* ============================================================
+     语义层（shadcn 式：背景/前景成对，组件只引用这一层）
+     ============================================================ */
+  --bg: var(--paper);
+  --fg: var(--ink-900);
+  --fg-muted: var(--ink-400);
+  --fg-subtle: var(--ink-300);
+  --card: var(--surface);
+  --card-fg: var(--ink-800);
+  --card-border: var(--line-soft);
+  --popover: var(--surface);
+  --primary: var(--ember-500);
+  --primary-fg: #ffffff;
+  --muted: var(--surface-2);
+  --muted-fg: var(--ink-400);
+  --accent: var(--ember-050);
+  --accent-fg: var(--ember-600);
+  --border: var(--line);
+  --input: var(--line);
+  --ring: var(--ember-500);
+
+  /* —— 图形色板（图表 / 状态） —— */
+  --chart-1: var(--ember-500);
+  --chart-2: #2f5d8c;
+  --chart-3: #1e7a5a;
+  --chart-4: #9a5b0b;
+  --chart-5: #8c8175;
+
   /* —— 间距（4pt 基） —— */
   --space-1: 4px;
   --space-2: 8px;
@@ -54,28 +85,75 @@
   --space-7: 48px;
   --space-8: 64px;
 
-  /* —— 圆角 —— */
-  --r-sm: 8px;
-  --r-md: 12px;
-  --r-lg: 16px;
-  --r-xl: 22px;
+  /* —— 圆角（单源派生，shadcn 做法） —— */
+  --radius: 12px;
+  --r-sm: calc(var(--radius) * 0.66);
+  --r-md: calc(var(--radius) * 0.86);
+  --r-lg: var(--radius);
+  --r-xl: calc(var(--radius) * 1.5);
+  --r-2xl: calc(var(--radius) * 2);
   --r-full: 999px;
 
-  /* —— 阴影（克制，看得见就过了） —— */
+  /* —— 阴影：分 4 级，让"卡片在纸面上"看得见 —— */
   --sh-xs: 0 1px 2px rgba(20, 17, 14, 0.05);
   --sh-sm: 0 2px 6px rgba(20, 17, 14, 0.06), 0 1px 2px rgba(20, 17, 14, 0.04);
-  --sh-md: 0 10px 24px -14px rgba(20, 17, 14, 0.2), 0 2px 6px rgba(20, 17, 14, 0.05);
-  --sh-lg: 0 28px 64px -28px rgba(20, 17, 14, 0.3), 0 8px 18px -14px rgba(20, 17, 14, 0.14);
+  --sh-md: 0 12px 28px -16px rgba(20, 17, 14, 0.28), 0 2px 6px rgba(20, 17, 14, 0.05);
+  --sh-lg: 0 32px 72px -32px rgba(20, 17, 14, 0.38), 0 10px 24px -18px rgba(20, 17, 14, 0.16);
+  --sh-xl: 0 48px 96px -40px rgba(20, 17, 14, 0.45), 0 16px 32px -20px rgba(20, 17, 14, 0.18);
+  /* 品牌光：只给主按钮与强调卡，别满屏发红 */
+  --sh-ember: 0 10px 24px -10px rgba(176, 58, 34, 0.55);
+  --sh-ember-lg: 0 20px 44px -18px rgba(176, 58, 34, 0.5);
 
-  /* —— 动效（只动 transform / opacity） —— */
-  --ease-out-quart: cubic-bezier(0.25, 1, 0.5, 1);
-  --ease-out-expo: cubic-bezier(0.16, 1, 0.3, 1);
-  --ease-in-quad: cubic-bezier(0.7, 0, 0.84, 0);
+  /* —— 动效 token（transitions.dev 体系） —— */
+  --duration-stagger: 40ms;
+  --duration-micro: 80ms;
+  --duration-quick: 150ms;
+  --duration-fast: 250ms;
+  --duration-medium: 350ms;
+  --duration-slow: 400ms;
+  --duration-very-slow: 500ms;
+
+  --ease-smooth-out: cubic-bezier(0.22, 1, 0.36, 1);
   --ease-in-out: cubic-bezier(0.65, 0, 0.35, 1);
-  --dur-1: 120ms;
-  --dur-2: 200ms;
-  --dur-3: 320ms;
-  --dur-4: 460ms;
+  --ease-out: cubic-bezier(0, 0, 0.2, 1);
+  --ease-linear: linear;
+  --ease-bounce: cubic-bezier(0.34, 1.36, 0.64, 1);
+  --ease-bounce-strong: cubic-bezier(0.34, 1.85, 0.64, 1);
+
+  --distance-micro: 4px;
+  --distance-small: 6px;
+  --distance-base: 8px;
+  --distance-medium: 12px;
+  --distance-large: 30px;
+
+  --scale-large: 0.96;
+  --scale-medium: 0.97;
+  --scale-small: 0.98;
+
+  --blur-small: 2px;
+  --blur-medium: 3px;
+
+  /* 兼容旧名（v1 组件在用，逐一映射到新体系，不再新增旧名） */
+  --ease-out-quart: var(--ease-smooth-out);
+  --ease-out-expo: var(--ease-smooth-out);
+  --ease-in-quad: cubic-bezier(0.7, 0, 0.84, 0);
+  --dur-1: var(--duration-quick);
+  --dur-2: var(--duration-fast);
+  --dur-3: var(--duration-medium);
+  --dur-4: var(--duration-very-slow);
+
+  /* —— 字体与字号阶 —— */
+  --font-sans: "Segoe UI", "Microsoft YaHei", "PingFang SC", system-ui, -apple-system, sans-serif;
+  --font-serif: Georgia, "Songti SC", "Times New Roman", serif;
+  --font-mono: "Cascadia Mono", Consolas, "Courier New", monospace;
+
+  --fs-display: clamp(28px, 3.4vw, 42px);
+  --fs-h1: 24px;
+  --fs-h2: 17px;
+  --fs-body: 14px;
+  --fs-sm: 12.5px;
+  --fs-xs: 11.5px;
+  --fs-micro: 10.5px;
 
   /* —— 布局 —— */
   --rail-w: 236px;
@@ -87,9 +165,4 @@
   --z-backdrop: 50;
   --z-drawer: 60;
   --z-toast: 80;
-
-  /* —— 字体 —— */
-  --font-sans: "Segoe UI", "Microsoft YaHei", "PingFang SC", system-ui, -apple-system, sans-serif;
-  --font-serif: Georgia, "Songti SC", "Times New Roman", serif;
-  --font-mono: "Cascadia Mono", Consolas, "Courier New", monospace;
 }

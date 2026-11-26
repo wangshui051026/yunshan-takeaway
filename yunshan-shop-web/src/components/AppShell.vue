@@ -425,4 +425,122 @@ export default {
     letter-spacing: 0.02em;
   }
 }
+/* ============================================================
+   v2 深色侧栏：和控制带同源，整页读起来是一个整体
+   （只覆盖颜色，不动布局，所以放在媒体查询之后也安全）
+   ============================================================ */
+.rail {
+  background:
+    radial-gradient(120% 60% at 50% 0%, #241d17 0%, transparent 62%),
+    linear-gradient(180deg, #1b1611 0%, var(--ink-900) 62%, #100d0a 100%);
+  border-right: 0;
+  color: #f4efe8;
+  overflow: hidden;
+  isolation: isolate;
+}
+
+/* 底部一层微光，像台灯打在台面上 */
+.rail::after {
+  content: '';
+  position: absolute;
+  left: -28%;
+  bottom: -20%;
+  width: 150%;
+  aspect-ratio: 1;
+  background: radial-gradient(circle at 50% 50%, rgba(200, 69, 43, 0.2), transparent 62%);
+  filter: blur(30px);
+  z-index: -1;
+  pointer-events: none;
+}
+
+.mark {
+  background: rgba(244, 239, 232, 0.1);
+  color: #fdfbf8;
+  box-shadow: inset 0 0 0 1px rgba(244, 239, 232, 0.14);
+}
+
+.brand-text strong {
+  color: #f6f1e9;
+}
+
+.brand-text small {
+  color: rgba(244, 239, 232, 0.38);
+}
+
+.nav-item {
+  color: rgba(244, 239, 232, 0.6);
+}
+
+.nav-item .ico {
+  color: rgba(244, 239, 232, 0.4);
+}
+
+.nav-item:hover {
+  background: rgba(244, 239, 232, 0.07);
+  color: #f6f1e9;
+}
+
+.nav-item:hover .ico {
+  color: rgba(244, 239, 232, 0.82);
+}
+
+.nav-item.is-active {
+  background: linear-gradient(90deg, rgba(244, 239, 232, 0.14), rgba(244, 239, 232, 0.04));
+  color: #ffffff;
+}
+
+.nav-item.is-active .ico {
+  color: #ff9d82;
+}
+
+.nav-item.is-active::before {
+  background: #ff8f70;
+  box-shadow: 0 0 12px rgba(255, 143, 112, 0.65);
+}
+
+.nav-item.is-locked {
+  color: rgba(244, 239, 232, 0.3);
+}
+
+.nav-item.is-locked:hover {
+  background: transparent;
+  color: rgba(244, 239, 232, 0.44);
+}
+
+.soon {
+  color: rgba(244, 239, 232, 0.34);
+  border-color: rgba(244, 239, 232, 0.14);
+}
+
+.rail-foot {
+  border-top-color: rgba(244, 239, 232, 0.1);
+}
+
+.avatar {
+  background: rgba(244, 239, 232, 0.12);
+  color: #f6f1e9;
+  box-shadow: inset 0 0 0 1px rgba(244, 239, 232, 0.16);
+}
+
+.who-text strong {
+  color: #f6f1e9;
+}
+
+.who-text small {
+  color: rgba(244, 239, 232, 0.42);
+}
+
+.live {
+  background: #4ade80;
+  box-shadow: 0 0 0 3px rgba(74, 222, 128, 0.16);
+}
+
+.icon-btn {
+  color: rgba(244, 239, 232, 0.5);
+}
+
+.icon-btn:hover {
+  background: rgba(229, 72, 77, 0.2);
+  color: #ffb4a8;
+}
 </style>

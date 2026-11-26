@@ -1,14 +1,23 @@
 <template>
   <AppShell>
     <div class="page">
-      <!-- 页头：一眼看到「今天有多少活」 -->
-      <header class="page-head">
-        <div class="head-lead">
-          <p class="eyebrow">{{ today }}</p>
-          <h1>订单处理</h1>
-          <p class="sub">
+      <!-- 深色控制带：把"今天有多少活"做成第一视觉锚点 -->
+      <header class="hero">
+        <span class="hero-glow" aria-hidden="true"></span>
+        <span class="hero-lines" aria-hidden="true"></span>
+
+        <div class="hero-main">
+          <p class="hero-eyebrow">{{ today }}</p>
+          <p class="hero-figure">
+            <span class="hero-num tnum" :class="{ 'is-hot': counts[2] > 0 }">{{ counts[2] || 0 }}</span>
+            <span class="hero-unit">笔待接单</span>
+            <span v-if="counts[2] > 0" class="hero-live" aria-hidden="true">
+              <i class="live-dot"></i>实时
+            </span>
+          </p>
+          <p class="hero-sub">
             <template v-if="counts[2] > 0">
-              有 <strong class="hot">{{ counts[2] }}</strong> 笔新单待接，最早一笔 <strong>{{ oldestWait }}</strong>
+              最早一笔 <strong>{{ oldestWait }}</strong> 下单，接单后顾客侧状态会同步
             </template>
             <template v-else>
               待接单已清空，进行中 <strong>{{ ongoing }}</strong> 笔
@@ -16,55 +25,46 @@
           </p>
         </div>
 
-        <div class="head-actions">
-          <button
-            class="toggle"
-            :class="{ 'is-on': autoRefresh }"
-            :aria-pressed="autoRefresh"
-            @click="toggleAuto"
-          >
-            <span class="track" aria-hidden="true"><span class="knob"></span></span>
-            <span class="toggle-text">自动刷新</span>
-          </button>
-
-          <button class="btn btn-ghost btn-sm" :disabled="refreshing" @click="load(true)">
-            <svg
-              class="refresh-ico"
-              :class="{ spinning: refreshing }"
-              viewBox="0 0 24 24" width="14" height="14" fill="none"
-              stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"
+        <div class="hero-side">
+          <div class="hero-actions">
+            <button
+              class="toggle"
+              :class="{ 'is-on': autoRefresh }"
+              :aria-pressed="autoRefresh"
+              @click="toggleAuto"
             >
-              <path d="M20 11a8 8 0 1 0-2.3 5.7" />
-              <path d="M20 4v7h-7" />
-            </svg>
-            刷新
-          </button>
+              <span class="track" aria-hidden="true"><span class="knob"></span></span>
+              <span class="toggle-text">自动刷新</span>
+            </button>
+
+            <button class="btn hero-btn btn-sm" :disabled="refreshing" @click="load(true)">
+              <svg
+                class="refresh-ico"
+                :class="{ spinning: refreshing }"
+                viewBox="0 0 24 24" width="14" height="14" fill="none"
+                stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"
+              >
+                <path d="M20 11a8 8 0 1 0-2.3 5.7" />
+                <path d="M20 4v7h-7" />
+              </svg>
+              刷新
+            </button>
+          </div>
+          <p class="hero-meta">更新于 <span class="tnum">{{ updatedAt }}</span></p>
         </div>
       </header>
 
       <!-- KPI：第一屏就能读出经营状态 -->
       <section class="kpis" aria-label="今日概览">
-        <KpiCard
-          label="待接单"
-          :value="counts[2] || 0"
-          unit="笔"
-          :tone="counts[2] > 0 ? 'ember' : 'ink'"
-          pulse
-        >
-          <template #hint>
-            {{ counts[2] > 0 ? '最早 ' + oldestWait : '暂无待处理' }}
-          </template>
-        </KpiCard>
-
-        <KpiCard label="进行中" :value="ongoing" unit="笔" tone="info">
+        <KpiCard label="进行中" :value="ongoing" unit="笔" tone="info" :index="1">
           <template #hint>派送中 {{ counts[4] || 0 }} 笔</template>
         </KpiCard>
 
-        <KpiCard label="今日完成" :value="todayDone" unit="笔" tone="ok">
+        <KpiCard label="今日完成" :value="todayDone" unit="笔" tone="ok" :index="2">
           <template #hint>{{ todayDone > 0 ? '客单价 ¥' + money(avgTicket) : '今天还没完成单' }}</template>
         </KpiCard>
 
-        <KpiCard label="今日营业额" :value="revenue" :decimals="2" unit="元" tone="ink">
+        <KpiCard label="今日营业额" :value="revenue" :decimals="2" unit="元" tone="ink" :index="3">
           <template #hint>已收款 {{ paidToday }} 笔</template>
         </KpiCard>
       </section>
@@ -496,50 +496,161 @@ export default {
   margin: 0 auto;
 }
 
-/* ---------------- 页头 ---------------- */
-.page-head {
+/* ---------------- 深色控制带 ---------------- */
+.hero {
+  position: relative;
   display: flex;
   align-items: flex-end;
   justify-content: space-between;
-  gap: var(--space-5);
-  padding-bottom: var(--space-5);
+  gap: var(--space-6);
+  padding: var(--space-6);
+  border-radius: var(--r-2xl);
+  background:
+    radial-gradient(120% 150% at 86% 6%, #2b2119 0%, transparent 56%),
+    linear-gradient(180deg, #1c1712 0%, var(--ink-900) 58%, #0f0c09 100%);
+  color: #f6f1e9;
+  overflow: hidden;
+  isolation: isolate;
+  box-shadow: var(--sh-lg), inset 0 1px 0 rgba(255, 255, 255, 0.06);
+  animation: rise-in var(--duration-very-slow) var(--ease-smooth-out) both;
 }
 
-.eyebrow {
-  font-size: 11px;
-  letter-spacing: 0.12em;
-  color: var(--ink-400);
+/* 点睛：一团缓慢漂移的朱橙光。全页只此一处，多则廉价 */
+.hero-glow {
+  position: absolute;
+  right: -10%;
+  top: -52%;
+  width: 58%;
+  aspect-ratio: 1;
+  border-radius: 50%;
+  background: radial-gradient(
+    circle at 50% 50%,
+    rgba(220, 98, 72, 0.38),
+    rgba(200, 69, 43, 0.12) 46%,
+    transparent 68%
+  );
+  filter: blur(26px);
+  animation: glow-drift 20s var(--ease-in-out) infinite;
+  z-index: -1;
+}
+
+/* 极细斜纹，让深色面有织物感，不是一块死黑 */
+.hero-lines {
+  position: absolute;
+  inset: 0;
+  background-image: repeating-linear-gradient(
+    115deg,
+    rgba(246, 241, 233, 0.05) 0 1px,
+    transparent 1px 13px
+  );
+  -webkit-mask-image: linear-gradient(90deg, rgba(0, 0, 0, 0.85), transparent 72%);
+  mask-image: linear-gradient(90deg, rgba(0, 0, 0, 0.85), transparent 72%);
+  z-index: -1;
+}
+
+.hero-main {
+  position: relative;
+  min-width: 0;
+}
+
+.hero-eyebrow {
+  font-size: var(--fs-micro);
+  letter-spacing: 0.2em;
   text-transform: uppercase;
+  color: rgba(246, 241, 233, 0.42);
 }
 
-.page-head h1 {
-  margin-top: 6px;
-  font-size: clamp(22px, 2.4vw, 28px);
-  line-height: 1.2;
-  letter-spacing: -0.02em;
-  color: var(--ink-900);
+.hero-figure {
+  display: flex;
+  align-items: baseline;
+  gap: 10px;
+  margin-top: 12px;
 }
 
-.sub {
-  margin-top: 8px;
-  font-size: 13px;
-  color: var(--ink-400);
+.hero-num {
+  font-family: var(--font-serif);
+  font-size: clamp(44px, 5.6vw, 72px);
+  line-height: 0.9;
+  font-weight: 600;
+  letter-spacing: -0.045em;
+  color: #fff;
+  transition: color var(--duration-slow) var(--ease-smooth-out);
 }
 
-.sub strong {
-  color: var(--ink-800);
+.hero-num.is-hot {
+  color: #ff8f70;
+  text-shadow: 0 0 32px rgba(220, 98, 72, 0.55);
+}
+
+.hero-unit {
+  font-size: var(--fs-sm);
+  color: rgba(246, 241, 233, 0.55);
+}
+
+.hero-live {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  margin-left: 4px;
+  padding: 3px 9px;
+  border-radius: var(--r-full);
+  font-size: var(--fs-micro);
+  letter-spacing: 0.06em;
+  color: rgba(246, 241, 233, 0.75);
+  background: rgba(246, 241, 233, 0.1);
+  box-shadow: inset 0 0 0 1px rgba(246, 241, 233, 0.12);
+}
+
+.live-dot {
+  width: 5px;
+  height: 5px;
+  border-radius: var(--r-full);
+  background: #ff8f70;
+  animation: breathe 1.8s var(--ease-in-out) infinite;
+}
+
+.hero-sub {
+  margin-top: 12px;
+  font-size: var(--fs-sm);
+  color: rgba(246, 241, 233, 0.5);
+}
+
+.hero-sub strong {
+  color: #f6f1e9;
   font-weight: 650;
 }
 
-.sub .hot {
-  color: var(--ember-600);
+.hero-side {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  gap: 10px;
+  flex: none;
 }
 
-.head-actions {
+.hero-actions {
   display: flex;
   align-items: center;
   gap: var(--space-3);
-  flex: none;
+}
+
+.hero-meta {
+  font-size: var(--fs-micro);
+  color: rgba(246, 241, 233, 0.46);
+}
+
+/* 深色面上的控件：靠透明白描边，不用灰底 */
+.hero-btn {
+  color: rgba(246, 241, 233, 0.82);
+  background: rgba(246, 241, 233, 0.08);
+  box-shadow: inset 0 0 0 1px rgba(246, 241, 233, 0.16);
+}
+
+.hero-btn:hover {
+  color: #fff;
+  background: rgba(246, 241, 233, 0.15);
+  box-shadow: inset 0 0 0 1px rgba(246, 241, 233, 0.26);
 }
 
 .toggle {
@@ -549,9 +660,9 @@ export default {
   height: 32px;
   padding: 0 4px 0 2px;
   border-radius: var(--r-full);
-  color: var(--ink-400);
-  font-size: 12.5px;
-  transition: color var(--dur-1) var(--ease-out-quart);
+  color: rgba(246, 241, 233, 0.42);
+  font-size: var(--fs-sm);
+  transition: color var(--duration-quick) var(--ease-smooth-out);
 }
 
 .toggle-text {
@@ -563,8 +674,8 @@ export default {
   width: 34px;
   height: 20px;
   border-radius: var(--r-full);
-  background: var(--line-strong);
-  transition: background-color var(--dur-2) var(--ease-out-quart);
+  background: rgba(246, 241, 233, 0.18);
+  transition: background-color var(--duration-fast) var(--ease-smooth-out);
 }
 
 .knob {
@@ -574,13 +685,14 @@ export default {
   width: 14px;
   height: 14px;
   border-radius: var(--r-full);
-  background: #fff;
-  box-shadow: 0 1px 2px rgba(20, 17, 14, 0.25);
-  transition: transform var(--dur-2) var(--ease-out-expo);
+  background: #f6f1e9;
+  box-shadow: 0 1px 2px rgba(0, 0, 0, 0.3);
+  /* 开关用带过冲的缓动，手感才"弹" */
+  transition: transform var(--duration-fast) var(--ease-bounce);
 }
 
 .toggle.is-on {
-  color: var(--ink-700);
+  color: rgba(246, 241, 233, 0.85);
 }
 
 .toggle.is-on .track {
@@ -592,11 +704,11 @@ export default {
 }
 
 .refresh-ico {
-  transition: transform var(--dur-3) var(--ease-out-quart);
+  transition: transform var(--duration-medium) var(--ease-smooth-out);
 }
 
 .refresh-ico.spinning {
-  animation: spin 0.9s linear infinite;
+  animation: spin 0.9s var(--ease-linear) infinite;
 }
 
 @keyframes spin {
@@ -606,8 +718,9 @@ export default {
 /* ---------------- KPI ---------------- */
 .kpis {
   display: grid;
-  grid-template-columns: repeat(4, minmax(0, 1fr));
+  grid-template-columns: repeat(3, minmax(0, 1fr));
   gap: var(--space-3);
+  margin-top: var(--space-4);
 }
 
 /* ---------------- 订单板 ---------------- */
@@ -632,7 +745,11 @@ export default {
 .chips {
   display: flex;
   align-items: center;
-  gap: 4px;
+  gap: 2px;
+  padding: 3px;
+  border-radius: var(--r-full);
+  background: var(--surface-2);
+  box-shadow: inset 0 0 0 1px var(--line-soft);
   overflow-x: auto;
   scrollbar-width: none;
 }
@@ -656,13 +773,15 @@ export default {
 }
 
 .chip:hover {
-  background: var(--surface-2);
+  background: rgba(255, 255, 255, 0.7);
   color: var(--ink-800);
 }
 
+/* 分段控件：选中项是浮起的白药丸，不是变色块 */
 .chip.is-active {
-  background: var(--ink-900);
-  color: #f7f3ec;
+  background: var(--card);
+  color: var(--ink-900);
+  box-shadow: 0 1px 2px rgba(20, 17, 14, 0.1), inset 0 0 0 1px rgba(20, 17, 14, 0.05);
 }
 
 .chip-count {
@@ -679,8 +798,8 @@ export default {
 }
 
 .chip.is-active .chip-count {
-  background: rgba(247, 243, 236, 0.18);
-  color: #f7f3ec;
+  background: var(--ember-050);
+  color: var(--ember-700);
 }
 
 .search {
@@ -1031,10 +1150,6 @@ export default {
 
 /* ---------------- 响应式 ---------------- */
 @media (max-width: 1040px) {
-  .kpis {
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-  }
-
   .table-head {
     display: none;
   }
@@ -1057,18 +1172,31 @@ export default {
 }
 
 @media (max-width: 640px) {
-  .page-head {
+  .hero {
     flex-direction: column;
     align-items: stretch;
-    gap: var(--space-3);
+    gap: var(--space-4);
+    padding: var(--space-5);
+    border-radius: var(--r-xl);
   }
 
-  .head-actions {
+  .hero-glow {
+    right: -26%;
+    top: -34%;
+    width: 92%;
+  }
+
+  .hero-side {
+    align-items: flex-start;
+  }
+
+  .hero-actions {
+    width: 100%;
     justify-content: space-between;
   }
 
   .kpis {
-    grid-template-columns: repeat(2, minmax(0, 1fr));
+    grid-template-columns: minmax(0, 1fr);
     gap: var(--space-2);
   }
 

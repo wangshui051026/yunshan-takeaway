@@ -1,5 +1,7 @@
 <template>
-  <div class="kpi" :class="'tone-' + tone">
+  <div class="kpi rise" :class="'tone-' + tone" :style="{ '--i': index }">
+    <span class="accent-line" aria-hidden="true"></span>
+
     <div class="kpi-top">
       <span class="label">{{ label }}</span>
       <span v-if="pulse && active" class="live" aria-hidden="true"></span>
@@ -30,7 +32,9 @@ export default {
     hint: { type: String, default: '' },
     tone: { type: String, default: 'ink' },
     pulse: { type: Boolean, default: false },
-    decimals: { type: Number, default: 0 }
+    decimals: { type: Number, default: 0 },
+    /** 入场错开序号，父级按 v-for 下标传入 */
+    index: { type: Number, default: 0 }
   },
   data () {
     return {
@@ -81,15 +85,35 @@ export default {
 .kpi {
   position: relative;
   padding: var(--space-4) var(--space-4) var(--space-3);
-  background: var(--surface);
-  border: 1px solid var(--line);
+  background: var(--card);
+  border: 1px solid var(--card-border);
   border-radius: var(--r-lg);
-  transition: box-shadow var(--dur-2) var(--ease-out-quart), border-color var(--dur-2) var(--ease-out-quart);
+  overflow: hidden;
+  /* 悬停时位移与阴影一起变，才像"被拿起来" */
+  transition:
+    transform var(--duration-fast) var(--ease-smooth-out),
+    box-shadow var(--duration-fast) var(--ease-smooth-out),
+    border-color var(--duration-fast) var(--ease-smooth-out);
 }
 
 .kpi:hover {
-  border-color: var(--line-strong);
-  box-shadow: var(--sh-sm);
+  transform: translateY(-2px);
+  border-color: var(--line);
+  box-shadow: var(--sh-md);
+}
+
+/* 顶部一道发丝光：不用阴影也能看出"这是张卡片" */
+.accent-line {
+  position: absolute;
+  inset: 0 0 auto;
+  height: 1px;
+  background: linear-gradient(
+    90deg,
+    transparent,
+    rgba(20, 17, 14, 0.1) 22%,
+    rgba(20, 17, 14, 0.1) 78%,
+    transparent
+  );
 }
 
 .kpi-top {
@@ -100,8 +124,9 @@ export default {
 }
 
 .label {
-  font-size: 12px;
-  letter-spacing: 0.08em;
+  font-size: var(--fs-xs);
+  letter-spacing: 0.1em;
+  font-weight: 600;
   color: var(--ink-400);
   text-transform: uppercase;
 }
@@ -115,42 +140,44 @@ export default {
 }
 
 @keyframes kpi-pulse {
-  0%, 100% { box-shadow: 0 0 0 0 rgba(200, 69, 43, 0.4); }
-  60% { box-shadow: 0 0 0 6px rgba(200, 69, 43, 0); }
+  0%, 100% { box-shadow: 0 0 0 0 rgba(200, 69, 43, 0.42); }
+  60% { box-shadow: 0 0 0 7px rgba(200, 69, 43, 0); }
 }
 
 .value-row {
   display: flex;
   align-items: baseline;
   gap: 6px;
-  margin-top: 10px;
+  margin-top: 12px;
 }
 
 .value {
   font-family: var(--font-serif);
-  font-size: clamp(26px, 3vw, 34px);
+  font-size: clamp(30px, 3.4vw, 40px);
   line-height: 1;
   font-weight: 600;
-  letter-spacing: -0.02em;
+  letter-spacing: -0.03em;
   color: var(--ink-900);
 }
 
 .unit {
-  font-size: 12px;
+  font-size: var(--fs-sm);
   color: var(--ink-400);
 }
 
 .hint {
-  margin-top: 8px;
-  font-size: 12px;
+  margin-top: 10px;
+  font-size: var(--fs-sm);
   color: var(--ink-400);
   min-height: 17px;
 }
 
 /* 待接单卡片：唯一强调色，视线第一落点 */
 .tone-ember {
-  background: linear-gradient(180deg, var(--ember-050) 0%, var(--surface) 78%);
-  border-color: rgba(200, 69, 43, 0.22);
+  background:
+    radial-gradient(120% 90% at 100% 0%, rgba(200, 69, 43, 0.14), transparent 58%),
+    var(--card);
+  border-color: rgba(200, 69, 43, 0.26);
 }
 
 .tone-ember .label {

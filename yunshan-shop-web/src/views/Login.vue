@@ -2,6 +2,8 @@
   <div class="login">
     <!-- 左侧品牌区：大字号衬线 + 克制的品牌陈述 -->
     <section class="brand-panel" aria-hidden="true">
+      <span class="aura" aria-hidden="true"></span>
+
       <div class="brand-top">
         <span class="wordmark serif">云膳</span>
         <span class="wordmark-sub">YUNSHAN</span>
@@ -177,8 +179,29 @@ export default {
   overflow: hidden;
 }
 
+/* 点睛：底部一团缓慢漂移的朱橙光，让深色面有温度 */
+.aura {
+  position: absolute;
+  left: -34%;
+  bottom: -58%;
+  width: 118%;
+  aspect-ratio: 1;
+  border-radius: 50%;
+  background: radial-gradient(
+    circle at 50% 50%,
+    rgba(200, 69, 43, 0.55),
+    rgba(200, 69, 43, 0.16) 44%,
+    transparent 68%
+  );
+  filter: blur(44px);
+  animation: glow-drift 22s var(--ease-in-out) infinite;
+  z-index: 0;
+  pointer-events: none;
+}
+
 /* 极细斜线纹理，替代无意义的渐变光斑 */
 .brand-panel::after {
+  z-index: 0;
   content: '';
   position: absolute;
   inset: 0;
@@ -196,6 +219,8 @@ export default {
   display: flex;
   align-items: baseline;
   gap: 10px;
+  animation: rise-in var(--duration-slow) var(--ease-smooth-out) both;
+  animation-delay: 40ms;
 }
 
 .wordmark {
@@ -212,12 +237,14 @@ export default {
 .brand-mid {
   position: relative;
   z-index: 1;
-  max-width: 440px;
+  max-width: 460px;
+  animation: rise-in var(--duration-slow) var(--ease-smooth-out) both;
+  animation-delay: 120ms;
 }
 
 .headline {
-  font-size: clamp(32px, 4vw, 50px);
-  line-height: 1.18;
+  font-size: clamp(34px, 4.4vw, 56px);
+  line-height: 1.14;
   font-weight: 500;
   letter-spacing: 0.01em;
   margin: 0;
@@ -242,6 +269,8 @@ export default {
   flex-direction: column;
   gap: 12px;
   max-width: 420px;
+  animation: rise-in var(--duration-slow) var(--ease-smooth-out) both;
+  animation-delay: 200ms;
 }
 
 .features li {
@@ -252,7 +281,7 @@ export default {
 
 .fnum {
   font-size: 12px;
-  color: var(--ember-400);
+  color: #ff9d82;
   letter-spacing: 0.08em;
 }
 
@@ -270,6 +299,8 @@ export default {
   font-size: 11px;
   letter-spacing: 0.06em;
   color: rgba(244, 239, 232, 0.35);
+  animation: rise-in var(--duration-slow) var(--ease-smooth-out) both;
+  animation-delay: 280ms;
 }
 
 .dot {
@@ -292,6 +323,8 @@ export default {
   width: 100%;
   max-width: 400px;
   min-width: 0;
+  animation: rise-in var(--duration-slow) var(--ease-smooth-out) both;
+  animation-delay: 160ms;
 }
 
 .mobile-brand {

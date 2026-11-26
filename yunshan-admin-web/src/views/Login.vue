@@ -2,6 +2,8 @@
   <div class="login">
     <!-- 左侧：品牌 + 系统事实（后台更强调"可审计、可隔离"） -->
     <section class="brand-panel" aria-hidden="true">
+      <span class="aura" aria-hidden="true"></span>
+
       <div class="brand-top">
         <span class="wordmark serif">云膳</span>
         <span class="wordmark-sub">OPERATIONS</span>
@@ -185,8 +187,29 @@ export default {
   overflow: hidden;
 }
 
+/* 点睛：左下一团缓慢漂移的朱橙光 */
+.aura {
+  position: absolute;
+  left: -24%;
+  bottom: -44%;
+  width: 82%;
+  aspect-ratio: 1;
+  border-radius: 50%;
+  background: radial-gradient(
+    circle at 50% 50%,
+    rgba(200, 69, 43, 0.52),
+    rgba(200, 69, 43, 0.13) 46%,
+    transparent 70%
+  );
+  filter: blur(32px);
+  animation: glow-drift 22s var(--ease-in-out) infinite;
+  z-index: 0;
+  pointer-events: none;
+}
+
 .brand-panel::after {
   content: '';
+  z-index: 0;
   position: absolute;
   inset: 0;
   background-image: repeating-linear-gradient(
@@ -209,6 +232,8 @@ export default {
   display: flex;
   align-items: baseline;
   gap: 10px;
+  animation: rise-in var(--duration-slow) var(--ease-smooth-out) both;
+  animation-delay: 40ms;
 }
 
 .wordmark {
@@ -223,12 +248,14 @@ export default {
 }
 
 .brand-mid {
-  max-width: 460px;
+  max-width: 480px;
+  animation: rise-in var(--duration-slow) var(--ease-smooth-out) both;
+  animation-delay: 120ms;
 }
 
 .headline {
-  font-size: clamp(30px, 3.8vw, 48px);
-  line-height: 1.2;
+  font-size: clamp(32px, 4.2vw, 54px);
+  line-height: 1.14;
   font-weight: 500;
   margin: 0;
 }
@@ -250,6 +277,8 @@ export default {
   flex-direction: column;
   gap: 12px;
   max-width: 430px;
+  animation: rise-in var(--duration-slow) var(--ease-smooth-out) both;
+  animation-delay: 200ms;
 }
 
 .facts li {
@@ -277,6 +306,8 @@ export default {
   font-size: 11px;
   letter-spacing: 0.06em;
   color: rgba(244, 239, 232, 0.35);
+  animation: rise-in var(--duration-slow) var(--ease-smooth-out) both;
+  animation-delay: 280ms;
 }
 
 .dot {
@@ -299,6 +330,8 @@ export default {
   width: 100%;
   max-width: 396px;
   min-width: 0;
+  animation: rise-in var(--duration-slow) var(--ease-smooth-out) both;
+  animation-delay: 160ms;
 }
 
 .mobile-brand {
