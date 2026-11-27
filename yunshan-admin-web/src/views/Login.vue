@@ -114,7 +114,7 @@
 
 <script>
 import { login } from '../api/admin'
-import { TOKEN_KEY, NAME_KEY, ROLE_KEY } from '../api/request'
+import { TOKEN_KEY, NAME_KEY, ROLE_KEY, ID_KEY } from '../api/request'
 import { toastSuccess } from '../utils/toast'
 
 export default {
@@ -151,6 +151,7 @@ export default {
       login(this.form.username, this.form.password)
         .then(data => {
           localStorage.setItem(TOKEN_KEY, data.token)
+          localStorage.setItem(ID_KEY, String(data.id || ''))
           localStorage.setItem(NAME_KEY, data.name || this.form.username)
           if (data.role !== undefined && data.role !== null) {
             localStorage.setItem(ROLE_KEY, String(data.role))

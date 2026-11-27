@@ -4,6 +4,7 @@ import { toastError } from '../utils/toast'
 export const TOKEN_KEY = 'yunshan_admin_token'
 export const NAME_KEY = 'yunshan_admin_name'
 export const ROLE_KEY = 'yunshan_admin_role'
+export const ID_KEY = 'yunshan_admin_id'
 
 const http = axios.create({
   baseURL: '/api',
@@ -22,6 +23,7 @@ function toLogin () {
   localStorage.removeItem(TOKEN_KEY)
   localStorage.removeItem(NAME_KEY)
   localStorage.removeItem(ROLE_KEY)
+  localStorage.removeItem(ID_KEY)
   if (!window.location.hash.startsWith('#/login')) {
     window.location.hash = '#/login'
   }

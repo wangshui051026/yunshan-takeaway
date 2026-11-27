@@ -9,10 +9,10 @@
 
       <nav class="nav" aria-label="主导航">
         <button
-          v-for="item in items"
+          v-for="item in visibleItems"
           :key="item.key"
           class="nav-item"
-          :class="{ 'is-active': item.key === active, 'is-todo': item.todo }"
+          :class="{ 'is-active': isActive(item), 'is-todo': item.todo }"
           :disabled="item.todo"
           :title="item.todo ? item.label + '（W4 开放）' : item.label"
           @click="go(item)"
@@ -68,12 +68,17 @@ export default {
         { key: 'overview', label: '总览', icon: ICONS.overview, to: '/overview' },
         { key: 'orders', label: '订单监控', icon: ICONS.orders, todo: true },
         { key: 'dishes', label: '菜品管理', icon: ICONS.dishes, todo: true },
-        { key: 'accounts', label: '账号权限', icon: ICONS.accounts, todo: true },
-        { key: 'logs', label: '操作日志', icon: ICONS.logs, todo: true }
+        { key: 'accounts', label: '账号权限', icon: ICONS.accounts, to: '/accounts', superOnly: true },
+        { key: 'logs', label: '操作日志', icon: ICONS.logs, to: '/logs' }
       ]
     }
   },
   computed: {
+    visibleItems () {
+      // 运营看不到「账号权限」：不是藏起来防谁，是别让点进去吃 403
+      const isSuper = this.role === '1'
+      return this.items.filter(item => !item.superOnly || isSuper)
+    },
     initial () {
       return (this.name || '管').trim().charAt(0)
     },
@@ -93,6 +98,12 @@ export default {
   methods: {
     syncCompact () {
       this.compact = window.innerWidth <= 1180 && window.innerWidth > 860
+    },
+    isActive (item) {
+      if (item.to) {
+        return this.$route.path === item.to
+      }
+      return item.key === this.active
     },
     go (item) {
       if (item.todo) {

@@ -2,6 +2,8 @@ import Vue from 'vue'
 import VueRouter from 'vue-router'
 import Login from '../views/Login.vue'
 import Overview from '../views/Overview.vue'
+import Accounts from '../views/Accounts.vue'
+import Logs from '../views/Logs.vue'
 
 Vue.use(VueRouter)
 
@@ -9,7 +11,9 @@ const routes = [
   { path: '/', redirect: '/overview' },
   { path: '/login', name: 'login', component: Login },
   { path: '/overview', name: 'overview', component: Overview, meta: { requiresAuth: true } },
-  // W4 补：/orders（全量订单监控）、/dishes、/accounts、/logs —— 先由 AppShell 标「待 W4」
+  { path: '/accounts', name: 'accounts', component: Accounts, meta: { requiresAuth: true, superOnly: true } },
+  { path: '/logs', name: 'logs', component: Logs, meta: { requiresAuth: true } },
+  // 仍待 W4：/orders（全量订单监控）、/dishes（菜品审核）
   { path: '*', redirect: '/overview' }
 ]
 
@@ -25,6 +29,11 @@ router.beforeEach((to, from, next) => {
     return
   }
   if (to.path === '/login' && token) {
+    next({ path: '/overview' })
+    return
+  }
+  // 账号管理只有超级管理员能进：前端挡一层，后端还有一层
+  if (to.meta && to.meta.superOnly && localStorage.getItem('yunshan_admin_role') !== '1') {
     next({ path: '/overview' })
     return
   }

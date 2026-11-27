@@ -1,6 +1,7 @@
 package com.yunshan.common.config;
 
 import com.yunshan.common.interceptor.AuthInterceptor;
+import com.yunshan.common.interceptor.RequestTimingInterceptor;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.context.annotation.Configuration;
 import org.springframework.web.servlet.config.annotation.CorsRegistry;
@@ -15,12 +16,14 @@ import org.springframework.web.servlet.config.annotation.WebMvcConfigurer;
 public class WebMvcConfig implements WebMvcConfigurer {
 
     private final AuthInterceptor authInterceptor;
+    private final RequestTimingInterceptor requestTimingInterceptor;
 
     @Value("${yunshan.image.upload-dir:./uploads}")
     private String uploadDir;
 
-    public WebMvcConfig(AuthInterceptor authInterceptor) {
+    public WebMvcConfig(AuthInterceptor authInterceptor, RequestTimingInterceptor requestTimingInterceptor) {
         this.authInterceptor = authInterceptor;
+        this.requestTimingInterceptor = requestTimingInterceptor;
     }
 
     /**
@@ -40,6 +43,11 @@ public class WebMvcConfig implements WebMvcConfigurer {
 
     @Override
     public void addInterceptors(InterceptorRegistry registry) {
+        // 计时必须排在鉴权之前：被 401 拦掉的请求也要能算出耗时
+        registry.addInterceptor(requestTimingInterceptor)
+                .addPathPatterns("/api/**")
+                .order(0);
+
         registry.addInterceptor(authInterceptor)
                 .addPathPatterns("/api/user/**", "/api/shop/**", "/api/admin/**")
                 .excludePathPatterns(

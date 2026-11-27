@@ -139,11 +139,22 @@
 85. 种子数据：补 12 笔近 13 天历史订单 + 1 笔退款单，让统计页与后台趋势有形状。
 86. 测试：`DishManageTest` 7 例 + `ShopStatsRefundTest` 2 例，全量 **50 例全绿**。
 
-## 下一步（W4 后台侧 + 收尾）
+### W4-A 后台账号与操作日志（2026-11-27 下午）
+87. `OperationLog` entity/mapper + `OperationLogService`：写日志吞异常、参数脱敏（password/pwd/token → ***，截断 500）、姓名存快照。
+88. `RequestTimingInterceptor` 记录请求开始时间，日志据此写 `cost_ms`（登录 70~150ms，主要是 BCrypt）。
+89. `AdminAccountService`：CRUD + 启停 + 重置密码；三条防呆「不能停用自己 / 不能给自己降级 / 不能删自己」，另有「至少留一个启用的超管」兜底。
+90. `/api/admin/account/**` 整组仅 role=1；运营进不来（403），但能看操作日志。
+91. 日志写入点：后台登录成功/失败、账号新增/编辑/启停/改密/删除。
+92. 前端：账号权限页（表格 + 编辑弹窗 + 改密弹窗 + 角色选择）、操作日志页（模块分段 + 搜索 + 分页 + 失败行浅红）。
+93. 登录时把 admin id 存进 `localStorage.yunshan_admin_id`（"我"的标记与"不能停用自己"都靠它）。
+94. 测试：`AdminAccountAndLogTest` 6 例（CRUD 不含密码 / 三防呆 / 运营 403 / 校验 / 日志脱敏 / 跨端 401），全量 **56 例全绿**。
+
+## 下一步（W4 剩余 + 收尾）
 
 W2 四项全部 done：口味、取消、地址、WebSocket 来单。
 
-1. **W4 后台侧**：订单监控（跨店全量列表/筛选）、账号权限（admin / employee CRUD）、操作日志（`operation_log` 表已建但一行没写入，是明摆着的缺口）。
+1. **W4 剩余**：订单监控（全量订单列表 + 筛选 + 详情，日志会补上「订单」模块）、菜品审核（后台只读视图）。
+   账号权限与操作日志已完成（W4-A）。
 2. **套餐管理**：`setmeal` / `setmeal_dish` 表都在，商家端还没入口；小程序侧也没有套餐展示。
 3. **收尾项**：小程序模拟器真机走查（devtools CLI 报 initialize，需手动开工具）、顾客评价入口（已完成订单打分写 `dish_review`）。
 

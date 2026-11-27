@@ -143,3 +143,13 @@
   3. 抽屉正文是 `flex:1; overflow:auto` 的列容器，子项默认 flex-shrink:1，148px 的上传框被压成一条线 → `> * { flex: none }`。
   4. SVG 柱子的 scaleY 入场动画在动画被挂起时（后台页签/省电/无头截图）会停在 scaleY(0)，整图空白 → 数据图不加 transform 动画。
 - 测试 50 例全绿（新增 DishManageTest 7 + ShopStatsRefundTest 2）。
+
+## 2026-11-27 下午 · W4-A 后台账号 + 操作日志
+
+- operation_log 终于开始写入了：登录成功/失败 + 账号增改停删改密。
+- OperationLogService：写日志吞异常（日志绝不能搞挂业务）、参数脱敏、姓名快照。
+- RequestTimingInterceptor 单独一个拦截器记录开始时间（不塞进 AuthInterceptor，职责分开）。
+- 账号：三条防呆（不能停用/降级/删自己）+ 至少留一个启用超管；整组仅 role=1。
+- 前端：账号页 + 日志页；导航改路由点亮，运营看不到「账号权限」。
+- 坑：`LocalDateTime` 的 Jackson 全局 date-format 不生效（只对 java.util.Date 有效），前端要自己把 T 换掉。
+- 测试 56 例全绿（新增 AdminAccountAndLogTest 6 例）。
