@@ -2,6 +2,7 @@ import Vue from 'vue'
 import VueRouter from 'vue-router'
 import Login from '../views/Login.vue'
 import Overview from '../views/Overview.vue'
+import AdminOrders from '../views/AdminOrders.vue'
 import Accounts from '../views/Accounts.vue'
 import Logs from '../views/Logs.vue'
 
@@ -11,9 +12,10 @@ const routes = [
   { path: '/', redirect: '/overview' },
   { path: '/login', name: 'login', component: Login },
   { path: '/overview', name: 'overview', component: Overview, meta: { requiresAuth: true } },
+  { path: '/orders', name: 'orders', component: AdminOrders, meta: { requiresAuth: true } },
   { path: '/accounts', name: 'accounts', component: Accounts, meta: { requiresAuth: true, superOnly: true } },
   { path: '/logs', name: 'logs', component: Logs, meta: { requiresAuth: true } },
-  // 仍待 W4：/orders（全量订单监控）、/dishes（菜品审核）
+  // 仍待 W4：/dishes（菜品审核）
   { path: '*', redirect: '/overview' }
 ]
 

@@ -66,7 +66,7 @@ export default {
       role: localStorage.getItem(ROLE_KEY) || '',
       items: [
         { key: 'overview', label: '总览', icon: ICONS.overview, to: '/overview' },
-        { key: 'orders', label: '订单监控', icon: ICONS.orders, todo: true },
+        { key: 'orders', label: '订单监控', icon: ICONS.orders, to: '/orders' },
         { key: 'dishes', label: '菜品管理', icon: ICONS.dishes, todo: true },
         { key: 'accounts', label: '账号权限', icon: ICONS.accounts, to: '/accounts', superOnly: true },
         { key: 'logs', label: '操作日志', icon: ICONS.logs, to: '/logs' }

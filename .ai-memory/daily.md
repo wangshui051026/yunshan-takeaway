@@ -153,3 +153,12 @@
 - 前端：账号页 + 日志页；导航改路由点亮，运营看不到「账号权限」。
 - 坑：`LocalDateTime` 的 Jackson 全局 date-format 不生效（只对 java.util.Date 有效），前端要自己把 T 换掉。
 - 测试 56 例全绿（新增 AdminAccountAndLogTest 6 例）。
+
+## 2026-11-27 下午 · W4-B 后台订单监控
+
+- AdminOrderQueryMapper 手写分页（ORDER BY order_time DESC, id DESC）+ AdminOrderService/Controller，全只读。
+- 列表带 statusCounts：7 态补 0、不受筛选影响；详情带中文状态名 + 明细。
+- 前端：8 格状态分布（可点筛选）+ 表格 + 详情抽屉（收货信息/明细/时间线）。
+- 取舍：后台不提供代退款，避免绕过状态机。
+- 坑：按 id 倒序在补录数据上看起来乱序，改按 order_time。
+- 测试 60 例全绿（新增 AdminOrderMonitorTest 4 例）。

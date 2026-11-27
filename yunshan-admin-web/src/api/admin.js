@@ -46,3 +46,12 @@ export function logModules () {
 export function logSummary () {
   return http.get('/admin/log/summary')
 }
+
+// ---------- 订单监控（只读） ----------
+export function listAllOrders (params) {
+  return http.get('/admin/order/list', { params })
+}
+
+export function adminOrderDetail (id) {
+  return http.get(`/admin/order/${id}`)
+}
