@@ -22,11 +22,14 @@ import com.yunshan.user.mapper.OrderDetailMapper;
 import com.yunshan.user.mapper.OrderMapper;
 import com.yunshan.user.vo.OrderSubmitVO;
 import com.yunshan.user.vo.PayVO;
+import com.yunshan.websocket.OrderNotifier;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.dao.DuplicateKeyException;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
+import org.springframework.transaction.support.TransactionSynchronization;
+import org.springframework.transaction.support.TransactionSynchronizationManager;
 
 import java.math.BigDecimal;
 import java.time.LocalDateTime;
@@ -62,11 +65,13 @@ public class UserOrderService {
     private final PaymentRecordService paymentRecordService;
     private final MockPayComponent mockPayComponent;
     private final ShopConfigService shopConfigService;
+    private final OrderNotifier orderNotifier;
 
     public UserOrderService(OrderMapper orderMapper, OrderDetailMapper orderDetailMapper,
                             AddressService addressService, DishMapper dishMapper, FlavorService flavorService,
                             CartService cartService, PaymentRecordService paymentRecordService,
-                            MockPayComponent mockPayComponent, ShopConfigService shopConfigService) {
+                            MockPayComponent mockPayComponent, ShopConfigService shopConfigService,
+                            OrderNotifier orderNotifier) {
         this.orderMapper = orderMapper;
         this.orderDetailMapper = orderDetailMapper;
         this.addressService = addressService;
@@ -76,6 +81,7 @@ public class UserOrderService {
         this.paymentRecordService = paymentRecordService;
         this.mockPayComponent = mockPayComponent;
         this.shopConfigService = shopConfigService;
+        this.orderNotifier = orderNotifier;
     }
 
     @Transactional
@@ -246,6 +252,21 @@ public class UserOrderService {
 
         log.info("支付成功 orderId={} number={} payNo={} amount={}",
                 orderId, order.getNumber(), payResult.getPayNo(), order.getAmount());
+
+        // 事务提交后再推送：否则回滚了商家会收到一笔不存在的单
+        Order paid = orderMapper.selectById(orderId);
+        Runnable notify = () -> orderNotifier.newOrder(paid);
+        if (TransactionSynchronizationManager.isSynchronizationActive()) {
+            TransactionSynchronizationManager.registerSynchronization(new TransactionSynchronization() {
+                @Override
+                public void afterCommit() {
+                    notify.run();
+                }
+            });
+        } else {
+            notify.run();
+        }
+
         return new PayVO(orderId, order.getNumber(), payResult.getPayNo(), payResult.getTradeNo(),
                 order.getAmount(), OrderStatus.PENDING_ACCEPT, false);
     }

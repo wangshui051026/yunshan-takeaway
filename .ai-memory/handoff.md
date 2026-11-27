@@ -80,6 +80,15 @@
 47. 修一个真 bug：小程序 `--ink-800` 未定义（只在 Web 端有），`dish.wxss`/`order.wxss` 里两处文字色其实是失效的，已补 `--ink-800/--ink-600`。
 48. 修窄屏缺陷：后台数据带堆叠后左侧发丝分隔线变成"L 形挂线"，1180 以下全部撤掉。
 
+### W2-④ 来单 WebSocket 推送（2026-11-27 中午）→ W2 收尾
+71. 后端 `websocket` 包：`ShopNotifyHandler`（握手校验 shop 令牌 / ping-pong / 广播串行写）+ `WebSocketConfig`（`/ws/shop`）+ `OrderNotifier`（业务只依赖这一层）。
+72. 推送点在 `UserOrderService.pay` 成功后，且用 `TransactionSynchronization#afterCommit`：事务回滚的订单不会误推。
+73. 推送失败只记日志，不影响支付；`broadcast` 对同一 session 加锁，避免并发写抛 IllegalStateException。
+74. 商家端 `api/socket.js`：令牌走 query、指数退避重连（1→15s 封顶）、25s 心跳、页签隐藏暂停。
+75. OrderList：收到 new-order → toast + 刷列表 + 控制带闪 900ms；**在线时不轮询**，断线才回落 10s；控制带与页脚都显示通道状态。
+76. `vue.config.js` 加 `/ws` 代理（必须 `ws: true`），否则 dev server 把升级请求当普通 HTTP。
+77. 测试：`OrderNotifyTest` 2 例（真起端口、真握手、真支付触发推送 / 无效令牌被 4001 关闭），全量 41 例全绿。
+
 ### W2-③ 收货地址增删改（2026-11-27 中午）
 64. 后端 `AddressService` 重写：create / update / delete / setDefault，全部 `@Transactional`；核心不变量是"每个用户最多一个默认地址"，每次写完 `ensureDefault` 兜底。
 65. 规则：第一条自动成默认、上限 20 条、删默认自动补位、手机号 `^1[3-9]\d{9}$`、越权 403 且无副作用。
@@ -119,13 +128,13 @@
 40. 未引 element-ui 与 echarts：vendors 143.89KB（gzip 50.74KB）、app 23.31KB、css 23.10KB。
 41. 测试：新增 `AdminAuthTest` 5 例（登录成功/错误口令/空字段/越权/总览结构），全量 **26 例全绿**。
 
-## 下一步（W2 用户端补齐，①已done）
+## 下一步（W2 已全部完成 → 进 W3/W4）
 
-1. ~~菜品口味选择~~（2026-11-27 完成，见上）
-2. ~~订单取消~~（2026-11-27 完成，见 W2-②）
-3. ~~地址增删改~~（2026-11-27 完成，见 W2-③）
-4. **来单 WebSocket 提醒**：后端已有 `websocket` 包占位与 nginx `/ws/` 反代，商家端接上实时新单提醒。
-5. **后台端 W4**：订单监控、菜品管理、账号权限、操作日志（侧栏已占位）。
+W2 四项全部 done：口味、取消、地址、WebSocket 来单。
+
+1. **W3 商家侧**：菜品/套餐管理（增删改、上下架、图片）、经营统计（营业额趋势、菜品排行）、订单退款 2→7 的完整流程。
+2. **W4 后台侧**：订单监控、菜品审核、账号权限（admin/employee CRUD）、操作日志（`operation_log` 表已建但没写入）。
+3. **收尾项**：小程序模拟器真机走查（devtools CLI 起不来）、订单评价入口（顾客给已完成订单打分，写 `dish_review`）。
 
 0. **视觉走查遗留**：小程序三页（菜单 / 详情 / 购物车）只做了代码级校验 + HTML 版式预览，
    未在模拟器实拍——微信开发者工具 CLI 报 "initialize" 失败（IDE 服务端口未开），需手动打开工具看一遍。

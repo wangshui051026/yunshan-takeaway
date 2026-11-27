@@ -2,7 +2,7 @@
   <AppShell>
     <div class="page">
       <!-- 深色控制带：把"今天有多少活"做成第一视觉锚点 -->
-      <header class="hero">
+      <header class="hero" :class="{ 'is-flash': flash }">
         <span class="hero-glow" aria-hidden="true"></span>
         <span class="hero-lines" aria-hidden="true"></span>
 
@@ -11,8 +11,8 @@
           <p class="hero-figure">
             <span class="hero-num tnum" :class="{ 'is-hot': counts[2] > 0 }">{{ counts[2] || 0 }}</span>
             <span class="hero-unit">笔待接单</span>
-            <span v-if="counts[2] > 0" class="hero-live" aria-hidden="true">
-              <i class="live-dot"></i>实时
+            <span class="hero-live" :class="'is-' + socketState" :title="'来单通道：' + socketText">
+              <i class="live-dot" aria-hidden="true"></i>{{ socketText }}
             </span>
           </p>
           <p class="hero-sub">
@@ -206,8 +206,9 @@
           <span>共 <strong class="tnum">{{ filtered.length }}</strong> 笔</span>
           <span class="sep" aria-hidden="true"></span>
           <span>更新于 <span class="tnum">{{ updatedAt }}</span></span>
-          <span v-if="autoRefresh" class="foot-live">
-            <i class="live" aria-hidden="true"></i>10 秒自动同步
+          <span class="foot-live">
+            <i class="live" :class="{ 'is-idle': socketState !== 'online' }" aria-hidden="true"></i>
+            {{ socketState === 'online' ? '来单实时推送' : '轮询兜底 · 10 秒' }}
           </span>
         </footer>
       </section>
@@ -242,6 +243,7 @@ import {
 } from '../api/shop'
 import { money, orderTime, fromNow, isToday, clock, todayLabel } from '../utils/format'
 import { toastSuccess } from '../utils/toast'
+import { createShopSocket } from '../api/socket'
 
 const ACTION_TEXT = {
   accept: '已接单',
@@ -269,7 +271,10 @@ export default {
       drawerItems: [],
       rejectVisible: false,
       rejectOrder: null,
-      rejecting: false
+      rejecting: false,
+      socketState: 'connecting',
+      socket: null,
+      flash: false
     }
   },
   computed: {
@@ -347,6 +352,12 @@ export default {
       if (this.tab === 'all') return '还没有订单'
       return '这个状态下暂时没有订单'
     },
+    socketText () {
+      if (this.socketState === 'online') return '实时来单'
+      if (this.socketState === 'connecting') return '连接中'
+      if (this.socketState === 'paused') return '已暂停'
+      return '重连中'
+    },
     emptySub () {
       if (this.keyword) return '换个订单号、收货人或手机号试试'
       if (this.tab === '2') return '新订单会自动出现在这里'
@@ -356,10 +367,15 @@ export default {
   created () {
     this.load(false)
     this.startTimer()
+    this.initSocket()
     document.addEventListener('visibilitychange', this.onVisibility)
   },
   beforeDestroy () {
     this.stopTimer()
+    if (this.socket) {
+      this.socket.close()
+      this.socket = null
+    }
     document.removeEventListener('visibilitychange', this.onVisibility)
   },
   methods: {
@@ -391,9 +407,27 @@ export default {
         })
     },
 
+    initSocket () {
+      this.socket = createShopSocket({
+        onStatus: state => {
+          this.socketState = state
+        },
+        onMessage: payload => {
+          if (payload.type !== 'new-order') return
+          // 来单：提示 + 立刻刷一次列表，并把控制带闪一下（轮询做不到"立刻"）
+          toastSuccess(payload.consignee + ' 下了新单 ¥' + money(payload.amount))
+          this.flash = true
+          setTimeout(() => { this.flash = false }, 900)
+          this.load(true)
+        }
+      })
+    },
+
     startTimer () {
       this.stopTimer()
       this.timer = setInterval(() => {
+        // 长连接在线时不轮询：两条通道同时刷会让列表闪、也白费请求
+        if (this.socketState === 'online') return
         if (!document.hidden && this.autoRefresh) {
           this.load(true)
         }
@@ -412,6 +446,9 @@ export default {
     },
 
     onVisibility () {
+      if (!document.hidden && this.socket) {
+        this.socket.resume()
+      }
       if (!document.hidden && this.autoRefresh) {
         this.load(true)
       }
@@ -605,8 +642,33 @@ export default {
   width: 5px;
   height: 5px;
   border-radius: var(--r-full);
+  background: rgba(246, 241, 233, 0.4);
+}
+
+/* 连接态只有三种：在线（呼吸）、连接中（慢闪）、断开（静止灰） */
+.hero-live.is-online .live-dot {
   background: #ff8f70;
   animation: breathe 1.8s var(--ease-in-out) infinite;
+}
+
+.hero-live.is-connecting .live-dot {
+  background: #f5c56b;
+  animation: breathe 1.2s var(--ease-in-out) infinite;
+}
+
+.hero-live.is-offline .live-dot,
+.hero-live.is-paused .live-dot {
+  background: rgba(246, 241, 233, 0.34);
+}
+
+/* 来单瞬间：控制带外圈亮一下，眼角能捕捉到，但不刺眼 */
+@keyframes hero-flash {
+  0% { box-shadow: var(--sh-lg), 0 0 0 0 rgba(255, 143, 112, 0.55); }
+  100% { box-shadow: var(--sh-lg), 0 0 0 18px rgba(255, 143, 112, 0); }
+}
+
+.hero.is-flash {
+  animation: hero-flash 900ms var(--ease-smooth-out) 1;
 }
 
 .hero-sub {
@@ -1133,6 +1195,11 @@ export default {
   display: inline-flex;
   align-items: center;
   gap: 6px;
+}
+
+.foot-live .is-idle {
+  background: var(--ink-300);
+  box-shadow: none;
 }
 
 .live {

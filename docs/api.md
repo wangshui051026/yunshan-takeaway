@@ -136,7 +136,32 @@ curl -s -X POST $API/api/shop/order/1/complete -H "Authorization: Bearer $ST"
 - **归属校验**：改 / 删 / 设默认都校验 `user_id`，越权返 403 且无副作用。
 - 校验错误只回中文提示（不带英文字段名），例如「手机号格式不正确」。
 
-## 八、关键约束（实现时不许绕开）
+## 八、来单推送（WebSocket）
+
+```
+ws://<host>/ws/shop?token=<商家令牌>
+```
+
+- 握手时按 **shop 受众**校验令牌：用户令牌、后台令牌、伪造令牌一律以 `4001` 关闭，收不到任何帧。
+- 令牌走 query 是因为浏览器无法给 WebSocket 设置 header。**代价是令牌可能进访问日志**，
+  本地演示可接受；上线应改成"连上后第一帧发令牌"或短期一次性 ticket。
+- 连上先收到 `{"type":"connected","shopId":1,"online":1}`；之后每笔**支付成功**的订单推一条。
+- 心跳：客户端每 25s 发文本 `ping`，服务端回 `pong`（nginx 默认 60s 空闲断连）。
+- 推送时机在**事务提交之后**（`TransactionSynchronization#afterCommit`），回滚的订单不会误推。
+- 推送失败只记日志，绝不影响支付结果。
+
+new-order 帧：
+
+```json
+{ "type":"new-order", "orderId":6, "number":"YS202611271249269087", "amount":4.00,
+  "consignee":"李小雨", "address":"广东省深圳市…", "remark":null, "status":2,
+  "orderTime":"2026-11-27T12:49:26", "online":1 }
+```
+
+商家端行为：收到即提示 + 刷列表 + 控制带闪一下；**长连接在线时不再轮询**，
+断开才回落到 10 秒轮询（指数退避重连，1s→2s→4s→8s→15s 封顶）。
+
+## 九、关键约束（实现时不许绕开）
 
 1. **金额只信后端**：明细单价从 `dish.price` 取，`amount` 与重算结果不一致直接 600 拒绝。
 2. **状态只走 CAS**：`UPDATE ... WHERE id=? AND status=期望态`，影响行数≠1 即失败。
@@ -144,7 +169,7 @@ curl -s -X POST $API/api/shop/order/1/complete -H "Authorization: Bearer $ST"
 4. **三端隔离**：user/shop/admin 三套 audience + 三把独立密钥，串端一律 401。
 5. **超时兜底**：支付前先判 `order_time + 15min`，超时直接取消；定时任务每 60s 再扫一遍。
 
-## 九、测试账号
+## 十、测试账号
 
 | 端 | 账号 | 口令 |
 |---|---|---|
@@ -152,14 +177,14 @@ curl -s -X POST $API/api/shop/order/1/complete -H "Authorization: Bearer $ST"
 | 商家 | shop01 | 123456 |
 | 后台 | admin | 123456 |
 
-## 十、演示数据
+## 十一、演示数据
 
 - 21 个菜品、7 个分类、2 个套餐、23 条菜品评价（`dish_review`）
 - 菜品图片在 `uploads/dish/*.jpg`（720×720，平均 105KB），由后端 `/images/**` 直接服务
 - 3 笔种子订单：1 待付款 / 2 待接单 / 5 已完成（覆盖三条演示分支）
 - 测试会写库，演示前执行 `scripts\reset-demo-data.cmd` 复位
 
-## 十一、顾客端小程序
+## 十二、顾客端小程序
 
 目录 `yunshan-miniprogram`，原生小程序（基础库 2.30），无构建步骤。
 
@@ -168,7 +193,7 @@ curl -s -X POST $API/api/shop/order/1/complete -H "Authorization: Bearer $ST"
 - 页面：`pages/login`（手机号 + 固定验证码 1234）、`pages/menu`（分类 + 加购/选规格 + 购物车浮条）、`pages/dish`（大图 + 选规格 + 评分 + 评价 + 份数）、`pages/address/address`（地址列表 / 选择）、`pages/address/edit`（新增 / 编辑）、`pages/cart`（改数量 / 备注 / 提交）、`pages/orders`（列表 + 筛选）、`pages/order`（详情 + 模拟支付）
 - tabBar 走原生（点餐 / 购物车 / 订单），无图标依赖图片资源
 
-## 十二、后台端前端（Vue2 · 自建设计系统）
+## 十三、后台端前端（Vue2 · 自建设计系统）
 
 目录 `yunshan-admin-web`，dev 端口 8082，`/api` 代理到 8080：
 

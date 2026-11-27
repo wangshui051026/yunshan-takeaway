@@ -119,3 +119,14 @@
 - 购物车地址卡可点，选中后 getCurrentPages 回传上一页；无地址给虚线入口。
 - 修文案：校验异常不再拼英文字段名。
 - 测试 39 例全绿（新增 AddressCrudTest 6 例）。
+
+## 2026-11-27 中午 · W2-④ 来单 WebSocket（W2 收尾）
+
+- 后端：ShopNotifyHandler（shop 令牌握手 + ping/pong + 串行广播）、WebSocketConfig(/ws/shop)、OrderNotifier。
+- 推送用 afterCommit：事务回滚不误推；推送异常只记日志不影响支付。
+- 商家端 socket.js：信号走 query、退避重连、25s 心跳、隐藏页签暂停；在线不轮询，断线回落 10s。
+- 坑1：Spring 5.3 的 WebSocketClient 方法叫 doHandshake，不是 execute（测试编译报"找不到符号"）。
+- 坑2：vue dev server 代理 WebSocket 必须写 ws: true。
+- 坑3：改 CSS 时把新规则插进了已有块中间，多出一个 `}`，构建报 Unexpected }。
+- 验证：Node 22 内置 WebSocket 客户端经 8081 代理连上，支付后收到 new-order（orderId=6 ¥4.00）；浏览器截图控制带显示「实时来单」。
+- 测试 41 例全绿（新增 OrderNotifyTest 2 例，真端口真握手）。
