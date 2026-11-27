@@ -47,6 +47,22 @@ export function getAddressList () {
   return request('/user/address/list')
 }
 
+export function createAddress (data) {
+  return request('/user/address', { method: 'POST', data })
+}
+
+export function updateAddress (id, data) {
+  return request('/user/address/' + id, { method: 'PUT', data })
+}
+
+export function deleteAddress (id) {
+  return request('/user/address/' + id, { method: 'DELETE' })
+}
+
+export function setDefaultAddress (id) {
+  return request('/user/address/' + id + '/default', { method: 'POST' })
+}
+
 /* ---------- 订单 ---------- */
 export function submitOrder (payload) {
   return request('/user/order/submit', { method: 'POST', data: payload })

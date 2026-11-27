@@ -1,5 +1,5 @@
 <view class="page">
-  <view class="addr card" wx:if="{{address.id}}">
+  <view class="addr card" wx:if="{{address.id}}" bindtap="goAddress">
     <view class="addr-main">
       <view class="addr-line1">
         <text class="addr-name">{{address.consignee}}</text>
@@ -8,7 +8,16 @@
       </view>
       <view class="addr-detail">{{address.fullAddress}}</view>
     </view>
-    <view class="addr-note">默认</view>
+    <view class="addr-note">切换 ›</view>
+  </view>
+
+  <!-- 没有地址时给明确入口，而不是让用户在提交时才被拦 -->
+  <view class="addr card is-empty" wx:else bindtap="goAddress">
+    <view class="addr-main">
+      <view class="addr-empty-title">添加收货地址</view>
+      <view class="addr-empty-sub">填一次，以后下单直接用</view>
+    </view>
+    <view class="addr-note">›</view>
   </view>
 
   <block wx:if="{{items.length}}">

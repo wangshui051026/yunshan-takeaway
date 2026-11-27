@@ -9,6 +9,7 @@ page {
   --surface-2: #f7f2ea;
   --line: #e8ded0;
   --line-soft: #f0e8dc;
+  --line-strong: #d8cab6;
 
   --ink-900: #14110e;
   --ink-800: #241f1a;

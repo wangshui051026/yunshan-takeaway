@@ -5,7 +5,9 @@
     "pages/orders/orders",
     "pages/dish/dish",
     "pages/order/order",
-    "pages/login/login"
+    "pages/login/login",
+    "pages/address/address",
+    "pages/address/edit"
   ],
   "window": {
     "navigationBarBackgroundColor": "#faf7f2",

@@ -8,6 +8,7 @@ Page({
     items: [],
     total: { number: 0, amountText: '0.00', amount: 0 },
     address: {},
+    pickedAddressId: null,
     remark: '',
     loading: true,
     submitting: false
@@ -50,7 +51,9 @@ Page({
     const addressTask = getAddressList()
       .then(list => {
         if (list && list.length) {
-          const address = list[0]
+          // 地址页选过就用选中的，否则用默认地址（列表已按默认排序）
+          const picked = this.data.pickedAddressId
+          const address = (picked && list.filter(a => a.id === picked)[0]) || list[0]
           this.setData({
             address: {
               id: address.id,
@@ -61,6 +64,9 @@ Page({
                 + (address.district || '') + (address.detail || '')
             }
           })
+        } else {
+          // 地址被删光了：必须清掉旧值，否则会拿一个已不存在的地址去下单
+          this.setData({ address: {}, pickedAddressId: null })
         }
       })
       .catch(() => {})
@@ -89,6 +95,11 @@ Page({
 
   goMenu () {
     wx.switchTab({ url: '/pages/menu/menu' })
+  },
+
+  /** 去地址列表选一个（select=1 表示选择模式） */
+  goAddress () {
+    wx.navigateTo({ url: '/pages/address/address?select=1' })
   },
 
   onSubmit () {

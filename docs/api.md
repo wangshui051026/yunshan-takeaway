@@ -20,6 +20,10 @@
 | DELETE | `/api/user/cart/{id}` | 删一条 | 是 |
 | DELETE | `/api/user/cart/clear` | 清空 | 是 |
 | GET | `/api/user/address/list` | 我的收货地址（默认排最前） | 是 |
+| POST | `/api/user/address` | 新增地址（第一条自动设默认） | 是 |
+| PUT | `/api/user/address/{id}` | 编辑地址 | 是 |
+| DELETE | `/api/user/address/{id}` | 删除地址（删默认会自动补位） | 是 |
+| POST | `/api/user/address/{id}/default` | 设为默认 | 是 |
 | GET | `/api/user/address/default` | 结算要用的那个地址 | 是 |
 | POST | `/api/user/order/submit` | 提交订单（不传 addressBookId 用默认地址） | 是 |
 | POST | `/api/user/order/{id}/pay` | 模拟支付 | 是 |
@@ -122,7 +126,17 @@ curl -s -X POST $API/api/shop/order/1/complete -H "Authorization: Bearer $ST"
 取消与"超时自动取消"抢同一行，都走 CAS `WHERE id=? AND status=1`，只有一方能成功；
 抢输的一方收到「订单状态已变化，请刷新后重试」。
 
-## 七、关键约束（实现时不许绕开）
+## 七、地址规则
+
+- **默认地址唯一**：新增/编辑/删除/设默认后都会兜底（`ensureDefault`），保证有且只有一条默认；
+  删掉默认地址时把剩下最新的一条顶上来，结算页不会取不到地址。
+- **第一条自动成默认**：用户不传 `isDefault` 也一样，避免"加了地址却下不了单"。
+- **上限 20 条**：挡住批量刷接口。
+- **字段校验**：联系人 / 手机号（`^1[3-9]\d{9}$`）/ 详细地址必填，省市区可空（演示数据有只写一句的）。
+- **归属校验**：改 / 删 / 设默认都校验 `user_id`，越权返 403 且无副作用。
+- 校验错误只回中文提示（不带英文字段名），例如「手机号格式不正确」。
+
+## 八、关键约束（实现时不许绕开）
 
 1. **金额只信后端**：明细单价从 `dish.price` 取，`amount` 与重算结果不一致直接 600 拒绝。
 2. **状态只走 CAS**：`UPDATE ... WHERE id=? AND status=期望态`，影响行数≠1 即失败。
@@ -130,7 +144,7 @@ curl -s -X POST $API/api/shop/order/1/complete -H "Authorization: Bearer $ST"
 4. **三端隔离**：user/shop/admin 三套 audience + 三把独立密钥，串端一律 401。
 5. **超时兜底**：支付前先判 `order_time + 15min`，超时直接取消；定时任务每 60s 再扫一遍。
 
-## 八、测试账号
+## 九、测试账号
 
 | 端 | 账号 | 口令 |
 |---|---|---|
@@ -138,23 +152,23 @@ curl -s -X POST $API/api/shop/order/1/complete -H "Authorization: Bearer $ST"
 | 商家 | shop01 | 123456 |
 | 后台 | admin | 123456 |
 
-## 九、演示数据
+## 十、演示数据
 
 - 21 个菜品、7 个分类、2 个套餐、23 条菜品评价（`dish_review`）
 - 菜品图片在 `uploads/dish/*.jpg`（720×720，平均 105KB），由后端 `/images/**` 直接服务
 - 3 笔种子订单：1 待付款 / 2 待接单 / 5 已完成（覆盖三条演示分支）
 - 测试会写库，演示前执行 `scripts\reset-demo-data.cmd` 复位
 
-## 十、顾客端小程序
+## 十一、顾客端小程序
 
 目录 `yunshan-miniprogram`，原生小程序（基础库 2.30），无构建步骤。
 
 - 后端地址在 `utils/request.js` 里写死 `http://localhost:8080/api`（小程序不走 devServer 代理）
 - 微信开发者工具导入该目录，`project.config.json` 已设 `urlCheck: false`；若仍被拦，在「详情 → 本地设置」勾「不校验合法域名」
-- 页面：`pages/login`（手机号 + 固定验证码 1234）、`pages/menu`（分类 + 加购/选规格 + 购物车浮条）、`pages/dish`（大图 + 选规格 + 评分 + 评价 + 份数）、`pages/cart`（改数量 / 备注 / 提交）、`pages/orders`（列表 + 筛选）、`pages/order`（详情 + 模拟支付）
+- 页面：`pages/login`（手机号 + 固定验证码 1234）、`pages/menu`（分类 + 加购/选规格 + 购物车浮条）、`pages/dish`（大图 + 选规格 + 评分 + 评价 + 份数）、`pages/address/address`（地址列表 / 选择）、`pages/address/edit`（新增 / 编辑）、`pages/cart`（改数量 / 备注 / 提交）、`pages/orders`（列表 + 筛选）、`pages/order`（详情 + 模拟支付）
 - tabBar 走原生（点餐 / 购物车 / 订单），无图标依赖图片资源
 
-## 十一、后台端前端（Vue2 · 自建设计系统）
+## 十二、后台端前端（Vue2 · 自建设计系统）
 
 目录 `yunshan-admin-web`，dev 端口 8082，`/api` 代理到 8080：
 

@@ -1,0 +1,85 @@
+<view class="page">
+  <view class="card form">
+    <view class="field">
+      <text class="label">联系人</text>
+      <input
+        class="input"
+        placeholder="收货人姓名"
+        placeholder-class="ph"
+        maxlength="32"
+        value="{{form.consignee}}"
+        data-key="consignee"
+        bindinput="onInput"
+      />
+    </view>
+
+    <view class="field">
+      <text class="label">手机号</text>
+      <input
+        class="input"
+        type="number"
+        placeholder="11 位手机号"
+        placeholder-class="ph"
+        maxlength="11"
+        value="{{form.phone}}"
+        data-key="phone"
+        bindinput="onInput"
+      />
+    </view>
+
+    <picker mode="region" value="{{region}}" bindchange="onRegion">
+      <view class="field">
+        <text class="label">地区</text>
+        <view class="picker {{regionText ? '' : 'is-empty'}}">
+          {{regionText || '选择省 / 市 / 区'}}
+          <text class="chevron">›</text>
+        </view>
+      </view>
+    </picker>
+
+    <view class="field is-area">
+      <text class="label">详细地址</text>
+      <textarea
+        class="textarea"
+        placeholder="街道、门牌号、楼层房间号"
+        placeholder-class="ph"
+        maxlength="128"
+        value="{{form.detail}}"
+        data-key="detail"
+        bindinput="onInput"
+      />
+    </view>
+  </view>
+
+  <view class="card tags">
+    <view class="tags-head">
+      <text class="label">标签</text>
+      <text class="tags-note">选填，方便区分</text>
+    </view>
+    <view class="tag-row">
+      <view
+        wx:for="{{tagOptions}}"
+        wx:key="*this"
+        class="tag {{form.label === item ? 'is-on' : ''}}"
+        data-tag="{{item}}"
+        bindtap="onTag"
+      >{{item}}</view>
+    </view>
+  </view>
+
+  <view class="card switch-row">
+    <view class="switch-text">
+      <text class="switch-title">设为默认地址</text>
+      <text class="switch-sub">下单时优先使用</text>
+    </view>
+    <switch checked="{{form.isDefault}}" color="#c8452b" bindchange="onDefault" />
+  </view>
+
+  <view class="bottom-space"></view>
+
+  <view class="footer">
+    <view class="footer-btn {{saving ? 'is-busy' : ''}}" bindtap="onSave">
+      {{saving ? '保存中…' : '保存'}}
+    </view>
+  </view>
+</view>

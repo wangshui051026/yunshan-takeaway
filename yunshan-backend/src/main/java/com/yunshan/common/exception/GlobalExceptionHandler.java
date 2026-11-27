@@ -30,8 +30,10 @@ public class GlobalExceptionHandler {
     @ExceptionHandler({MethodArgumentNotValidException.class, BindException.class})
     public Result<Void> handleValidation(BindException e) {
         FieldError fieldError = e.getBindingResult().getFieldError();
+        // 只回中文提示，不拼英文字段名：DTO 上的 message 已经能自解释，
+        // 用户看到「phone 手机号格式不正确」只会更困惑
         String msg = fieldError == null ? ErrorCode.PARAM_ERROR.getMessage()
-                : fieldError.getField() + " " + fieldError.getDefaultMessage();
+                : fieldError.getDefaultMessage();
         return Result.fail(ErrorCode.PARAM_ERROR, msg);
     }
 

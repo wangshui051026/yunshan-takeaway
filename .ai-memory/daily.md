@@ -111,3 +111,11 @@
 - 小程序订单详情加「取消订单」描边按钮 + showModal 二次确认，失败复原。
 - 修配置债：限流阈值硬编码 → yunshan.rate-limit.*；dev 放宽，线上不变。
 - 测试 33 例全绿（新增 OrderCancelTest 3 例）。
+
+## 2026-11-27 中午 · W2-③ 地址增删改
+
+- AddressService 重写：四个写方法 + ensureDefault 兜底"默认地址唯一"；首条自动默认、上限 20、删默认补位。
+- 接口补齐 CRUD + 设默认；小程序两页（列表/选择模式、编辑表单含 region picker 与标签 chip）。
+- 购物车地址卡可点，选中后 getCurrentPages 回传上一页；无地址给虚线入口。
+- 修文案：校验异常不再拼英文字段名。
+- 测试 39 例全绿（新增 AddressCrudTest 6 例）。

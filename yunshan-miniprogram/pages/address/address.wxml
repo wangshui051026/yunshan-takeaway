@@ -1,0 +1,39 @@
+<view class="page">
+  <!-- 选择模式下的提示条 -->
+  <view class="tip" wx:if="{{selectMode}}">点一下地址即可用于本单</view>
+
+  <block wx:if="{{items.length}}">
+    <view
+      class="card addr {{item.isDefault ? 'is-default' : ''}}"
+      wx:for="{{items}}"
+      wx:key="id"
+      data-id="{{item.id}}"
+      bindtap="onPick"
+    >
+      <view class="addr-top">
+        <text class="addr-name">{{item.consignee}}</text>
+        <text class="addr-phone">{{item.phone}}</text>
+        <text class="addr-tag" wx:if="{{item.label}}">{{item.label}}</text>
+        <text class="addr-badge" wx:if="{{item.isDefault}}">默认</text>
+      </view>
+      <view class="addr-detail">{{item.fullAddress}}</view>
+
+      <view class="addr-ops" catchtap="noop">
+        <view class="op" wx:if="{{!item.isDefault}}" data-id="{{item.id}}" catchtap="onSetDefault">设为默认</view>
+        <view class="op" data-id="{{item.id}}" catchtap="onEdit">编辑</view>
+        <view class="op is-danger" data-id="{{item.id}}" catchtap="onDelete">删除</view>
+      </view>
+    </view>
+  </block>
+
+  <view wx:else class="empty">
+    <view class="empty-title">还没有收货地址</view>
+    <view class="empty-sub">添加一个，下单就不用每次填了</view>
+  </view>
+
+  <view class="bottom-space"></view>
+
+  <view class="footer">
+    <view class="footer-btn" bindtap="onCreate">新增收货地址</view>
+  </view>
+</view>

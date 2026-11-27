@@ -12,6 +12,22 @@
   overflow: hidden;
 }
 
+.addr.is-empty {
+  border-style: dashed;
+}
+
+.addr-empty-title {
+  font-size: 28rpx;
+  font-weight: 600;
+  color: var(--ember-600);
+}
+
+.addr-empty-sub {
+  margin-top: 6rpx;
+  font-size: 22rpx;
+  color: var(--ink-400);
+}
+
 .addr-main {
   flex: 1;
   min-width: 0;
