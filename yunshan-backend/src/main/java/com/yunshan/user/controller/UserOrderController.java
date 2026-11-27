@@ -50,6 +50,13 @@ public class UserOrderController {
         return Result.ok(userOrderService.pay(userId, id, payMethod, idemKey));
     }
 
+    /** 顾客主动取消待付款订单（1 → 6）。 */
+    @PostMapping("/{id}/cancel")
+    public Result<Order> cancel(@RequestAttribute(AuthInterceptor.ATTR_USER_ID) Long userId,
+                                @PathVariable Long id) {
+        return Result.ok(userOrderService.cancel(userId, id));
+    }
+
     @GetMapping("/list")
     public Result<List<Order>> list(@RequestAttribute(AuthInterceptor.ATTR_USER_ID) Long userId,
                                     @RequestParam(required = false) Integer status) {

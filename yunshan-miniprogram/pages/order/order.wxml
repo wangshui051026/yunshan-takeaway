@@ -58,8 +58,13 @@
       <text class="footer-label">应付</text>
       <text class="footer-amount amount">¥{{order.amountText}}</text>
     </view>
-    <view class="footer-btn {{paying ? 'btn-disabled' : ''}}" bindtap="onPay">
-      {{paying ? '支付中…' : '立即支付'}}
+    <view class="footer-actions">
+      <view class="footer-ghost {{cancelling ? 'is-busy' : ''}}" bindtap="onCancel">
+        {{cancelling ? '取消中…' : '取消订单'}}
+      </view>
+      <view class="footer-btn {{paying ? 'btn-disabled' : ''}}" bindtap="onPay">
+        {{paying ? '支付中…' : '立即支付'}}
+      </view>
     </view>
   </view>
 </view>

@@ -59,6 +59,10 @@ export function payOrder (orderId, payMethod) {
   })
 }
 
+export function cancelOrder (orderId) {
+  return request('/user/order/' + orderId + '/cancel', { method: 'POST' })
+}
+
 export function getOrders (status) {
   const query = status ? ('?status=' + status) : ''
   return request('/user/order/list' + query)

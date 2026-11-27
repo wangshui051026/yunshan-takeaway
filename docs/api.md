@@ -111,7 +111,18 @@ curl -s -X POST $API/api/shop/order/1/complete -H "Authorization: Bearer $ST"
 > `required` 只下发给界面：详情页据此拦"必选未选"，并把菜单上的「＋」换成「选规格」。
 > 服务端不做强制，避免历史购物车与环境调用被一个 UI 细节卡死。
 
-## 六、关键约束（实现时不许绕开）
+## 六、取消规则
+
+| 当前状态 | 顾客能否取消 | 说明 |
+|---|---|---|
+| 1 待付款 | 能（→6 已取消） | 写 `cancel_reason = 顾客主动取消` |
+| 2 待接单及之后 | 不能 | 已支付，退钱要落 `payment_record` 并反向结算，走商家侧 2→7 退款 |
+| 6 / 7 / 5 | 不能 | 终态 |
+
+取消与"超时自动取消"抢同一行，都走 CAS `WHERE id=? AND status=1`，只有一方能成功；
+抢输的一方收到「订单状态已变化，请刷新后重试」。
+
+## 七、关键约束（实现时不许绕开）
 
 1. **金额只信后端**：明细单价从 `dish.price` 取，`amount` 与重算结果不一致直接 600 拒绝。
 2. **状态只走 CAS**：`UPDATE ... WHERE id=? AND status=期望态`，影响行数≠1 即失败。
@@ -119,7 +130,7 @@ curl -s -X POST $API/api/shop/order/1/complete -H "Authorization: Bearer $ST"
 4. **三端隔离**：user/shop/admin 三套 audience + 三把独立密钥，串端一律 401。
 5. **超时兜底**：支付前先判 `order_time + 15min`，超时直接取消；定时任务每 60s 再扫一遍。
 
-## 七、测试账号
+## 八、测试账号
 
 | 端 | 账号 | 口令 |
 |---|---|---|
@@ -127,14 +138,14 @@ curl -s -X POST $API/api/shop/order/1/complete -H "Authorization: Bearer $ST"
 | 商家 | shop01 | 123456 |
 | 后台 | admin | 123456 |
 
-## 八、演示数据
+## 九、演示数据
 
 - 21 个菜品、7 个分类、2 个套餐、23 条菜品评价（`dish_review`）
 - 菜品图片在 `uploads/dish/*.jpg`（720×720，平均 105KB），由后端 `/images/**` 直接服务
 - 3 笔种子订单：1 待付款 / 2 待接单 / 5 已完成（覆盖三条演示分支）
 - 测试会写库，演示前执行 `scripts\reset-demo-data.cmd` 复位
 
-## 九、顾客端小程序
+## 十、顾客端小程序
 
 目录 `yunshan-miniprogram`，原生小程序（基础库 2.30），无构建步骤。
 
@@ -143,7 +154,7 @@ curl -s -X POST $API/api/shop/order/1/complete -H "Authorization: Bearer $ST"
 - 页面：`pages/login`（手机号 + 固定验证码 1234）、`pages/menu`（分类 + 加购/选规格 + 购物车浮条）、`pages/dish`（大图 + 选规格 + 评分 + 评价 + 份数）、`pages/cart`（改数量 / 备注 / 提交）、`pages/orders`（列表 + 筛选）、`pages/order`（详情 + 模拟支付）
 - tabBar 走原生（点餐 / 购物车 / 订单），无图标依赖图片资源
 
-## 十、后台端前端（Vue2 · 自建设计系统）
+## 十一、后台端前端（Vue2 · 自建设计系统）
 
 目录 `yunshan-admin-web`，dev 端口 8082，`/api` 代理到 8080：
 

@@ -262,6 +262,32 @@ public class UserOrderService {
         return orderMapper.selectList(query);
     }
 
+    /**
+     * 顾客主动取消（只允许 1 待付款 → 6 已取消）。
+     *
+     * <p>已支付的单不在这里退：退款要落 payment_record 并反向结算，属于商家侧 2→7 的分支，
+     * 顾客侧只给一句明确指引，别让前端猜。
+     */
+    public Order cancel(Long userId, Long orderId) {
+        Order order = orderMapper.selectById(orderId);
+        if (order == null) {
+            throw new BusinessException(ErrorCode.NOT_FOUND, "订单不存在");
+        }
+        if (!order.getUserId().equals(userId)) {
+            throw new BusinessException(ErrorCode.FORBIDDEN, "无权操作该订单");
+        }
+        if (order.getStatus() == null || order.getStatus() != OrderStatus.PENDING_PAY) {
+            throw new BusinessException(ErrorCode.BUSINESS_ERROR,
+                    "当前状态（" + OrderStatus.nameOf(order.getStatus()) + "）不可取消，已支付订单请联系商家退款");
+        }
+        // CAS：与超时任务、支付回调抢同一行，只有一方能成功
+        if (orderMapper.cancelUnpaid(orderId, "顾客主动取消") != 1) {
+            throw new BusinessException(ErrorCode.BUSINESS_ERROR, "订单状态已变化，请刷新后重试");
+        }
+        log.info("顾客取消订单 userId={} orderId={}", userId, orderId);
+        return orderMapper.selectById(orderId);
+    }
+
     public Map<String, Object> detail(Long userId, Long orderId) {
         Order order = orderMapper.selectById(orderId);
         if (order == null) {

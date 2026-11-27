@@ -38,6 +38,13 @@ yunshan:
     shop-secret: ${YUNSHAN_JWT_SHOP_SECRET:yunshan-shop-secret-key-2026-please-change-in-production-02}
     admin-secret: ${YUNSHAN_JWT_ADMIN_SECRET:yunshan-admin-secret-key-2026-please-change-in-production-03}
     expire-minutes: 720
+  # 限流阈值：改这里就能调，不用改代码（线上保持严格）
+  rate-limit:
+    sms-per-minute: 1
+    sms-per-hour: 5
+    login-per-minute: 10
+    shop-login-per-minute: 8
+    admin-login-per-minute: 5
   image:
     upload-dir: D:/xxxxxxxxxxxxxxxxxx/yunshan-takeaway/uploads
     base-url: /images

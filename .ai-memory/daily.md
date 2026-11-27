@@ -104,3 +104,10 @@
 - 真 bug：小程序购物车提交 `items.map(item => ({dishId, number}))` 把 flavor 丢了 → 下单会 400。
 - 小程序：详情页规格卡（chip）、菜单「选规格」入口、购物车带口味提交。
 - 测试 30 例全绿（新增 DishFlavorTest 4 例）。
+
+## 2026-11-27 中午 · W2-② 取消订单
+
+- 后端复用既有 CAS cancelUnpaid，新增 /order/{id}/cancel：仅本人、仅 1→6；已支付提示走商家退款。
+- 小程序订单详情加「取消订单」描边按钮 + showModal 二次确认，失败复原。
+- 修配置债：限流阈值硬编码 → yunshan.rate-limit.*；dev 放宽，线上不变。
+- 测试 33 例全绿（新增 OrderCancelTest 3 例）。

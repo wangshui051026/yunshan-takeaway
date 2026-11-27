@@ -234,6 +234,34 @@
   align-items: baseline;
 }
 
+.footer-actions {
+  display: flex;
+  align-items: center;
+}
+
+/* 次要操作：描边而不是实心，避免和「立即支付」抢注意力 */
+.footer-ghost {
+  height: 76rpx;
+  padding: 0 30rpx;
+  margin-right: 16rpx;
+  border-radius: var(--r-full);
+  box-shadow: inset 0 0 0 1rpx var(--line-strong);
+  color: var(--ink-500);
+  font-size: 26rpx;
+  display: flex;
+  align-items: center;
+  transition: transform var(--dur-quick) var(--ease-out), background-color var(--dur-quick) var(--ease-out);
+}
+
+.footer-ghost:active {
+  transform: scale(0.96);
+  background: var(--surface-2);
+}
+
+.footer-ghost.is-busy {
+  opacity: 0.6;
+}
+
 .footer-label {
   font-size: 24rpx;
   color: var(--ink-400);

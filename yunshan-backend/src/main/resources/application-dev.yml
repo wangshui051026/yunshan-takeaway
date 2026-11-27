@@ -21,3 +21,13 @@ spring:
         max-active: 8
         max-idle: 8
         min-idle: 0
+
+# 本地开发放宽限流：集成测试会在同一分钟内反复登录同一手机号，
+# 用线上阈值（10/分钟）会把测试自己拦住。生产用 application.yml 的值。
+yunshan:
+  rate-limit:
+    sms-per-minute: 20
+    sms-per-hour: 200
+    login-per-minute: 200
+    shop-login-per-minute: 100
+    admin-login-per-minute: 100

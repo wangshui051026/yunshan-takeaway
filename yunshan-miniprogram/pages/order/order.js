@@ -10,7 +10,8 @@ Page({
     steps: [],
     statusText: '',
     canPay: false,
-    paying: false
+    paying: false,
+    cancelling: false
   },
 
   onLoad (options) {
@@ -71,6 +72,30 @@ Page({
       timeText: step.time ? timeText(step.time) : '—',
       state: step.time ? (step.danger ? 'is-danger' : 'is-done') : (index === lastDone + 1 ? 'is-current' : 'is-todo')
     }))
+  },
+
+  onCancel () {
+    if (this.data.cancelling) return
+    wx.showModal({
+      title: '取消订单',
+      content: '取消后这单不会再保留，需要重新下单',
+      confirmText: '确认取消',
+      confirmColor: '#c8452b',
+      success: res => {
+        if (!res.confirm) return
+        this.setData({ cancelling: true })
+        cancelOrder(this.data.id)
+          .then(() => {
+            this.setData({ cancelling: false })
+            wx.showToast({ title: '已取消', icon: 'none' })
+            this.load()
+          })
+          .catch(() => {
+            // 失败时按钮必须复原，否则会一直停在「取消中」
+            this.setData({ cancelling: false })
+          })
+      }
+    })
   },
 
   onPay () {
