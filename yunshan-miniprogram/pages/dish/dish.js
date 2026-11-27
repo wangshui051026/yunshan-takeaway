@@ -13,6 +13,9 @@ Page({
     stars: '',
     bars: [],
     reviews: [],
+    flavorGroups: [],
+    selected: {},
+    flavorText: '',
     number: 1,
     totalText: '0.00',
     submitting: false,
@@ -33,6 +36,12 @@ Page({
       const rating = Number(dish.rating || 0)
       const filled = Math.round(rating)
       const price = Number(dish.price || 0)
+      const flavorGroups = (dish.flavors || []).map(group => ({
+        name: group.name,
+        values: group.values || [],
+        required: !!group.required
+      }))
+
       this.setData({
         dish: {
           id: dish.id,
@@ -42,6 +51,7 @@ Page({
           priceText: money(price),
           imageUrl: dish.image ? IMAGE_BASE + dish.image : ''
         },
+        flavorGroups,
         stars: '★'.repeat(filled) + '☆'.repeat(5 - filled),
         totalText: money(price * this.data.number)
       })
@@ -88,6 +98,40 @@ Page({
     ]).then(() => this.setData({ loading: false }))
   },
 
+  /** 点口味 chip：同值再点取消（必选组不允许取消） */
+  onFlavor (e) {
+    const { group, value, required } = e.currentTarget.dataset
+    const selected = Object.assign({}, this.data.selected)
+    if (selected[group] === value) {
+      if (required) {
+        wx.showToast({ title: group + '必须选一项', icon: 'none' })
+        return
+      }
+      delete selected[group]
+    } else {
+      selected[group] = value
+    }
+    this.setData({ selected, flavorText: this.buildFlavorText(selected) })
+  },
+
+  buildFlavorText (selected) {
+    if (!selected) return ''
+    // 按分组顺序拼接，保证「微辣、不要葱」的顺序稳定
+    return this.data.flavorGroups
+      .map(group => selected[group.name])
+      .filter(Boolean)
+      .join('、')
+  },
+
+  /** 必选组没选就拦在门口，并指出是哪一组 */
+  firstMissingRequired (selected) {
+    for (let i = 0; i < this.data.flavorGroups.length; i++) {
+      const group = this.data.flavorGroups[i]
+      if (group.required && !selected[group.name]) return group.name
+    }
+    return ''
+  },
+
   dec () {
     if (this.data.number <= 1) return
     this.setNumber(this.data.number - 1)
@@ -107,8 +151,13 @@ Page({
 
   onAdd () {
     if (this.data.submitting) return
+    const missing = this.firstMissingRequired(this.data.selected)
+    if (missing) {
+      wx.showToast({ title: '请选择「' + missing + '」', icon: 'none' })
+      return
+    }
     this.setData({ submitting: true })
-    addCart(Number(this.data.id), this.data.number)
+    addCart(Number(this.data.id), this.data.number, this.data.flavorText)
       .then(() => {
         wx.showToast({ title: '已加入购物车', icon: 'success' })
         setTimeout(() => wx.navigateBack(), 600)

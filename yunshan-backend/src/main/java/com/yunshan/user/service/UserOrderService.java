@@ -11,6 +11,7 @@ import com.yunshan.payment.entity.PaymentRecord;
 import com.yunshan.payment.service.PaymentRecordService;
 import com.yunshan.shop.entity.Dish;
 import com.yunshan.shop.mapper.DishMapper;
+import com.yunshan.shop.service.FlavorService;
 import com.yunshan.shop.service.ShopConfigService;
 import com.yunshan.user.dto.OrderItemDTO;
 import com.yunshan.user.dto.OrderSubmitDTO;
@@ -56,19 +57,21 @@ public class UserOrderService {
     private final OrderDetailMapper orderDetailMapper;
     private final AddressService addressService;
     private final DishMapper dishMapper;
+    private final FlavorService flavorService;
     private final CartService cartService;
     private final PaymentRecordService paymentRecordService;
     private final MockPayComponent mockPayComponent;
     private final ShopConfigService shopConfigService;
 
     public UserOrderService(OrderMapper orderMapper, OrderDetailMapper orderDetailMapper,
-                            AddressService addressService, DishMapper dishMapper,
+                            AddressService addressService, DishMapper dishMapper, FlavorService flavorService,
                             CartService cartService, PaymentRecordService paymentRecordService,
                             MockPayComponent mockPayComponent, ShopConfigService shopConfigService) {
         this.orderMapper = orderMapper;
         this.orderDetailMapper = orderDetailMapper;
         this.addressService = addressService;
         this.dishMapper = dishMapper;
+        this.flavorService = flavorService;
         this.cartService = cartService;
         this.paymentRecordService = paymentRecordService;
         this.mockPayComponent = mockPayComponent;
@@ -107,7 +110,13 @@ public class UserOrderService {
             detail.setDishId(dish.getId());
             detail.setName(dish.getName());
             detail.setImage(dish.getImage());
-            detail.setFlavor(item.getFlavor());
+            // 下单也要校验：购物车能被绕过，这里才是最后一道闸
+            try {
+                detail.setFlavor(flavorService.validate(dish.getId(), item.getFlavor()));
+            } catch (BusinessException e) {
+                // 口味校验用 PARAM_ERROR，这里补上菜名，前端能直接提示到具体某道菜
+                throw new BusinessException(ErrorCode.PARAM_ERROR, "「" + dish.getName() + "」" + e.getMessage());
+            }
             detail.setNumber(number);
             detail.setAmount(lineAmount);
             details.add(detail);

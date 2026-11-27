@@ -105,7 +105,12 @@ Page({
 
     const payload = {
       addressBookId: address.id,
-      items: items.map(item => ({ dishId: item.dishId, number: item.number })),
+      // 口味必须跟着下单走：丢了它，后端的同组校验会直接拒单
+      items: items.map(item => ({
+        dishId: item.dishId,
+        number: item.number,
+        flavor: item.flavor || ''
+      })),
       amount: total.amount,
       remark: remark || '',
       payMethod: 1,

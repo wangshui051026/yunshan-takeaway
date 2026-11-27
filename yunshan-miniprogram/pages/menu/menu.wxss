@@ -246,6 +246,25 @@
   transform: scale(0.88);
 }
 
+/* 需要选规格的菜：用描边按钮而不是「＋」，一眼看出这一步有选择 */
+.spec-btn {
+  height: 56rpx;
+  padding: 0 22rpx;
+  border-radius: var(--r-full);
+  background: var(--ember-050);
+  border: 1rpx solid rgba(200, 69, 43, 0.32);
+  color: var(--ember-600);
+  font-size: 22rpx;
+  font-weight: 600;
+  line-height: 54rpx;
+  transition: transform var(--dur-quick) var(--ease-bounce);
+}
+
+.spec-btn:active {
+  transform: scale(0.94);
+  background: var(--ember-100);
+}
+
 .add:active {
   transform: scale(0.9);
   background: var(--ember-600);

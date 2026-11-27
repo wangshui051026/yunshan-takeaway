@@ -23,8 +23,11 @@ export function getShopLocation () {
 }
 
 /* ---------- 购物车 ---------- */
-export function addCart (dishId, number) {
-  return request('/user/cart/add', { method: 'POST', data: { dishId, number } })
+export function addCart (dishId, number, flavor) {
+  const data = { dishId, number }
+  // 只有选了规格才带 flavor 字段，避免给无规格的菜塞空串
+  if (flavor) data.flavor = flavor
+  return request('/user/cart/add', { method: 'POST', data })
 }
 
 export function getCart () {

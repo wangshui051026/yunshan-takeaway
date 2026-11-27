@@ -94,3 +94,13 @@
 - 配色分工：金色只表示评价，朱橙只表示可点。
 - 验证：JSON/JS/WXSS 全绿；devtools 起不来，改用同源 WXSS 生成 1:1 HTML 预览截图核对（rpx→px 0.5）。
 - 坑：无头 Chrome 视口被钳到 ~500px，fixed 底栏按 500 排，按 375 裁图会误判"按钮溢出"；用 getBoundingClientRect 复核才排除。
+
+## 2026-11-27 中午 · W2-① 菜品口味
+
+- 表早就有（dish_flavor + cart/order_detail 的 flavor 列），缺的是"下发 + 校验 + 界面"。
+- FlavorService：groupsOf / groupsOfDishes / hasFlavor / validate（值必须合法、同组唯一）。
+- 详情返回 flavors，菜单只返回 hasFlavor（避免 21 道菜 21 次查询）。
+- 设计取舍：**不传口味放行**。一开始强制"必选未选"报错，测试立刻暴露它会连带影响历史购物车与既有 E2E；改成服务端只校验"给了就必须合法"，必选交给界面。
+- 真 bug：小程序购物车提交 `items.map(item => ({dishId, number}))` 把 flavor 丢了 → 下单会 400。
+- 小程序：详情页规格卡（chip）、菜单「选规格」入口、购物车带口味提交。
+- 测试 30 例全绿（新增 DishFlavorTest 4 例）。

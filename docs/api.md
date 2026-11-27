@@ -10,8 +10,8 @@
 |---|---|---|---|
 | GET | `/api/user/auth/sms-code?phone=` | 取验证码（本地模拟，固定 1234） | 否 |
 | POST | `/api/user/auth/login` | 手机号 + 验证码登录，首次自动注册 | 否 |
-| GET | `/api/user/dish/menu` | 菜单：分类 + 在售菜品（带评分与评价数） | 是 |
-| GET | `/api/user/dish/{id}` | 单个菜品详情（带评分） | 是 |
+| GET | `/api/user/dish/menu` | 菜单：分类 + 在售菜品（评分 + `hasFlavor` 标记） | 是 |
+| GET | `/api/user/dish/{id}` | 单个菜品详情（评分 + `flavors` 口味分组） | 是 |
 | GET | `/api/user/dish/{id}/reviews` | 菜品评价：均分、分布、评论列表 | 是 |
 | GET | `/api/user/dish/shop-location` | 门店位置（模拟） | 是 |
 | POST | `/api/user/cart/add` | 加购物车 | 是 |
@@ -82,7 +82,36 @@ curl -s -X POST $API/api/shop/order/1/deliver  -H "Authorization: Bearer $ST"
 curl -s -X POST $API/api/shop/order/1/complete -H "Authorization: Bearer $ST"
 ```
 
-## 五、关键约束（实现时不许绕开）
+## 五、口味（规格）规则
+
+菜品可有多个口味分组（`dish_flavor`：辣度 / 忌口 / 主食选择），分组值存 JSON 数组。
+
+**详情接口** `GET /api/user/dish/{id}` 返回：
+
+```json
+"flavors": [
+  { "name": "辣度", "values": ["微辣","中辣","重辣"], "required": true },
+  { "name": "忌口", "values": ["不要香菜","不要葱","免蒜"], "required": false }
+]
+```
+
+**菜单接口** 只返回 `hasFlavor: true/false`（列表不需要分组，省流量）。
+
+**传值格式**：纯值拼接，分隔符 `、`，例如 `微辣、不要葱`（入库到 `shopping_cart.flavor` / `order_detail.flavor`，厨房小票直接可读）。
+
+**服务端校验（`FlavorService`）**：
+
+| 情况 | 结果 |
+|---|---|
+| 值不在该菜可选范围内 | 400 `口味「变态辣」不可选，请刷新页面后重试` |
+| 同一分组选了多个 | 400 `「辣度」只能选一项，当前选了「微辣」和「中辣」` |
+| 不传口味 | 放行（口味是偏好，不是交易规则） |
+| 下单时非法 | 400 `「水煮肉片」口味「变态辣」…`（带菜名，前端可直接提示） |
+
+> `required` 只下发给界面：详情页据此拦"必选未选"，并把菜单上的「＋」换成「选规格」。
+> 服务端不做强制，避免历史购物车与环境调用被一个 UI 细节卡死。
+
+## 六、关键约束（实现时不许绕开）
 
 1. **金额只信后端**：明细单价从 `dish.price` 取，`amount` 与重算结果不一致直接 600 拒绝。
 2. **状态只走 CAS**：`UPDATE ... WHERE id=? AND status=期望态`，影响行数≠1 即失败。
@@ -90,7 +119,7 @@ curl -s -X POST $API/api/shop/order/1/complete -H "Authorization: Bearer $ST"
 4. **三端隔离**：user/shop/admin 三套 audience + 三把独立密钥，串端一律 401。
 5. **超时兜底**：支付前先判 `order_time + 15min`，超时直接取消；定时任务每 60s 再扫一遍。
 
-## 六、测试账号
+## 七、测试账号
 
 | 端 | 账号 | 口令 |
 |---|---|---|
@@ -98,23 +127,23 @@ curl -s -X POST $API/api/shop/order/1/complete -H "Authorization: Bearer $ST"
 | 商家 | shop01 | 123456 |
 | 后台 | admin | 123456 |
 
-## 七、演示数据
+## 八、演示数据
 
 - 21 个菜品、7 个分类、2 个套餐、23 条菜品评价（`dish_review`）
 - 菜品图片在 `uploads/dish/*.jpg`（720×720，平均 105KB），由后端 `/images/**` 直接服务
 - 3 笔种子订单：1 待付款 / 2 待接单 / 5 已完成（覆盖三条演示分支）
 - 测试会写库，演示前执行 `scripts\reset-demo-data.cmd` 复位
 
-## 八、顾客端小程序
+## 九、顾客端小程序
 
 目录 `yunshan-miniprogram`，原生小程序（基础库 2.30），无构建步骤。
 
 - 后端地址在 `utils/request.js` 里写死 `http://localhost:8080/api`（小程序不走 devServer 代理）
 - 微信开发者工具导入该目录，`project.config.json` 已设 `urlCheck: false`；若仍被拦，在「详情 → 本地设置」勾「不校验合法域名」
-- 页面：`pages/login`（手机号 + 固定验证码 1234）、`pages/menu`（分类 + 加购 + 购物车浮条）、`pages/cart`（改数量 / 备注 / 提交）、`pages/orders`（列表 + 筛选）、`pages/order`（详情 + 模拟支付）
+- 页面：`pages/login`（手机号 + 固定验证码 1234）、`pages/menu`（分类 + 加购/选规格 + 购物车浮条）、`pages/dish`（大图 + 选规格 + 评分 + 评价 + 份数）、`pages/cart`（改数量 / 备注 / 提交）、`pages/orders`（列表 + 筛选）、`pages/order`（详情 + 模拟支付）
 - tabBar 走原生（点餐 / 购物车 / 订单），无图标依赖图片资源
 
-## 九、后台端前端（Vue2 · 自建设计系统）
+## 十、后台端前端（Vue2 · 自建设计系统）
 
 目录 `yunshan-admin-web`，dev 端口 8082，`/api` 代理到 8080：
 

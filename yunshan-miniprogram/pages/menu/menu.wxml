@@ -52,7 +52,8 @@
 
           <view class="dish-foot">
             <text class="price amount">¥{{item.priceText}}</text>
-            <view class="add" data-id="{{item.id}}" catchtap="onAdd">＋</view>
+            <view wx:if="{{item.hasFlavor}}" class="spec-btn" data-id="{{item.id}}" catchtap="onSpec">选规格</view>
+            <view wx:else class="add" data-id="{{item.id}}" catchtap="onAdd">＋</view>
           </view>
         </view>
       </view>

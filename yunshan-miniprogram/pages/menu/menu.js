@@ -41,6 +41,7 @@ Page({
               priceText: money(dish.price),
               imageUrl: dish.image ? IMAGE_BASE + dish.image : '',
               rating: rating ? rating.toFixed(1) : '',
+              hasFlavor: !!dish.hasFlavor,
               reviewCount: dish.reviewCount || 0,
               stars: '★'.repeat(filled) + '☆'.repeat(5 - filled)
             }
@@ -87,6 +88,12 @@ Page({
       activeIndex: index,
       current: this.data.categories[index] || { dishes: [] }
     })
+  },
+
+  /** 需要选规格的菜：不在这里加购，直接进详情挑口味 */
+  onSpec (e) {
+    const dishId = Number(e.currentTarget.dataset.id)
+    wx.navigateTo({ url: '/pages/dish/dish?id=' + dishId })
   },
 
   onAdd (e) {

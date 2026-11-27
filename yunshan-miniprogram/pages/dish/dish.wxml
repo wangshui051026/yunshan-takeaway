@@ -55,8 +55,34 @@
         </view>
       </view>
 
+      <!-- 规格卡：有口味分组才出现 -->
+      <view class="card flavor-card rise d1" wx:if="{{flavorGroups.length}}">
+        <view class="flavor-head">
+          <text class="flavor-title">选规格</text>
+          <text class="flavor-note">已选 {{flavorText || '—'}}</text>
+        </view>
+        <view class="flavor-group" wx:for="{{flavorGroups}}" wx:key="name" wx:for-item="group">
+          <view class="flavor-label">
+            <text>{{group.name}}</text>
+            <text class="flavor-flag">{{group.required ? '必选' : '选填'}}</text>
+          </view>
+          <view class="flavor-values">
+            <view
+              wx:for="{{group.values}}"
+              wx:key="*this"
+              wx:for-item="value"
+              class="flavor-chip {{selected[group.name] === value ? 'is-on' : ''}}"
+              data-group="{{group.name}}"
+              data-value="{{value}}"
+              data-required="{{group.required}}"
+              catchtap="onFlavor"
+            >{{value}}</view>
+          </view>
+        </view>
+      </view>
+
       <!-- 评分卡：左侧大分数，右侧分布条 -->
-      <view class="card score-card rise d1" wx:if="{{summary.reviewCount}}">
+      <view class="card score-card rise d2" wx:if="{{summary.reviewCount}}">
         <view class="score-left">
           <view class="score-num serif">{{summary.rating}}</view>
           <view class="score-stars">{{stars}}</view>
@@ -78,7 +104,7 @@
       </view>
 
       <!-- 评价列表 -->
-      <view class="card review-card rise d2">
+      <view class="card review-card rise d3">
         <view class="section-head">
           <text class="section-title">食客评价</text>
           <text class="section-sub">{{summary.reviewCount ? summary.reviewCount + ' 条' : '还没有评价'}}</text>

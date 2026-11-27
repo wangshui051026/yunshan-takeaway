@@ -6,6 +6,7 @@ import com.yunshan.common.result.ErrorCode;
 import com.yunshan.common.util.MoneyUtils;
 import com.yunshan.shop.entity.Dish;
 import com.yunshan.shop.mapper.DishMapper;
+import com.yunshan.shop.service.FlavorService;
 import com.yunshan.user.dto.CartAddDTO;
 import com.yunshan.user.entity.ShoppingCart;
 import com.yunshan.user.mapper.ShoppingCartMapper;
@@ -23,10 +24,13 @@ public class CartService {
 
     private final ShoppingCartMapper shoppingCartMapper;
     private final DishMapper dishMapper;
+    private final FlavorService flavorService;
 
-    public CartService(ShoppingCartMapper shoppingCartMapper, DishMapper dishMapper) {
+    public CartService(ShoppingCartMapper shoppingCartMapper, DishMapper dishMapper,
+                       FlavorService flavorService) {
         this.shoppingCartMapper = shoppingCartMapper;
         this.dishMapper = dishMapper;
+        this.flavorService = flavorService;
     }
 
     public ShoppingCart add(Long userId, CartAddDTO dto) {
@@ -38,14 +42,16 @@ public class CartService {
             throw new BusinessException(ErrorCode.BUSINESS_ERROR, "菜品「" + dish.getName() + "」已停售");
         }
         int number = dto.getNumber() == null ? 1 : dto.getNumber();
+        // 口味必须落在该菜品的可选集合内，并且同组只能选一项
+        String flavor = flavorService.validate(dish.getId(), dto.getFlavor());
 
         LambdaQueryWrapper<ShoppingCart> query = new LambdaQueryWrapper<ShoppingCart>()
                 .eq(ShoppingCart::getUserId, userId)
                 .eq(ShoppingCart::getDishId, dto.getDishId());
-        if (dto.getFlavor() == null || dto.getFlavor().trim().isEmpty()) {
+        if (flavor == null) {
             query.isNull(ShoppingCart::getFlavor);
         } else {
-            query.eq(ShoppingCart::getFlavor, dto.getFlavor());
+            query.eq(ShoppingCart::getFlavor, flavor);
         }
         ShoppingCart existing = shoppingCartMapper.selectOne(query);
 
@@ -62,7 +68,7 @@ public class CartService {
         cart.setDishId(dish.getId());
         cart.setName(dish.getName());
         cart.setImage(dish.getImage());
-        cart.setFlavor(dto.getFlavor());
+        cart.setFlavor(flavor);
         cart.setNumber(number);
         cart.setAmount(MoneyUtils.multiply(dish.getPrice(), number));
         shoppingCartMapper.insert(cart);
