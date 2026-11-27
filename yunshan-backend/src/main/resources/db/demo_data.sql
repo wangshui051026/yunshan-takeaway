@@ -160,3 +160,68 @@ UNION ALL SELECT 'orders_status_1', COUNT(*) FROM `orders` WHERE `status` = 1
 UNION ALL SELECT 'orders_status_2', COUNT(*) FROM `orders` WHERE `status` = 2
 UNION ALL SELECT 'orders_status_5', COUNT(*) FROM `orders` WHERE `status` = 5
 UNION ALL SELECT 'dish_review', COUNT(*) FROM `dish_review`;
+
+-- ---------------------------------------------------------------------
+-- HIST-ORDERS 历史订单（近 13 天，供「经营统计」与「后台趋势」有形状）
+-- 金额 = 明细之和；15 号是退款单，用来验证营业额口径（已退款不计）
+-- ---------------------------------------------------------------------
+INSERT INTO `orders` (`id`, `number`, `status`, `user_id`, `address_book_id`, `consignee`, `phone`, `address`, `amount`, `remark`, `pay_method`, `order_time`, `checkout_time`, `complete_time`, `idempotency_key`) VALUES
+(4,  'YS20261114000004', 5, 1, 1, '李小雨', '13800138000', '广东省深圳市南山区科技园南路 8 号 3 栋 502', 30.00, '', 1, DATE_SUB(NOW(), INTERVAL 3 DAY), DATE_SUB(NOW(), INTERVAL 3 DAY), DATE_SUB(NOW(), INTERVAL 3 DAY), 'demo-idem-0004'),
+(5,  'YS20261114000005', 5, 2, 2, '王大山', '13800138001', '广东省深圳市福田区莲花路 66 号 A 座 1201', 20.00, '不要香菜', 1, DATE_SUB(NOW(), INTERVAL 3 DAY), DATE_SUB(NOW(), INTERVAL 3 DAY), DATE_SUB(NOW(), INTERVAL 3 DAY), 'demo-idem-0005'),
+(6,  'YS20261112000006', 5, 1, 1, '李小雨', '13800138000', '广东省深圳市南山区科技园南路 8 号 3 栋 502', 44.00, '', 1, DATE_SUB(NOW(), INTERVAL 5 DAY), DATE_SUB(NOW(), INTERVAL 5 DAY), DATE_SUB(NOW(), INTERVAL 5 DAY), 'demo-idem-0006'),
+(7,  'YS20261111000007', 5, 3, 2, '王大山', '13800138001', '广东省深圳市福田区莲花路 66 号 A 座 1201', 59.00, '多给双筷子', 1, DATE_SUB(NOW(), INTERVAL 6 DAY), DATE_SUB(NOW(), INTERVAL 6 DAY), DATE_SUB(NOW(), INTERVAL 6 DAY), 'demo-idem-0007'),
+(8,  'YS20261109000008', 5, 4, 1, '李小雨', '13800138000', '广东省深圳市南山区科技园南路 8 号 3 栋 502', 44.00, '', 1, DATE_SUB(NOW(), INTERVAL 8 DAY), DATE_SUB(NOW(), INTERVAL 8 DAY), DATE_SUB(NOW(), INTERVAL 8 DAY), 'demo-idem-0008'),
+(9,  'YS20261108000009', 5, 2, 2, '王大山', '13800138001', '广东省深圳市福田区莲花路 66 号 A 座 1201', 28.00, '', 1, DATE_SUB(NOW(), INTERVAL 9 DAY), DATE_SUB(NOW(), INTERVAL 9 DAY), DATE_SUB(NOW(), INTERVAL 9 DAY), 'demo-idem-0009'),
+(10, 'YS20261107000010', 5, 1, 1, '李小雨', '13800138000', '广东省深圳市南山区科技园南路 8 号 3 栋 502', 32.00, '不要辣', 1, DATE_SUB(NOW(), INTERVAL 10 DAY), DATE_SUB(NOW(), INTERVAL 10 DAY), DATE_SUB(NOW(), INTERVAL 10 DAY), 'demo-idem-0010'),
+(11, 'YS20261106000011', 5, 3, 1, '李小雨', '13800138000', '广东省深圳市南山区科技园南路 8 号 3 栋 502', 31.00, '', 1, DATE_SUB(NOW(), INTERVAL 11 DAY), DATE_SUB(NOW(), INTERVAL 11 DAY), DATE_SUB(NOW(), INTERVAL 11 DAY), 'demo-idem-0011'),
+(12, 'YS20261105000012', 5, 4, 2, '王大山', '13800138001', '广东省深圳市福田区莲花路 66 号 A 座 1201', 24.00, '', 1, DATE_SUB(NOW(), INTERVAL 12 DAY), DATE_SUB(NOW(), INTERVAL 12 DAY), DATE_SUB(NOW(), INTERVAL 12 DAY), 'demo-idem-0012'),
+(13, 'YS20261113000013', 5, 2, 2, '王大山', '13800138001', '广东省深圳市福田区莲花路 66 号 A 座 1201', 26.00, '', 1, DATE_SUB(NOW(), INTERVAL 4 DAY), DATE_SUB(NOW(), INTERVAL 4 DAY), DATE_SUB(NOW(), INTERVAL 4 DAY), 'demo-idem-0013'),
+(14, 'YS20261115000014', 5, 1, 1, '李小雨', '13800138000', '广东省深圳市南山区科技园南路 8 号 3 栋 502', 10.00, '', 1, DATE_SUB(NOW(), INTERVAL 2 DAY), DATE_SUB(NOW(), INTERVAL 2 DAY), DATE_SUB(NOW(), INTERVAL 2 DAY), 'demo-idem-0014'),
+(15, 'YS20261110000015', 7, 4, 1, '李小雨', '13800138000', '广东省深圳市南山区科技园南路 8 号 3 栋 502', 38.00, '临时有事，申请退款', 1, DATE_SUB(NOW(), INTERVAL 7 DAY), DATE_SUB(NOW(), INTERVAL 7 DAY), NULL, 'demo-idem-0015');
+
+UPDATE `orders` SET `cancel_time` = DATE_SUB(NOW(), INTERVAL 7 DAY), `cancel_reason` = '顾客申请退款'
+ WHERE `id` = 15;
+
+INSERT INTO `order_detail` (`order_id`, `dish_id`, `setmeal_id`, `name`, `image`, `flavor`, `number`, `amount`) VALUES
+(4,  1,  NULL, '宫保鸡丁', '/images/dish/gongbao.jpg', '微辣',       1, 28.00),
+(4,  14, NULL, '米饭',     '/images/dish/mifan.jpg',   NULL,         1,  2.00),
+(5,  2,  NULL, '麻婆豆腐', '/images/dish/mapo.jpg',    '中辣、不要香菜', 1, 18.00),
+(5,  14, NULL, '米饭',     '/images/dish/mifan.jpg',   NULL,         1,  2.00),
+(6,  5,  NULL, '红烧肉',   '/images/dish/hongshao.jpg','不要葱',      1, 42.00),
+(6,  14, NULL, '米饭',     '/images/dish/mifan.jpg',   NULL,         1,  2.00),
+(7,  6,  NULL, '糖醋排骨', '/images/dish/tangcu.jpg',  NULL,         1, 45.00),
+(7,  8,  NULL, '清炒时蔬', '/images/dish/shishu.jpg',  NULL,         1, 12.00),
+(7,  14, NULL, '米饭',     '/images/dish/mifan.jpg',   NULL,         1,  2.00),
+(8,  3,  NULL, '水煮肉片', '/images/dish/shuizhu.jpg', '重辣、免蒜',   1, 38.00),
+(8,  14, NULL, '米饭',     '/images/dish/mifan.jpg',   NULL,         1,  2.00),
+(8,  19, NULL, '可乐',     '/images/dish/kele.jpg',    NULL,         1,  4.00),
+(9,  4,  NULL, '鱼香肉丝', '/images/dish/yuxiang.jpg', NULL,         1, 26.00),
+(9,  14, NULL, '米饭',     '/images/dish/mifan.jpg',   NULL,         1,  2.00),
+(10, 7,  NULL, '干锅花菜', '/images/dish/huacai.jpg',  '微辣',       1, 24.00),
+(10, 14, NULL, '米饭',     '/images/dish/mifan.jpg',   NULL,         1,  2.00),
+(10, 17, NULL, '酸梅汤',   '/images/dish/suanmei.jpg', NULL,         1,  6.00),
+(11, 9,  NULL, '蒜蓉西兰花','/images/dish/xilanhua.jpg',NULL,        1, 16.00),
+(11, 15, NULL, '蛋炒饭',   '/images/dish/chaofan.jpg', NULL,         1, 15.00),
+(12, 12, NULL, '冬瓜排骨汤','/images/dish/donggua.jpg',NULL,         1, 22.00),
+(12, 14, NULL, '米饭',     '/images/dish/mifan.jpg',   NULL,         1,  2.00),
+(13, 10, NULL, '手撕包菜', '/images/dish/baocai.jpg',  NULL,         1, 14.00),
+(13, 16, NULL, '手工面',   '/images/dish/mian.jpg',    NULL,         1, 12.00),
+(14, 13, NULL, '紫菜蛋花汤','/images/dish/zicai.jpg',  NULL,         1,  8.00),
+(14, 14, NULL, '米饭',     '/images/dish/mifan.jpg',   NULL,         1,  2.00),
+(15, 2,  NULL, '麻婆豆腐', '/images/dish/mapo.jpg',    '微辣',       1, 18.00),
+(15, 15, NULL, '蛋炒饭',   '/images/dish/chaofan.jpg', NULL,         1, 15.00),
+(15, 18, NULL, '柠檬水',   '/images/dish/ningmeng.jpg',NULL,         1,  5.00);
+
+INSERT INTO `payment_record` (`order_id`, `order_number`, `pay_no`, `trade_no`, `amount`, `pay_method`, `status`, `pay_time`, `idempotency_key`) VALUES
+(4,  'YS20261114000004', 'PAY202611140000004', 'MOCKTRADE0000000004', 30.00, 1, 1, DATE_SUB(NOW(), INTERVAL 3 DAY),  'demo-pay-idem-0004'),
+(5,  'YS20261114000005', 'PAY202611140000005', 'MOCKTRADE0000000005', 20.00, 1, 1, DATE_SUB(NOW(), INTERVAL 3 DAY),  'demo-pay-idem-0005'),
+(6,  'YS20261112000006', 'PAY202611120000006', 'MOCKTRADE0000000006', 44.00, 1, 1, DATE_SUB(NOW(), INTERVAL 5 DAY),  'demo-pay-idem-0006'),
+(7,  'YS20261111000007', 'PAY202611110000007', 'MOCKTRADE0000000007', 59.00, 1, 1, DATE_SUB(NOW(), INTERVAL 6 DAY),  'demo-pay-idem-0007'),
+(8,  'YS20261109000008', 'PAY202611090000008', 'MOCKTRADE0000000008', 44.00, 1, 1, DATE_SUB(NOW(), INTERVAL 8 DAY),  'demo-pay-idem-0008'),
+(9,  'YS20261108000009', 'PAY202611080000009', 'MOCKTRADE0000000009', 28.00, 1, 1, DATE_SUB(NOW(), INTERVAL 9 DAY),  'demo-pay-idem-0009'),
+(10, 'YS20261107000010', 'PAY202611070000010', 'MOCKTRADE0000000010', 32.00, 1, 1, DATE_SUB(NOW(), INTERVAL 10 DAY), 'demo-pay-idem-0010'),
+(11, 'YS20261106000011', 'PAY202611060000011', 'MOCKTRADE0000000011', 31.00, 1, 1, DATE_SUB(NOW(), INTERVAL 11 DAY), 'demo-pay-idem-0011'),
+(12, 'YS20261105000012', 'PAY202611050000012', 'MOCKTRADE0000000012', 24.00, 1, 1, DATE_SUB(NOW(), INTERVAL 12 DAY), 'demo-pay-idem-0012'),
+(13, 'YS20261113000013', 'PAY202611130000013', 'MOCKTRADE0000000013', 26.00, 1, 1, DATE_SUB(NOW(), INTERVAL 4 DAY),  'demo-pay-idem-0013'),
+(14, 'YS20261115000014', 'PAY202611150000014', 'MOCKTRADE0000000014', 10.00, 1, 1, DATE_SUB(NOW(), INTERVAL 2 DAY),  'demo-pay-idem-0014'),
+(15, 'YS20261110000015', 'PAY202611100000015', 'MOCKTRADE0000000015', 38.00, 1, 1, DATE_SUB(NOW(), INTERVAL 7 DAY),  'demo-pay-idem-0015');

@@ -35,6 +35,11 @@ public interface OrderMapper extends BaseMapper<Order> {
             + "update_time = NOW() WHERE id = #{id} AND status = 2")
     int rejectAndRefund(@Param("id") Long id, @Param("reason") String reason);
 
+    /** 3 已接单 / 4 派送中 → 7 已退款（商家主动退款，餐已做或已在路上）。 */
+    @Update("UPDATE orders SET status = 7, cancel_time = NOW(), cancel_reason = #{reason}, "
+            + "update_time = NOW() WHERE id = #{id} AND status IN (3, 4)")
+    int refundInProgress(@Param("id") Long id, @Param("reason") String reason);
+
     /** 3 已接单 → 4 派送中。 */
     @Update("UPDATE orders SET status = 4, delivery_time = NOW(), update_time = NOW() "
             + "WHERE id = #{id} AND status = 3")

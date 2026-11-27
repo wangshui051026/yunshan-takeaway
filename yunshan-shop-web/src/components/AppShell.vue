@@ -14,14 +14,14 @@
           v-for="item in nav"
           :key="item.key"
           class="nav-item"
-          :class="{ 'is-active': item.active, 'is-locked': !item.active }"
-          :aria-current="item.active ? 'page' : null"
-          :title="item.active ? item.label : item.label + ' · 即将开放'"
+          :class="{ 'is-active': isActive(item), 'is-locked': !item.ready }"
+          :aria-current="isActive(item) ? 'page' : null"
+          :title="item.ready ? item.label : item.label + ' · 即将开放'"
           @click="handleNav(item)"
         >
           <span class="ico" v-html="item.icon" aria-hidden="true"></span>
           <span class="label">{{ item.label }}</span>
-          <span v-if="!item.active" class="soon">soon</span>
+          <span v-if="!item.ready" class="soon">soon</span>
         </button>
       </nav>
 
@@ -53,7 +53,7 @@
         v-for="item in nav"
         :key="'tab-' + item.key"
         class="tab"
-        :class="{ 'is-active': item.active }"
+        :class="{ 'is-active': isActive(item) }"
         @click="handleNav(item)"
       >
         <span class="ico" v-html="item.icon" aria-hidden="true"></span>
@@ -85,10 +85,10 @@ export default {
     return {
       icons: ICONS,
       nav: [
-        { key: 'orders', label: '订单处理', short: '订单', icon: ICONS.orders, active: true },
-        { key: 'dish', label: '菜品管理', short: '菜品', icon: ICONS.dish, active: false },
-        { key: 'chart', label: '经营统计', short: '统计', icon: ICONS.chart, active: false },
-        { key: 'gear', label: '店铺设置', short: '设置', icon: ICONS.gear, active: false }
+        { key: 'orders', label: '订单处理', short: '订单', path: '/orders', icon: ICONS.orders, ready: true },
+        { key: 'dish', label: '菜品管理', short: '菜品', path: '/dishes', icon: ICONS.dish, ready: true },
+        { key: 'chart', label: '经营统计', short: '统计', path: '/stats', icon: ICONS.chart, ready: true },
+        { key: 'gear', label: '店铺设置', short: '设置', icon: ICONS.gear, ready: false }
       ],
       shopName: localStorage.getItem(NAME_KEY) || '商家'
     }
@@ -99,9 +99,16 @@ export default {
     }
   },
   methods: {
+    isActive (item) {
+      return !!item.path && this.$route.path === item.path
+    },
     handleNav (item) {
-      if (!item.active) {
+      if (!item.ready || !item.path) {
         toastInfo(item.label + ' 将在后续版本开放')
+        return
+      }
+      if (this.$route.path !== item.path) {
+        this.$router.push(item.path)
       }
     },
     logout () {

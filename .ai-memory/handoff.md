@@ -128,13 +128,24 @@
 40. 未引 element-ui 与 echarts：vendors 143.89KB（gzip 50.74KB）、app 23.31KB、css 23.10KB。
 41. 测试：新增 `AdminAuthTest` 5 例（登录成功/错误口令/空字段/越权/总览结构），全量 **26 例全绿**。
 
-## 下一步（W2 已全部完成 → 进 W3/W4）
+### W3 商家侧（2026-11-27 下午）
+78. 菜品管理：`DishManageService`（列表/详情/增改/上下架/删除）+ `ShopDishController`；口味全量替换，`flavors` 不传则不动。
+79. 删除规则：有进行中订单（1/2/3/4）拒删并指路停售；删除时清购物车，避免永远下不了单的脏行。
+80. 分类管理：`CategoryService`，同类型不许重名、分类下有菜不许删（不做级联删）。
+81. 图片上传：`ShopUploadController` 扩展名白名单 + `image/*` + 5MB + UUID 重命名 + `uploads/dish/yyyyMM/`。
+82. 商家主动退款：`POST /api/shop/order/{id}/refund`，2/3/4 → 7，与拒单共用业务结果，前端复用 `ReasonDialog`。
+83. 经营统计：`ShopStatsMapper` + `ShopStatsService` + `GET /api/shop/stats/overview`，口径只算 2/3/4/5，趋势按天补零。
+84. 前端：菜品管理页（深色控制带 + 分段分类 + 表格/卡片双布局 + 右侧编辑抽屉）、经营统计页（14 天柱图 + 排行 + 分类占比）。
+85. 种子数据：补 12 笔近 13 天历史订单 + 1 笔退款单，让统计页与后台趋势有形状。
+86. 测试：`DishManageTest` 7 例 + `ShopStatsRefundTest` 2 例，全量 **50 例全绿**。
+
+## 下一步（W4 后台侧 + 收尾）
 
 W2 四项全部 done：口味、取消、地址、WebSocket 来单。
 
-1. **W3 商家侧**：菜品/套餐管理（增删改、上下架、图片）、经营统计（营业额趋势、菜品排行）、订单退款 2→7 的完整流程。
-2. **W4 后台侧**：订单监控、菜品审核、账号权限（admin/employee CRUD）、操作日志（`operation_log` 表已建但没写入）。
-3. **收尾项**：小程序模拟器真机走查（devtools CLI 起不来）、订单评价入口（顾客给已完成订单打分，写 `dish_review`）。
+1. **W4 后台侧**：订单监控（跨店全量列表/筛选）、账号权限（admin / employee CRUD）、操作日志（`operation_log` 表已建但一行没写入，是明摆着的缺口）。
+2. **套餐管理**：`setmeal` / `setmeal_dish` 表都在，商家端还没入口；小程序侧也没有套餐展示。
+3. **收尾项**：小程序模拟器真机走查（devtools CLI 报 initialize，需手动开工具）、顾客评价入口（已完成订单打分写 `dish_review`）。
 
 0. **视觉走查遗留**：小程序三页（菜单 / 详情 / 购物车）只做了代码级校验 + HTML 版式预览，
    未在模拟器实拍——微信开发者工具 CLI 报 "initialize" 失败（IDE 服务端口未开），需手动打开工具看一遍。

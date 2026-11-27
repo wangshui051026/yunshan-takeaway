@@ -2,13 +2,17 @@ import Vue from 'vue'
 import VueRouter from 'vue-router'
 import Login from '../views/Login.vue'
 import OrderList from '../views/OrderList.vue'
+import DishManage from '../views/DishManage.vue'
+import Stats from '../views/Stats.vue'
 
 Vue.use(VueRouter)
 
 const routes = [
   { path: '/', redirect: '/orders' },
   { path: '/login', name: 'login', component: Login },
-  { path: '/orders', name: 'orders', component: OrderList, meta: { requiresAuth: true } }
+  { path: '/orders', name: 'orders', component: OrderList, meta: { requiresAuth: true } },
+  { path: '/dishes', name: 'dishes', component: DishManage, meta: { requiresAuth: true } },
+  { path: '/stats', name: 'stats', component: Stats, meta: { requiresAuth: true } }
 ]
 
 const router = new VueRouter({

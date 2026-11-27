@@ -130,3 +130,16 @@
 - 坑3：改 CSS 时把新规则插进了已有块中间，多出一个 `}`，构建报 Unexpected }。
 - 验证：Node 22 内置 WebSocket 客户端经 8081 代理连上，支付后收到 new-order（orderId=6 ¥4.00）；浏览器截图控制带显示「实时来单」。
 - 测试 41 例全绿（新增 OrderNotifyTest 2 例，真端口真握手）。
+
+## 2026-11-27 下午 · W3 商家侧（菜品管理 + 经营统计 + 退款）
+
+- 菜品管理：真 CRUD + 上下架 + 图片上传；口味全量替换语义；删除有在途单拒删、并清购物车。
+- 分类：重名拒绝、有菜不许删（不做级联）。
+- 退款：2/3/4 → 7，复用拒单的 ReasonDialog（加了 title/hint/label/placeholder/confirmText 五个 prop）。
+- 统计：只算 2/3/4/5，趋势补零，不缓存；补 12 笔历史订单种子让曲线有形状。
+- 三个坑：
+  1. **Vue 2 的 `:viewBox` 绑定会被小写成 `viewbox`**，SVG 不认 → 坐标系失效，柱子只占左侧 640px、右边一片空白。改成静态 `viewBox="0 0 640 190"`。
+  2. base.css 里 `.field` 是「输入框」样式（height:40px + 边框），我拿它当分组容器 → 整个分组被压成 40px 且套一圈边框。改名 `.form-item` 才干净。
+  3. 抽屉正文是 `flex:1; overflow:auto` 的列容器，子项默认 flex-shrink:1，148px 的上传框被压成一条线 → `> * { flex: none }`。
+  4. SVG 柱子的 scaleY 入场动画在动画被挂起时（后台页签/省电/无头截图）会停在 scaleY(0)，整图空白 → 数据图不加 transform 动画。
+- 测试 50 例全绿（新增 DishManageTest 7 + ShopStatsRefundTest 2）。

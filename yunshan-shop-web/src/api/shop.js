@@ -21,6 +21,10 @@ export function rejectOrder (id, reason) {
   return http.post(`/shop/order/${id}/reject`, null, { params: { reason } })
 }
 
+export function refundOrder (id, reason) {
+  return http.post(`/shop/order/${id}/refund`, null, { params: { reason } })
+}
+
 export function deliverOrder (id) {
   return http.post(`/shop/order/${id}/deliver`)
 }

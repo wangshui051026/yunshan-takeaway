@@ -1,15 +1,15 @@
 <template>
   <transition name="fade">
-    <div v-if="visible" class="modal" role="dialog" aria-modal="true" aria-label="填写拒单原因">
+    <div v-if="visible" class="modal" role="dialog" aria-modal="true" :aria-label="title">
       <div class="backdrop" @click.self="close"></div>
       <div class="card">
         <header class="head">
-          <h3>确认拒单</h3>
-          <p class="sub">订单 <span class="mono">{{ number }}</span> 将转为「已退款」，顾客会看到原因。</p>
+          <h3>{{ title }}</h3>
+          <p class="sub">订单 <span class="mono">{{ number }}</span> {{ hint }}</p>
         </header>
 
         <div class="body">
-          <label class="f-label" for="reject-reason">拒单原因</label>
+          <label class="f-label" for="reject-reason">{{ label }}</label>
           <textarea
             id="reject-reason"
             ref="input"
@@ -17,7 +17,7 @@
             class="textarea"
             rows="3"
             maxlength="80"
-            placeholder="例如：该菜品已售完，建议换一份"
+            :placeholder="placeholder"
             @keydown.esc="close"
           ></textarea>
           <div class="meta">
@@ -30,7 +30,7 @@
           <button class="btn btn-quiet" :disabled="loading" @click="close">取消</button>
           <button class="btn btn-danger-solid" :disabled="loading" @click="submit">
             <span v-if="loading" class="spinner" aria-hidden="true"></span>
-            {{ loading ? '处理中' : '确认拒单' }}
+            {{ loading ? '处理中' : confirmText }}
           </button>
         </footer>
       </div>
@@ -44,7 +44,12 @@ export default {
   props: {
     visible: { type: Boolean, default: false },
     number: { type: String, default: '' },
-    loading: { type: Boolean, default: false }
+    loading: { type: Boolean, default: false },
+    title: { type: String, default: '确认拒单' },
+    hint: { type: String, default: '将转为「已退款」，顾客会看到原因。' },
+    label: { type: String, default: '拒单原因' },
+    placeholder: { type: String, default: '例如：该菜品已售完，建议换一份' },
+    confirmText: { type: String, default: '确认拒单' }
   },
   data () {
     return {

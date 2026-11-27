@@ -41,6 +41,19 @@
 | POST | `/api/shop/order/{id}/reject?reason=` | 拒单退款 `2→7` |
 | POST | `/api/shop/order/{id}/deliver` | 派送 `3→4` |
 | POST | `/api/shop/order/{id}/complete` | 完成 `4→5` |
+| POST | `/api/shop/order/{id}/refund?reason=` | 商家主动退款 `2/3/4→7`（拒单是它在 2 态的特例） |
+| GET | `/api/shop/dish/list?keyword=&categoryId=` | 菜品列表（带分类名 / 口味 / 销量 / 在途单数） |
+| GET | `/api/shop/dish/{id}` | 菜品详情 |
+| POST | `/api/shop/dish` | 新增菜品（口味全量替换） |
+| PUT | `/api/shop/dish/{id}` | 编辑菜品（`flavors` 不传则不动） |
+| POST | `/api/shop/dish/{id}/status?value=` | 上下架 `1/0` |
+| DELETE | `/api/shop/dish/{id}` | 删除菜品（有在途订单拒绝，删完清购物车） |
+| GET | `/api/shop/category/list?type=1` | 分类列表（带菜品数） |
+| POST | `/api/shop/category?type=1` | 新增分类（同类型不许重名） |
+| PUT | `/api/shop/category/{id}` | 编辑分类 |
+| DELETE | `/api/shop/category/{id}` | 删除分类（分类下有菜拒绝） |
+| POST | `/api/shop/upload` | 上传菜品图（multipart，`file` 字段，≤5MB） |
+| GET | `/api/shop/stats/overview?days=14` | 经营统计：今日概况 + 趋势 + 菜品排行 + 分类占比 |
 
 ## 三、后台端 `/api/admin`
 
@@ -161,7 +174,29 @@ new-order 帧：
 商家端行为：收到即提示 + 刷列表 + 控制带闪一下；**长连接在线时不再轮询**，
 断开才回落到 10 秒轮询（指数退避重连，1s→2s→4s→8s→15s 封顶）。
 
-## 九、关键约束（实现时不许绕开）
+## 九、菜品与统计规则（W3）
+
+**菜品管理**
+
+- 上下架与删除是两件事：停售只改 `status=0`，顾客菜单立刻看不到，历史订单/评价全留着；
+  删除是逻辑删除，**有进行中订单（1/2/3/4）的菜直接拒删**，并提示去改停售。
+- 删除菜品会顺手清掉所有用户购物车里的这一行 —— 否则那行数据永远下不了单，是纯脏数据。
+- 口味保存是**全量替换**：传 `flavors: []` 等于清空；不传这个字段视为「不改口味」。
+- 分类删除只有一条硬规则：分类下还有菜就不许删（不做级联删菜，一次误点整段菜单消失）。
+
+**图片上传**
+
+- 白名单扩展名（jpg/jpeg/png/webp）+ `image/*` content-type + 5MB 上限；
+- 文件名重新生成 UUID，**绝不使用客户端文件名**（路径穿越入口）；
+- 按 `uploads/dish/yyyyMM/` 分目录，`/images/**` 由后端静态映射提供。
+
+**经营统计口径**
+
+- 营业额只统计 `status IN (2,3,4,5)`：待付款、已取消、**已退款都不算**。这条错了商家对账永远差一截。
+- 趋势按天补齐（没单的那天给 0），不做压缩，否则柱子会被拉宽、误读成那天卖得多。
+- `/api/shop/stats/*` 不加缓存：商家主动点开才看，加缓存反而看到旧数字。
+
+## 十、关键约束（实现时不许绕开）
 
 1. **金额只信后端**：明细单价从 `dish.price` 取，`amount` 与重算结果不一致直接 600 拒绝。
 2. **状态只走 CAS**：`UPDATE ... WHERE id=? AND status=期望态`，影响行数≠1 即失败。
@@ -169,7 +204,7 @@ new-order 帧：
 4. **三端隔离**：user/shop/admin 三套 audience + 三把独立密钥，串端一律 401。
 5. **超时兜底**：支付前先判 `order_time + 15min`，超时直接取消；定时任务每 60s 再扫一遍。
 
-## 十、测试账号
+## 十一、测试账号
 
 | 端 | 账号 | 口令 |
 |---|---|---|
@@ -177,14 +212,16 @@ new-order 帧：
 | 商家 | shop01 | 123456 |
 | 后台 | admin | 123456 |
 
-## 十一、演示数据
+## 十二、演示数据
 
 - 21 个菜品、7 个分类、2 个套餐、23 条菜品评价（`dish_review`）
 - 菜品图片在 `uploads/dish/*.jpg`（720×720，平均 105KB），由后端 `/images/**` 直接服务
-- 3 笔种子订单：1 待付款 / 2 待接单 / 5 已完成（覆盖三条演示分支）
+- **15 笔订单**：1 待付款 / 1 待接单 / 12 已完成 / 1 已退款；其中 12 笔历史单分布在近 13 天，
+  用来撑起「经营统计」与「后台趋势」的曲线（不然图表全是 0）
+- 退款的第 15 号单是刻意留的：用来现场验证「已退款不计入营业额」这条口径
 - 测试会写库，演示前执行 `scripts\reset-demo-data.cmd` 复位
 
-## 十二、顾客端小程序
+## 十三、顾客端小程序
 
 目录 `yunshan-miniprogram`，原生小程序（基础库 2.30），无构建步骤。
 
@@ -193,7 +230,7 @@ new-order 帧：
 - 页面：`pages/login`（手机号 + 固定验证码 1234）、`pages/menu`（分类 + 加购/选规格 + 购物车浮条）、`pages/dish`（大图 + 选规格 + 评分 + 评价 + 份数）、`pages/address/address`（地址列表 / 选择）、`pages/address/edit`（新增 / 编辑）、`pages/cart`（改数量 / 备注 / 提交）、`pages/orders`（列表 + 筛选）、`pages/order`（详情 + 模拟支付）
 - tabBar 走原生（点餐 / 购物车 / 订单），无图标依赖图片资源
 
-## 十三、后台端前端（Vue2 · 自建设计系统）
+## 十四、后台端前端（Vue2 · 自建设计系统）
 
 目录 `yunshan-admin-web`，dev 端口 8082，`/api` 代理到 8080：
 

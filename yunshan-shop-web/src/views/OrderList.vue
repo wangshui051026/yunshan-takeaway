@@ -197,6 +197,13 @@
                 :disabled="actingId === order.id"
                 @click="act(order, 'complete')"
               >完成</button>
+              <!-- 已接单/派送中也能退款：餐做坏了、骑手出事都得退，别只留拒单一条路 -->
+              <button
+                v-if="Number(order.status) === 3 || Number(order.status) === 4"
+                class="btn btn-danger btn-sm"
+                :disabled="actingId === order.id"
+                @click="openRefund(order)"
+              >退款</button>
               <button class="btn btn-quiet btn-sm" @click="openDetail(order)">详情</button>
             </div>
           </article>
@@ -229,6 +236,18 @@
       :loading="rejecting"
       @confirm="confirmReject"
     />
+
+    <ReasonDialog
+      :visible.sync="refundVisible"
+      :number="refundOrder ? refundOrder.number : ''"
+      title="确认退款"
+      hint="将转为「已退款」，钱原路退回，厨房与骑手侧会同时收到停止指令。"
+      label="退款原因"
+      placeholder="例如：餐品出锅失败，已联系顾客致歉"
+      confirm-text="确认退款"
+      :loading="refunding"
+      @confirm="confirmRefund"
+    />
   </AppShell>
 </template>
 
@@ -239,7 +258,7 @@ import StatusPill from '../components/StatusPill.vue'
 import OrderDrawer from '../components/OrderDrawer.vue'
 import ReasonDialog from '../components/ReasonDialog.vue'
 import {
-  listOrders, orderDetail, acceptOrder, rejectOrder, deliverOrder, completeOrder
+  listOrders, orderDetail, acceptOrder, rejectOrder, refundOrder, deliverOrder, completeOrder
 } from '../api/shop'
 import { money, orderTime, fromNow, isToday, clock, todayLabel } from '../utils/format'
 import { toastSuccess } from '../utils/toast'
@@ -272,6 +291,9 @@ export default {
       rejectVisible: false,
       rejectOrder: null,
       rejecting: false,
+      refundVisible: false,
+      refundOrder: null,
+      refunding: false,
       socketState: 'connecting',
       socket: null,
       flash: false
@@ -480,6 +502,24 @@ export default {
       this.act(this.drawerOrder, key)
     },
 
+    openRefund (order) {
+      this.refundOrder = order
+      this.refundVisible = true
+    },
+    confirmRefund (reason) {
+      if (!this.refundOrder || this.refunding) return
+      this.refunding = true
+      refundOrder(this.refundOrder.id, reason)
+        .then(() => {
+          this.refundVisible = false
+          toastSuccess('已退款 · ' + this.refundOrder.number)
+          this.load(true)
+        })
+        .catch(() => {})
+        .finally(() => {
+          this.refunding = false
+        })
+    },
     openReject (order) {
       this.rejectOrder = order
       this.rejectVisible = true

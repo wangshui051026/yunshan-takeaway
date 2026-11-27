@@ -47,6 +47,12 @@ public class ShopOrderController {
         return Result.ok(shopOrderService.reject(id, reason), "已拒单并退款");
     }
 
+    /** 商家主动退款（2/3/4 → 7），拒单是它在 2 态的特例。 */
+    @PostMapping("/{id}/refund")
+    public Result<Order> refund(@PathVariable Long id, @RequestParam(required = false) String reason) {
+        return Result.ok(shopOrderService.refund(id, reason));
+    }
+
     @PostMapping("/{id}/deliver")
     public Result<Order> deliver(@PathVariable Long id) {
         return Result.ok(shopOrderService.deliver(id), "已开始派送");

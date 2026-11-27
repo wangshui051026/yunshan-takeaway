@@ -8,6 +8,11 @@ server:
 spring:
   profiles:
     active: dev
+  # 菜品图片走本地文件：默认 1MB 上限传不了手机照片，抬到 5MB（和 UploadController 的校验对齐）
+  servlet:
+    multipart:
+      max-file-size: 5MB
+      max-request-size: 6MB
   application:
     name: yunshan-backend
   jackson:
