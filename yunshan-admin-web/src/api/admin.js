@@ -55,3 +55,12 @@ export function listAllOrders (params) {
 export function adminOrderDetail (id) {
   return http.get(`/admin/order/${id}`)
 }
+
+// ---------- 菜品审核（只读） ----------
+export function listAllDishes (params) {
+  return http.get('/admin/dish/list', { params })
+}
+
+export function allCategories () {
+  return http.get('/admin/dish/categories')
+}

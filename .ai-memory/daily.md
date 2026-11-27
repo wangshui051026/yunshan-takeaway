@@ -162,3 +162,11 @@
 - 取舍：后台不提供代退款，避免绕过状态机。
 - 坑：按 id 倒序在补录数据上看起来乱序，改按 order_time。
 - 测试 60 例全绿（新增 AdminOrderMonitorTest 4 例）。
+
+## 2026-11-27 下午 · W4-C 后台菜品审核（W4 收官）
+
+- AdminDishController 只读，复用 DishManageService.list；分类单独给 /admin/dish/categories（受众隔离，后台打 /api/shop 必 401）。
+- 没有写接口：菜品写权限归商家端独占，测试断言 POST 返回 405/404。
+- 前端只读表格：缩略图/分类/价格/规格/销量/状态 + 在途徽标。
+- 坑：admin-web 的 dev 代理缺 /images，缩略图裂图，alt 文本显示成菜名（看着像图上带字）。
+- 测试 63 例全绿（新增 AdminDishReviewTest 3 例）。W4 四项全部完成。

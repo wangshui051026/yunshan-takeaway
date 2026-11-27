@@ -63,6 +63,8 @@
 | GET | `/api/admin/overview` | 运营总览：4 个 KPI + 7 态分布 + 近 7 日趋势 + 热销 Top5 | 是 |
 | GET | `/api/admin/order/list?status=&keyword=&page=&size=` | 全量订单（分页 + 状态/关键字筛选 + 7 态分布） | 是 |
 | GET | `/api/admin/order/{id}` | 订单详情（含中文状态与明细） | 是 |
+| GET | `/api/admin/dish/list?keyword=&categoryId=` | 菜品审核：全店菜品（含分类名/口味/销量） | 是 |
+| GET | `/api/admin/dish/categories` | 分类选项（后台令牌打不了 `/api/shop/**`，所以单独给） | 是 |
 | GET | `/api/admin/account/list` | 账号列表（**仅超管**，永不返回密码字段） | 是 |
 | POST | `/api/admin/account` | 新增账号（登录名唯一、密码 ≥6 位） | 是 |
 | PUT | `/api/admin/account/{id}` | 编辑资料（不含密码） | 是 |
@@ -237,7 +239,14 @@ new-order 帧：
 - `statusCounts` 固定输出 7 项、缺项补 0，且**不受筛选影响**（分布条反映全局，不是当前页）。
 - 关键字同时匹配单号 / 收货人 / 手机号。
 
-## 十二、关键约束（实现时不许绕开）
+## 十二、后台菜品审核（W4）
+
+- **只读**，而且真的没有写接口（没有 `POST /api/admin/dish`，测试断言 405/404）。
+  菜品的写权限归商家端独占（N-D04）——后台一旦能改价，商家就会怀疑自己的菜单为什么自己变了。
+- 用途是「发现问题」：停售了却还在卖、价格明显异常、某道菜一直没人点。
+- 分类选项单独走 `/api/admin/dish/categories`：三端受众隔离，后台令牌打 `/api/shop/**` 一律 401。
+
+## 十三、关键约束（实现时不许绕开）
 
 1. **金额只信后端**：明细单价从 `dish.price` 取，`amount` 与重算结果不一致直接 600 拒绝。
 2. **状态只走 CAS**：`UPDATE ... WHERE id=? AND status=期望态`，影响行数≠1 即失败。
@@ -245,7 +254,7 @@ new-order 帧：
 4. **三端隔离**：user/shop/admin 三套 audience + 三把独立密钥，串端一律 401。
 5. **超时兜底**：支付前先判 `order_time + 15min`，超时直接取消；定时任务每 60s 再扫一遍。
 
-## 十三、测试账号
+## 十四、测试账号
 
 | 端 | 账号 | 口令 |
 |---|---|---|
@@ -253,7 +262,7 @@ new-order 帧：
 | 商家 | shop01 | 123456 |
 | 后台 | admin | 123456 |
 
-## 十四、演示数据
+## 十五、演示数据
 
 - 21 个菜品、7 个分类、2 个套餐、23 条菜品评价（`dish_review`）
 - 菜品图片在 `uploads/dish/*.jpg`（720×720，平均 105KB），由后端 `/images/**` 直接服务
@@ -262,7 +271,7 @@ new-order 帧：
 - 退款的第 15 号单是刻意留的：用来现场验证「已退款不计入营业额」这条口径
 - 测试会写库，演示前执行 `scripts\reset-demo-data.cmd` 复位
 
-## 十五、顾客端小程序
+## 十六、顾客端小程序
 
 目录 `yunshan-miniprogram`，原生小程序（基础库 2.30），无构建步骤。
 
@@ -271,7 +280,7 @@ new-order 帧：
 - 页面：`pages/login`（手机号 + 固定验证码 1234）、`pages/menu`（分类 + 加购/选规格 + 购物车浮条）、`pages/dish`（大图 + 选规格 + 评分 + 评价 + 份数）、`pages/address/address`（地址列表 / 选择）、`pages/address/edit`（新增 / 编辑）、`pages/cart`（改数量 / 备注 / 提交）、`pages/orders`（列表 + 筛选）、`pages/order`（详情 + 模拟支付）
 - tabBar 走原生（点餐 / 购物车 / 订单），无图标依赖图片资源
 
-## 十六、后台端前端（Vue2 · 自建设计系统）
+## 十七、后台端前端（Vue2 · 自建设计系统）
 
 目录 `yunshan-admin-web`，dev 端口 8082，`/api` 代理到 8080：
 
