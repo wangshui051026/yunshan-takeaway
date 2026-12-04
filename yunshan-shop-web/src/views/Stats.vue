@@ -517,7 +517,10 @@ export default {
   width: 100%;
   height: 190px;
   display: block;
-  overflow: visible;
+  /* 必须是 hidden：柱子按 user unit 计算，一旦量超出 viewBox，
+     overflow:visible 会让它画到 card-head 的标题上（实测截图里「营业额趋势」被柱子压住）。
+     裁掉超界部分是正确行为——留白由 PAD_T 保证。 */
+  overflow: hidden;
 }
 
 .grid {
@@ -614,6 +617,13 @@ export default {
   gap: 10px;
   animation: row-in var(--duration-slow) var(--ease-smooth-out) both;
   animation-delay: calc(var(--i) * 40ms);
+}
+
+/* 套餐榜：独占一整行、内容更少，名字列给宽一点。
+   菜品榜挤在双栏里所以只有 88px，套餐名带「套餐」标签在那个宽度必然截断
+   （实测「单人工作餐 ...」被切掉）。 */
+.card-setmeal .rank-row {
+  grid-template-columns: 18px minmax(0, 180px) minmax(0, 1fr) 46px 62px;
 }
 
 @keyframes row-in {

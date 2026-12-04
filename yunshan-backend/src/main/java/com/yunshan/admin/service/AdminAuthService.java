@@ -40,12 +40,12 @@ public class AdminAuthService {
         // 账号不存在与密码错误合并提示，避免账号枚举
         if (admin == null || !passwordEncoder.matches(dto.getPassword(), admin.getPassword())) {
             // 失败也要留痕：撞库、内鬼都靠这条线索追
-            operationLogService.record(admin == null ? null : admin.getId(), "登录",
+            operationLogService.record(admin == null ? null : admin.getId(), "login",
                     "登录失败 username=" + dto.getUsername(), false);
             throw new BusinessException(ErrorCode.UNAUTHORIZED, "用户名或密码错误");
         }
         if (admin.getStatus() != null && admin.getStatus() == 0) {
-            operationLogService.record(admin.getId(), "登录",
+            operationLogService.record(admin.getId(), "login",
                     "登录失败（账号已停用） username=" + admin.getUsername(), false);
             throw new BusinessException(ErrorCode.FORBIDDEN, "账号已停用");
         }
@@ -55,7 +55,7 @@ public class AdminAuthService {
                 .eq(Admin::getId, admin.getId())
                 .set(Admin::getLastLoginTime, LocalDateTime.now()));
 
-        operationLogService.record(admin.getId(), "登录", "后台登录", true);
+        operationLogService.record(admin.getId(), "login", "后台登录", true);
 
         String token = jwtTokenProvider.createToken(Audience.ADMIN, admin.getId(), admin.getRole());
         return new LoginVO(token, Audience.ADMIN.getValue(), admin.getId(), admin.getName(),

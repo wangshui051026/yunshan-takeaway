@@ -206,15 +206,16 @@ export default {
       return time ? String(time).slice(11, 19) : ''
     },
 
+    /** 模块名统一用路径段（dish / setmeal / order…），不再维护中英两套映射。 */
     moduleTone (module) {
       const map = {
-        登录: 'login', login: 'login',
-        账号: 'account', account: 'account',
-        订单: 'order', order: 'order',
-        菜品: 'dish', dish: 'dish',
-        套餐: 'setmeal', setmeal: 'setmeal',
-        配置: 'config', config: 'config',
-        分类: 'category', category: 'category'
+        login: 'login',
+        account: 'account',
+        order: 'order',
+        dish: 'dish',
+        setmeal: 'setmeal',
+        category: 'category',
+        config: 'config'
       }
       return map[module] || 'default'
     }

@@ -56,7 +56,7 @@ public class AdminAccountController {
                                   @Valid @RequestBody AdminAccountDTO dto) {
         requireSuper(role);
         AdminVO vo = adminAccountService.create(dto);
-        operationLogService.record(operatorId, "账号", "新增后台账号 " + vo.getUsername(), dto, true);
+        operationLogService.record(operatorId, "account", "新增后台账号 " + vo.getUsername(), dto, true);
         return Result.ok(vo);
     }
 
@@ -67,7 +67,7 @@ public class AdminAccountController {
                                   @Valid @RequestBody AdminAccountDTO dto) {
         requireSuper(role);
         AdminVO vo = adminAccountService.update(id, dto, operatorId);
-        operationLogService.record(operatorId, "账号", "编辑后台账号 " + vo.getUsername(), dto, true);
+        operationLogService.record(operatorId, "account", "编辑后台账号 " + vo.getUsername(), dto, true);
         return Result.ok(vo);
     }
 
@@ -78,7 +78,7 @@ public class AdminAccountController {
                                      @RequestParam Integer value) {
         requireSuper(role);
         AdminVO vo = adminAccountService.setStatus(id, value, operatorId);
-        operationLogService.record(operatorId, "账号",
+        operationLogService.record(operatorId, "account",
                 (value == 1 ? "启用" : "停用") + "后台账号 " + vo.getUsername(), null, true);
         return Result.ok(vo);
     }
@@ -91,7 +91,7 @@ public class AdminAccountController {
         requireSuper(role);
         adminAccountService.resetPassword(id, dto.getPassword());
         // 密码本身不进日志，只记动作
-        operationLogService.record(operatorId, "账号", "重置账号密码 id=" + id, null, true);
+        operationLogService.record(operatorId, "account", "重置账号密码 id=" + id, null, true);
         return Result.ok(null);
     }
 
@@ -101,7 +101,7 @@ public class AdminAccountController {
                                @PathVariable Long id) {
         requireSuper(role);
         adminAccountService.delete(id, operatorId);
-        operationLogService.record(operatorId, "账号", "删除后台账号 id=" + id, null, true);
+        operationLogService.record(operatorId, "account", "删除后台账号 id=" + id, null, true);
         return Result.ok(null);
     }
 

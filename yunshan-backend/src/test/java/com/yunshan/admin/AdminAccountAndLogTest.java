@@ -203,11 +203,11 @@ class AdminAccountAndLogTest {
         JsonNode failLogin = null;
         JsonNode createLog = null;
         for (JsonNode item : list) {
-            if ("登录".equals(item.get("module").asText()) && item.get("result").asInt() == 0
+            if ("login".equals(item.get("module").asText()) && item.get("result").asInt() == 0
                     && item.get("operation").asText().contains("登录失败")) {
                 failLogin = item;
             }
-            if ("账号".equals(item.get("module").asText())
+            if ("account".equals(item.get("module").asText())
                     && item.get("operation").asText().contains(username)) {
                 createLog = item;
             }
@@ -217,9 +217,9 @@ class AdminAccountAndLogTest {
         assertFalse(createLog.get("params").asText().contains("secret123"), "日志参数里的密码必须被脱敏");
 
         // 模块筛选
-        mockMvc.perform(with(get("/api/admin/log/list?module=账号&size=50"), token))
+        mockMvc.perform(with(get("/api/admin/log/list?module=account&size=50"), token))
                 .andExpect(jsonPath("$.code").value(200))
-                .andExpect(jsonPath("$.data.list[0].module").value("账号"));
+                .andExpect(jsonPath("$.data.list[0].module").value("account"));
 
         // 清理
         long id = -1;

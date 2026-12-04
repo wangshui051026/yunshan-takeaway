@@ -40,14 +40,15 @@ public class AdminLogController {
     /**
      * 模块选项由后端给：前端写死一份，将来加模块必然漏改。
      *
-     * <p>W6 起这里返回的是<b>实际存库的英文模块值</b>（dish / setmeal / order ...），
-     * 因为后台老日志存中文、商家新日志存路径段，直接按存储值给前端最不容易错。
+     * <p>返回的是<b>实际存库的模块值</b>（路径段：dish / setmeal / order …）。
+     * 曾经为了兼容 W4 时代存中文名的老日志而把中文也列进来，结果筛选条上
+     * 出现「account / 账号」「order / 订单」这样成对的重复项，看着像 bug。
+     * 现在的做法：只列英文（新日志全用路径段），老日志在「全部」里仍能翻到。
      */
     @GetMapping("/modules")
     public Result<List<String>> modules() {
         return Result.ok(java.util.Arrays.asList(
-                "account", "order", "dish", "setmeal", "category", "config", "login",
-                "账号", "订单", "菜品", "配置", "登录"));
+                "order", "dish", "setmeal", "category", "account", "config", "login"));
     }
 
     /**
