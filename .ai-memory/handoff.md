@@ -2,9 +2,120 @@
 
 ## 当前进度
 
-- 阶段：**W1 完成**——后端闭环 + 商家端 + 顾客端小程序 + 后台端（登录 + 总览），三端齐活
-- 更新：2026-11-26 中午
-- 最近提交：待补（后台端登录 + 总览 + 26 个用例）
+- 阶段：**W7 完成**——W6 的商家审计 + 本轮全量体检修复
+- 更新：2026-12-04 下午
+- 测试：**107 例全绿**（63 → 97 → 107）
+- 后端 135 个 Java 类 / 16 张表；商家端 5 页；后台端 6 页；小程序 10 页
+
+## ★★★ W7 全量体检修复（最新，先读这段）★★★
+
+这一轮不是加功能，是**系统性地找上一轮留下的错**。逐条都是实测确认的，不是猜。
+
+### 修掉的真实缺陷
+
+**1. 排行榜按名称分组 → 同一道菜改名后拆成两行**（最严重）
+`ShopStatsMapper.topDishes` / `AdminStatsMapper.topDishes` 原来是
+`GROUP BY d.dish_id, d.name`。而 `order_detail.name` 是**下单快照**（改名后历史订单保留旧名，
+这是刻意的）。于是同一道菜在榜上会拆成：
+```
+红烧肉       2 份
+旧名红烧肉   3 份     ← 同一 dish_id，谁都不足以冲上第一
+```
+实测复现过：临时插一条旧名明细，两个 SQL 分别返回 2 行 / 1 行。
+**修复**：只按 `dish_id` 分组，显示名 `IFNULL(MAX(dd.name), MAX(d.name))` 取当前菜名
+（LEFT JOIN dish，逻辑删除的菜回落成历史快照名）。套餐榜同理。
+新增 `StatsRankAggregationTest` 3 例锁住，并**故意还原旧 SQL 验证测试会红**。
+
+**2. `OrderStatus.nameOf(int)` 对 null 会 NPE**
+7 处调用直接传实体的 `Integer status`。DB 保证非 null 所以之前没炸，但
+「取一个状态名」失败绝不该把接口打成 500。改成 `nameOf(Integer)`，null 返回「未知状态(空)」。
+
+**3. 验证码固定 1234 + 永不过期 + 可重放 = 知道手机号就能登进别人账户**
+（security-review.md 的 S3，原标注「需你决策」，本轮直接落地）
+改：取码后 **5 分钟有效 + 用后失效**，同码不能重放。
+通过 `yunshan.sms.require-issue` 控制：生产/演示 `true`（强制先取码），
+dev/测试 `false`（18 处集成测试登录不受拖累）。
+新增 `MockSmsComponentTest` 7 例（未取码拒 / 单次消费 / 错码不消费 / 过期拒 / 按号隔离 / null 安全 / 放宽画像）。
+**实测严格模式**：未取码 → 「请先获取验证码再登录」；取码后 → 成功；同码重放 → 拒绝。
+
+**4. 购物车减到 0 静默删行**
+`updateNumber` 对 `<=0` 就是删除，但顾客不知道这个约定，手滑少点一下东西就没了。
+加二次确认弹窗。
+
+### 清掉的死代码
+- `MenuCategoryVO.ofSetmeals()` —— 从未被调用
+- `SetmealQueryService.setmealCategoryIds()` —— 从未被调用（连带 CategoryMapper 依赖、4 个 import）
+- `DishManageService` / `SetmealManageService` 的 `ACTIVE_STATUS` 常量 —— 两处都未使用
+- `OperationLogService.recordShop()` 的三参重载 —— 未使用
+- `ShopAuditAspect.paramsOf()` 的 `result` 参数 —— 完全没用到
+
+### 验证
+- 107 例全绿；两端 `npm run build` 通过；小程序 JS 语法 0 错误
+- **30 项端到端检查**（`/tmp/e2e.py`）：三端登录/隔离、菜单双数组、套餐详情、加购合并、
+  下单支付、接单派送完成、评价写入/去重/未完成拒绝、金额篡改拦截、统计口径、审计来源
+  → 30 passed / 0 failed
+- 无 SQL 注入（`.last()` 全部是常量或 `static final int`）
+
+### 用 WorkBuddy 资料库核对过设计基线
+找到原始 6 篇设计文档中还在 `/tmp` 的 3 篇（`test.md` / `项目启动方案.md` / **`方案评审与优化版 V1.1`**），
+逐条核对：
+- 15 张表 → 我们 16 张（15 + 后加的 `dish_review`）✅
+- 7 态状态机矩阵 → 与 `OrderStatus` 完全一致 ✅
+- `utf8mb4` → 我们实际是 `utf8mb4_0900_ai_ci`（MySQL 8 默认，比要求的 general_ci 更新）✅
+- 最小可演示闭环（1 菜品/1 单/模拟支付/接单/完成）→ 早已超出 ✅
+
+
+## ★★ W6 新增（最新，先读这段）★★
+
+**商家侧审计**：`operation_log` 加 `source`（admin/shop）+ `idx_log_source_id`。
+后台 #1「系统管理员」与商家 #1「张店长」靠 source 分得清。
+`ShopAuditAspect` 用 AOP 统一拦 `com.yunshan.shop.controller` 的 POST/PUT/DELETE，
+新增写接口自动进日志；登录除外、GET 不记、失败也记 `result=0`。
+姓名按 source 去 admin/employee 各自表取快照；关键字搜索**包含 params**（否则日志写了也搜不到）。
+后台日志页加来源分段 + 操作人来源标签。`ShopAuditLogTest` 5 例。
+
+**W6 踩的坑**：日志写对了但搜不到 —— `OperationLogMapper` 的 keyword 原来只匹配
+operation/admin_name，审计最常搜的菜名只在 params 里。补上 params 匹配才真的可用。
+
+**端到端验证过**：商家建菜/改状态/删除 → 后台按 source=shop 查到 3 条，全是「张店长 #1」；
+source=admin 查到「系统管理员 #1」；搜菜名命中 params。
+
+**现在仍未做**：
+1. 小程序真机走查（这台机器只有 `AppData\Local\微信开发者工具\User Data`，没主程序和 CLI）
+2. 套餐口味、评价图片
+
+---
+
+## ★ W5 交接要点（历史，已完成）
+
+**新增了什么**
+1. 套餐完整链路：`Setmeal`/`SetmealDish` entity + mapper、`SetmealManageService`（商家端）、
+   `SetmealQueryService`（顾客端）、`ShopSetmealController`、`UserSetmealController`、`AdminSetmealController`（只读）。
+2. 购物车与下单支持套餐：`CartAddDTO`/`OrderItemDTO` 加 `setmealId`，`CartService` 分两条合并键，
+   `UserOrderService` 拆 `buildDishDetail` / `buildSetmealDetail`。
+3. 统计：`ShopStatsVO.topSetmeals` + `ShopStatsMapper.setmealTop` + `DishStatsMapper.setmealSoldCounts`
+   / `setmealActiveOrderCounts`；**并修掉了 topDishes 混排套餐的老缺陷**（两条 SQL 加 `dish_id IS NOT NULL`）。
+4. 评价：`ReviewService.write`、`POST /api/user/order/{id}/review`、`dish_review.order_id` + 唯一索引。
+5. 前端：商家端 `SetmealManage.vue` + 侧栏入口 + 统计页套餐榜；小程序 `pages/setmeal`、`pages/review`、
+   菜单页双数组渲染、购物车行类型区分、订单详情评价入口；后台 `AdminDishes.vue` 加套餐只读块。
+
+**三个必须知道的坑**
+1. `dish_review` 改了表结构（加 `order_id` + `uk_review_order_dish`），**必须重建库**，
+   否则 `mvn test` 报 Unknown column。复位脚本：`scripts\reset-demo-data.cmd`。
+2. 种子里的「双人套餐」原本标 ¥72 但单品合计只有 ¥64（比单点贵）—— W5 的价格校验抓出来并改成 ¥56。
+   `AdminSetmealReviewTest` 现在断言所有套餐优惠额 ≥ 0。
+3. 小程序 `wx:for` 嵌套时内层覆盖外层 `index`，评价页星级必须显式 `wx:for-index`。
+
+**验证过的端到端链路**（curl 级，非模拟器）
+顾客登录 → 菜单（菜品+套餐）→ 加购套餐 → 下单 ¥62（套餐 34 + 单品 28）→ 支付 →
+商家接单/派送/完成 → 后台只读看套餐 → 统计（营业额 ¥106 含套餐，菜品榜无套餐，套餐榜 2 条）→
+订单详情 reviewable=true → 评价宫保鸡丁 5 星 → 均分 4.7→4.8 → 重复评价被拒 → reviewed=true。
+
+**下一步建议（W5 当时的，前两项已完成，见上面的 W6 段）**
+1. ~~小程序真机走查~~ —— 仍未做，见 W6 段。
+2. ~~商家侧审计~~ —— W6 已完成。
+3. 评价图片（`dish_review` 没有 image 列）。
+
 
 ## 设计基线 v2（2026-11-26 下午重做，改样式前先读 `docs/design-system.md`）
 

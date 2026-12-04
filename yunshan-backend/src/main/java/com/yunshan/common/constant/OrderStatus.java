@@ -80,7 +80,17 @@ public final class OrderStatus {
         return FINAL_STATES.contains(status);
     }
 
-    public static String nameOf(int status) {
+    /**
+     * 取状态中文名。
+     *
+     * <p>参数是 {@code Integer} 而不是 {@code int}：调用方手里常常是实体上的可空字段，
+     * 传 {@code null} 时如果按 {@code int} 拆箱会抛 NPE —— 而「取一个状态名」失败
+     * 绝不该把整个接口打成 500。null 按未知状态处理。
+     */
+    public static String nameOf(Integer status) {
+        if (status == null) {
+            return "未知状态(空)";
+        }
         String name = NAMES.get(status);
         return name == null ? "未知状态(" + status + ")" : name;
     }

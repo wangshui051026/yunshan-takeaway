@@ -53,6 +53,11 @@ yunshan:
   image:
     upload-dir: D:/xxxxxxxxxxxxxxxxxx/yunshan-takeaway/uploads
     base-url: /images
+  # 验证码：生产画像强制「先取码」，码 5 分钟过期、用后失效。
+  # dev 画像（application-dev.yml）放宽为 false，方便集成测试反复登录；
+  # 演示/上线用本文件的 true。
+  sms:
+    require-issue: true
 
 logging:
   level:

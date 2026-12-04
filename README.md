@@ -1,6 +1,8 @@
 # 云膳外卖 YunShan
 
-单人软件工程课程设计。纯本地模拟的在线外卖点餐平台：顾客小程序下单 → 模拟支付 → 商家接单派送 → 后台管理，全链路无真实第三方依赖。
+单人软件工程课程设计。纯本地模拟的在线外卖点餐平台：顾客小程序下单 → 模拟支付 → 商家接单派送 → 后台管理与审计，全链路无真实第三方依赖。
+
+**当前状态**：W0–W7 全部完成，**107 个自动化测试全绿**，三端可完整演示。
 
 ## 技术栈（版本已锁定，勿改）
 
@@ -26,16 +28,30 @@
 | 8082 | 后台端 dev server |
 | 80 | Nginx（/api 反代、/images 静态、/shop、/admin） |
 
+## 功能范围
+
+**顾客端（小程序，10 页）**
+登录（验证码）→ 菜单（菜品 + 套餐混排）→ 菜品详情（规格/评分/评价）→ 套餐详情（内含清单/原价划线）→
+购物车（改量/备注/套餐行区分）→ 提交订单 → 模拟支付 → 订单列表/详情 → **评价** → 地址管理（增删改/设默认）
+
+**商家端（Vue2，5 页）**
+订单处理（实时来单 WebSocket + 状态流转 + 详情抽屉）→ 菜品管理（CRUD/上下架/图片/口味）→
+**套餐管理**（内含菜品选择器 + 实时省钱计算 + 价格校验）→ 经营统计（趋势/单品榜/**套餐榜**/分类占比）
+
+**后台端（Vue2，6 页）**
+总览（4 指标 + 7 天趋势 + 7 态分布 + 热销）→ 订单监控（8 格状态分布 + 详情）→
+菜品审核 + **套餐审核**（只读）→ 账号权限（仅超管）→ **操作日志（含商家操作，按来源筛选）**
+
 ## 目录
 
 ```
 yunshan-takeaway/
-├── yunshan-backend/       # Spring Boot 单体后端（三端共用）
-├── yunshan-miniprogram/   # 顾客端微信小程序
+├── yunshan-backend/       # Spring Boot 单体后端（三端共用，135 个 Java 类 / 16 张表）
+├── yunshan-miniprogram/   # 顾客端微信小程序（原生，无构建）
 ├── yunshan-shop-web/      # 商家端 Vue2
 ├── yunshan-admin-web/     # 后台端 Vue2
-├── scripts/               # 启停脚本、数据快照
-├── docs/                  # 过程文档、接口集合、部署说明
+├── scripts/               # 启停脚本、数据复位
+├── docs/                  # 转交文档、接口清单、设计系统、安全审计、截图
 ├── nginx/nginx.conf       # 80 端口统一入口
 └── .ai-memory/            # 基线 / 交接 / 日志
 ```
@@ -43,19 +59,20 @@ yunshan-takeaway/
 ## 本地启动
 
 ```bash
-# 1. 基础设施（D:\xxxxxxxxxxxxxxxxxx 下的脚本）
-启动Redis.cmd
-启动Nginx.cmd
+# 1. 基础设施（Redis + Nginx）
+scripts\start-all.cmd
 
-# 2. 建库建表
-mysql -uroot -p123456 < yunshan-backend/src/main/resources/db/schema.sql
-mysql -uroot -p123456 yunshan < yunshan-backend/src/main/resources/db/demo_data.sql
+# 2. 建库建表 + 演示数据（每次跑完测试都要复位，测试会写库）
+scripts\reset-demo-data.cmd
+# 等价于：
+# mysql -uroot -p123456 < yunshan-backend/src/main/resources/db/schema.sql
+# mysql -uroot -p123456 yunshan < yunshan-backend/src/main/resources/db/demo_data.sql
 
 # 3. 后端（JDK8 + Maven）
 cd yunshan-backend
-mvn spring-boot:run
+mvn spring-boot:run          # 8080
 
-# 4. 冒烟
+# 4. 全量测试（107 例，约 40 秒）
 mvn test
 ```
 
@@ -63,51 +80,59 @@ mvn test
 
 ```bash
 cd yunshan-shop-web
-npm install          # 首次；若沙箱限制缓存清理，加 --cache .npm-cache
-npm run serve        # http://localhost:8081 ，/api 自动代理到 8080
+npm install --cache .npm-cache   # 首次
+npm run serve                    # http://localhost:8081 ，/api 自动代理到 8080
 ```
 
-登录账号：`shop01 / 123456`。页面按状态筛选，可接单、拒单（填原因）、派送、完成，10 秒自动刷新可关。
+登录：`shop01 / 123456`。
 
-**设计系统**（`src/styles/tokens.css`）：暖纸底 `#faf7f2` + 朱橙 `#c8452b` 单点强调 + 中性墨色阶；间距 4pt 基；动效只用 transform/opacity，指数缓动；支持 `prefers-reduced-motion`。
+**设计系统**（`src/styles/tokens.css`）：暖纸底 `#faf7f2` + 朱橙 `#c8452b` 单点强调 + 中性墨色阶；
+间距 4pt 基；动效只用 transform/opacity，指数缓动；支持 `prefers-reduced-motion`。
 
-**断点**：≥1180 全侧栏 + 表格；1040–1179 收窄侧栏 + 表格；≤1040 卡片式订单；≤640 隐藏侧栏改底部导航、抽屉全屏。
-
-**打包体积**：vendors 144KB / app 38KB / css 36KB（gzip 后 51 + 11 + 7KB）。
+**断点**：≥1180 全侧栏 + 表格；1040–1179 收窄侧栏；≤1040 卡片布局；≤640 底部导航 + 全屏抽屉。
 
 ## 后台端（Vue2 · 自建设计系统）
 
 ```bash
 cd yunshan-admin-web
 npm install --cache .npm-cache   # 首次
-npm run serve        # http://localhost:8082 ，/api 自动代理到 8080
+npm run serve                    # http://localhost:8082 ，/api 自动代理到 8080
 ```
 
-登录账号：`admin / 123456`。总览页给出今日订单、今日成交额、待接单、今日新增顾客，
-配 7 态分布与近 7 日趋势；W4 再补订单监控、菜品、账号与日志。
-
-## 转交 / 接手必读
-
-新接手先看 **`docs/转交文档.md`**：五分钟跑起来、业务规则的动机、踩过的 14 个坑、当前完成度与下一步。
-
-## 设计系统
-
-见 `docs/design-system.md`：语义 token、圆角单源、4 级阴影、动效参数与红线。
-改样式前先读这一页，不要在组件里写死色值。
-
-## 接口文档
-
-见 `docs/api.md`（20 个接口 + 可直接粘贴的 curl 全链路）。
+登录：`admin / 123456`。
 
 ## 顾客端小程序
 
-用微信开发者工具「导入项目」选择 `yunshan-miniprogram` 目录即可（原生小程序，无构建）。
+微信开发者工具「导入项目」选 `yunshan-miniprogram`（原生，无构建）。
 
-- 后端地址写死在 `utils/request.js`：`http://localhost:8080/api`
-- `project.config.json` 已关掉域名校验；若仍被拦，在「详情 → 本地设置」勾「不校验合法域名」
+- 后端地址在 `utils/config.js`：`BASE_URL` / `IMAGE_BASE`，真机预览要改成局域网 IP
+- `project.config.json` 已设 `urlCheck: false`；若仍被拦，在「详情 → 本地设置」勾「不校验合法域名」
 - 演示账号：手机号 `13800138000`，验证码固定 `1234`
-- 页面：登录 → 点餐（分类/加购）→ 购物车（改量/备注）→ 提交 → 立即支付 → 订单详情
+
+## 验收要点（答辩时最容易被追问的几条）
+
+| 规则 | 为什么 |
+|---|---|
+| **营业额只算 2/3/4/5** | 待付款、已取消、已退款都不算；错了商家对账永远差一截 |
+| **菜品榜只看单品，套餐单独成榜** | 两种颗粒度；混排后「米饭 3 份」和「双人套餐 2 份」没法比 |
+| **榜单按 id 分组、不按名称** | 菜品改名后历史订单留旧名，按名称分组会把同一道菜拆成两行 |
+| **套餐价 ≤ 内含菜品合计** | 比单点还贵是标错价，顾客一算就走 |
+| **有在途订单的菜/套餐不许删** | 还在厨房里，删了小票对不上；只允许停售 |
+| **状态只走 CAS** | `UPDATE ... WHERE id=? AND status=?`，抢同一行的三方只有一方成功 |
+| **一条明细只能是菜品或套餐** | `dishId` / `setmealId` 二选一，同时传或都不传都拒 |
+| **评价四道闸** | 本人 / 已完成 / 单内菜 / 一单一次，唯一索引兜底 |
+| **后台与商家日志共用表但分来源** | `admin.id=1` 是系统管理员，`employee.id=1` 是张店长，不标来源就是猜谜 |
+
+## 文档
+
+| 文档 | 内容 |
+|---|---|
+| [`docs/转交文档.md`](docs/转交文档.md) | **接手先看这个**：跑起来 / 业务规则动机 / 踩过的坑 / 完成度 |
+| [`docs/api.md`](docs/api.md) | 接口清单（含口径说明与 curl 全链路） |
+| [`docs/design-system.md`](docs/design-system.md) | 设计 token、动效参数、红线 |
+| [`docs/security-review.md`](docs/security-review.md) | 安全审计（13 项，逐条处置结论） |
 
 ## 口径基线
 
-所有实现必须以 `.ai-memory/baseline.md` 为准：7 态订单矩阵、15 张表、C1–C6 决策、红线落点。文档与实现冲突时，以实现校验测试（`mvn test`）为准。
+所有实现以 `.ai-memory/baseline.md` 为准：7 态订单矩阵、15 张表、C1–C6 决策、红线落点。
+文档与实现冲突时，以自动化测试（`mvn test`）为准。

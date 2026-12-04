@@ -10,10 +10,11 @@
 |---|---|---|---|
 | GET | `/api/user/auth/sms-code?phone=` | 取验证码（本地模拟，固定 1234） | 否 |
 | POST | `/api/user/auth/login` | 手机号 + 验证码登录，首次自动注册 | 否 |
-| GET | `/api/user/dish/menu` | 菜单：分类 + 在售菜品（评分 + `hasFlavor` 标记） | 是 |
+| GET | `/api/user/dish/menu` | 菜单：分类 + 在售菜品与套餐（评分 + `hasFlavor` + 套餐 `dishKinds`） | 是 |
 | GET | `/api/user/dish/{id}` | 单个菜品详情（评分 + `flavors` 口味分组） | 是 |
 | GET | `/api/user/dish/{id}/reviews` | 菜品评价：均分、分布、评论列表 | 是 |
 | GET | `/api/user/dish/shop-location` | 门店位置（模拟） | 是 |
+| GET | `/api/user/setmeal/{id}` | 套餐详情（内含清单 + 单品合计 + 省多少） | 是 |
 | POST | `/api/user/cart/add` | 加购物车 | 是 |
 | GET | `/api/user/cart/list` | 购物车（含合计） | 是 |
 | POST | `/api/user/cart/number` | 改某行数量（`{cartId,number}`，≤0 即删） | 是 |
@@ -27,8 +28,10 @@
 | GET | `/api/user/address/default` | 结算要用的那个地址 | 是 |
 | POST | `/api/user/order/submit` | 提交订单（不传 addressBookId 用默认地址） | 是 |
 | POST | `/api/user/order/{id}/pay` | 模拟支付 | 是 |
+| POST | `/api/user/order/{id}/cancel` | 顾客取消（1→6） | 是 |
+| POST | `/api/user/order/{id}/review` | 提交整单评价（仅限已完成订单） | 是 |
 | GET | `/api/user/order/list?status=` | 我的订单 | 是 |
-| GET | `/api/user/order/{id}` | 订单详情（含明细） | 是 |
+| GET | `/api/user/order/{id}` | 订单详情（含明细 + `reviewable` / `reviewed`） | 是 |
 
 ## 二、商家端 `/api/shop`
 
@@ -52,6 +55,12 @@
 | POST | `/api/shop/category?type=1` | 新增分类（同类型不许重名） |
 | PUT | `/api/shop/category/{id}` | 编辑分类 |
 | DELETE | `/api/shop/category/{id}` | 删除分类（分类下有菜拒绝） |
+| GET | `/api/shop/setmeal/list?keyword=&categoryId=` | 套餐列表（带内含件数 / 单品合计 / 优惠额 / 销量 / 在途） |
+| GET | `/api/shop/setmeal/{id}` | 套餐详情 |
+| POST | `/api/shop/setmeal` | 新增套餐（内含菜品全量提交，至少一道） |
+| PUT | `/api/shop/setmeal/{id}` | 编辑套餐（内含菜品全量替换） |
+| POST | `/api/shop/setmeal/{id}/status?value=` | 上下架 `1/0` |
+| DELETE | `/api/shop/setmeal/{id}` | 删除套餐（有在途订单拒绝，删完清购物车） |
 | POST | `/api/shop/upload` | 上传菜品图（multipart，`file` 字段，≤5MB） |
 | GET | `/api/shop/stats/overview?days=14` | 经营统计：今日概况 + 趋势 + 菜品排行 + 分类占比 |
 
@@ -65,14 +74,17 @@
 | GET | `/api/admin/order/{id}` | 订单详情（含中文状态与明细） | 是 |
 | GET | `/api/admin/dish/list?keyword=&categoryId=` | 菜品审核：全店菜品（含分类名/口味/销量） | 是 |
 | GET | `/api/admin/dish/categories` | 分类选项（后台令牌打不了 `/api/shop/**`，所以单独给） | 是 |
+| GET | `/api/admin/setmeal/list?keyword=&categoryId=` | 套餐审核：全店套餐（含单品合计/优惠额/销量），**只读** | 是 |
+| GET | `/api/admin/setmeal/categories` | 套餐分类选项（type=2） | 是 |
 | GET | `/api/admin/account/list` | 账号列表（**仅超管**，永不返回密码字段） | 是 |
 | POST | `/api/admin/account` | 新增账号（登录名唯一、密码 ≥6 位） | 是 |
 | PUT | `/api/admin/account/{id}` | 编辑资料（不含密码） | 是 |
 | POST | `/api/admin/account/{id}/status?value=` | 启用 / 停用（不能停用自己） | 是 |
 | POST | `/api/admin/account/{id}/password` | 重置密码（独立接口） | 是 |
 | DELETE | `/api/admin/account/{id}` | 删除账号（逻辑删除，不能删自己） | 是 |
-| GET | `/api/admin/log/list?module=&keyword=&page=&size=` | 操作日志分页（模块 / 关键字筛选） | 是 |
+| GET | `/api/admin/log/list?module=&keyword=&source=&page=&size=` | 操作日志分页（模块 / 关键字 / **来源**筛选） | 是 |
 | GET | `/api/admin/log/modules` | 模块选项（后端给，避免前端写死漏改） | 是 |
+| GET | `/api/admin/log/sources` | 来源选项：全部 / `admin` 后台 / `shop` 商家（W6） | 是 |
 | GET | `/api/admin/log/summary` | 近 24 小时日志条数 | 是 |
 
 > 总览是只读聚合，全部取自既有 16 张表；服务端缓存 10 秒，避免看板轮询压库。
@@ -222,11 +234,21 @@ new-order 帧：
 
 **操作日志**
 
-- 只记**后台**的操作（`admin_id` / `admin_name` 快照）。商家侧的写操作没有进这张表——
-  两个模块的 id 空间不同，混在一起会让「#3 是谁」变成猜谜；要做需要另加 `source` 列，属待办。
+- **后台与商家共用一张表**（W6 起）。`source` 列区分来源：`admin` / `shop`。
+  这是必须的：后台 `admin.id=1` 是「系统管理员」，商家 `employee.id=1` 是「张店长」，
+  同一个 #1 不标来源就是猜谜。老数据默认 `admin`，重建库后自动兼容。
+- **商家侧用 AOP 切面统一拦截**（`ShopAuditAspect`），拦 `com.yunshan.shop.controller` 下的
+  POST/PUT/DELETE。新增写接口自动进日志，不用记得手写一行 log。
+  - 登录接口（`POST /api/shop/auth/login`）除外：那时还没有 employee 身份。
+  - `GET` 不记：只读查询不该污染审计日志。
+  - 业务失败也记（`result=0`）—— 审计要能回答「谁试过做什么，失败了」。
+  - `module` 取 URL 路径段（dish / setmeal / order / category），不做中文映射表。
 - 写入时**参数脱敏**：字段名含 password / pwd / token 的一律替换为 `***`，其余截断 500 字。
 - **写日志绝不影响业务**：任何异常都被吞掉只打 warn。日志把登录搞挂是最荒谬的故障。
-- 姓名存快照：账号改名或删除后，历史日志仍能读出「当时是谁」。
+  切面里还加了一层兜底 try-catch。
+- 姓名存快照：账号改名或员工离职删除后，历史日志仍能读出「当时是谁」，
+  并且按 `source` 去对应的表取名字（查错表会得到另一个人）。
+- **关键字搜索包含 `params`**（W6）：审计时最常搜的是「我改了哪道菜」，而菜名只在参数里。
 - 耗时来自 `RequestTimingInterceptor` 记录的请求开始时间，代表业务处理时间（登录 70~150ms 主要是 BCrypt）。
 - 日志**只读**：不提供删除与编辑接口。
 
@@ -246,15 +268,133 @@ new-order 帧：
 - 用途是「发现问题」：停售了却还在卖、价格明显异常、某道菜一直没人点。
 - 分类选项单独走 `/api/admin/dish/categories`：三端受众隔离，后台令牌打 `/api/shop/**` 一律 401。
 
-## 十三、关键约束（实现时不许绕开）
+## 十三、套餐管理（W5-A）
 
-1. **金额只信后端**：明细单价从 `dish.price` 取，`amount` 与重算结果不一致直接 600 拒绝。
+**为什么套餐要单开一套接口，而不是给菜品加个 type**
+
+菜品和套餐的入参形状不同：菜品有口味分组、有 sort；套餐有内含菜品清单、没有口味、也没有 sort 列。
+塞进一个 DTO 会得到一堆互斥的可空字段，service 里满地 `if (type == 2)`。
+
+**菜单是一个数组，不是两个**
+
+`GET /api/user/dish/menu` 返回的分类元素里，`dishes` 与 `setmeals` **都永远非 null**（空数组）。
+分类顺序仍由 `category.sort` 单点决定。曾想过返回两套数组让前端合并，但那等于把排序规则复制到 JS 里。
+
+**三条硬规则**
+
+| 规则 | 原因 |
+|---|---|
+| 套餐价必须 ≤ 内含菜品合计 | 套餐比单点还贵是标错价，顾客一算就走。保存时 400 拒绝，前端也会先给红字预警 |
+| 有在途订单（1/2/3/4）的套餐不许删 | 套餐还在厨房里，删了小票对不上；只停售可以 |
+| 删除套餐要清购物车里的该行 | 逻辑删除后那行永远下不了单，是纯脏数据 |
+
+**内含菜品是全量替换**（与菜品口味同一语义）。同一道菜不能重复勾选 —— 要两份请改 `copies`。
+
+**快照**：`setmeal_dish.name` / `price` 是保存那一刻的快照。菜品后续调价不会悄悄改变「这个套餐原本值多少」。
+
+**套餐不带口味**：下单时若给套餐行传了 `flavor`，直接 400 拒绝并提示写进订单备注 ——
+静默丢掉会让厨房小票少信息。
+
+**购物车合并键**：菜品按 `dish_id + flavor` 合并（微辣和重辣是两行），套餐只按 `setmeal_id` 合并。
+少了类型判断会出现「同套餐加两次变两行」。
+
+## 十四、统计口径（W5-B · 最容易搞错的一段）
+
+| 指标 | 口径 | 含套餐单？ |
+|---|---|---|
+| 营业额 / 今日成交额 | `SUM(orders.amount)` where `status IN (2,3,4,5)` | **是**（订单级聚合，天然含） |
+| 菜品排行 `topDishes` | `order_detail.dish_id IS NOT NULL` | **否** |
+| 套餐排行 `topSetmeals` | `order_detail.setmeal_id IS NOT NULL`，单独一栏 | 只有套餐 |
+| 分类占比 `categoryShare` | `JOIN dish`，**按单品分类** | **否** |
+| 后台热销 Top5 | `order_detail.dish_id IS NOT NULL` | **否** |
+| 套餐销量 / 在途单 | 按 `setmeal_id` 各一条 SQL | 只有套餐 |
+
+**W5 修掉的真实缺陷**：`topDishes`（商家端与后台各一条）原来按 `name` 分组、**不过滤 `dish_id`**，
+套餐行会以「单人工作餐」这样的名字混进菜品榜。菜品和套餐是两种颗粒度，混排之后
+「米饭卖了 3 份」和「双人套餐卖了 2 份」会挨在一起，商家读不出「到底哪样卖得好」。
+现在菜品榜只看单品，套餐单独成榜，两栏各按自己的最大值缩放柱长。
+
+同样补了 `activeOrderCounts` 的套餐版本（`setmealActiveOrderCounts`）——
+少了它，「套餐还在厨房里就被删掉」这条保护对套餐是空的。
+
+> 这些口径差异**必须写进界面**（统计页脚注已写），否则商家会问「套餐那部分营业额去哪了」。
+
+## 十五、顾客评价（W5-C）
+
+**入口**：`POST /api/user/order/{id}/review`，一次提交整单，逐菜打分。
+挂在订单路径下而不是 `/dish/{id}/review` —— 评价的合法来源是一笔已完成的订单，
+用订单做资源定位天然带着「评的是哪一单」。
+
+**四道闸，任何一道不过都不落库**
+
+1. 订单必须是本人的（越权 403）；
+2. 订单必须**已完成**（status=5）—— 没吃到就评是刷分；
+3. 只能给该单明细里真实存在的菜打分；
+4. 同一单同一道菜只能评一次（先查 + 唯一索引 `uk_review_order_dish` 兜底）。
+
+**表结构变更**：`dish_review` 加了 `order_id` 列与唯一索引 `(order_id, dish_id)`。
+MySQL 的唯一索引**不约束 NULL**，所以种子里的 23 条历史评价（`order_id` 为 NULL）不受影响，
+只有真实写评被锁住 —— 这正好是想要的语义。**改完必须重建库**，否则 `mvn test` 直接报 Unknown column。
+
+**套餐不参与评价**：`order_detail` 里 `dish_id` 为空的行被跳过。
+如果一整单全是套餐，`reviewable=false`，直接打接口返回 600 并给出指引
+（要评套餐里的菜，按单品下单后再评）。理由是套餐没有独立评分口径，
+把它也纳入会让「宫保鸡丁」出现两套分数。
+
+**内容为空**：`dish_review.content` 是 NOT NULL，空白内容统一落
+`该用户没有填写评价内容`，不在列表里留白行。
+
+**昵称快照**：写入时取用户当前昵称。用户改昵称后历史评价仍读得出「当时是谁」，与 `operation_log` 同思路。
+
+**前端不自己拼规则**：订单详情的 `reviewable` / `reviewed` / `reviewedDishIds` 全由后端算，
+小程序只是照着显示按钮。
+
+## 十六、后台套餐审核（W5-D）
+
+与 W4 的菜品审核同一把锁：**只读，没有 `POST` / `PUT` / `DELETE`**（测试断言 405/404）。
+写权限归商家端独占（N-D04）—— 后台一旦能改套餐价，商家就会怀疑自己的套餐为什么自己变了。
+
+后台这一栏的用途是「发现问题」：
+
+- 优惠额为负（套餐比单点还贵）→ 界面标红「贵 ¥X」；
+- 某个套餐一直卖不出去（销量 0）；
+- 套餐里还有已停售的菜（`dishes[].dishAvailable=false`）→ 商家端列表标警示点。
+
+## 十七、商家侧审计（W6）
+
+**问题**：W4 的 `operation_log` 只记后台操作。商家改了价、停了售、删了套餐，日志里一片空白。
+但直接把商家的写操作塞进同一张表会踩一个坑：**后台 admin.id=1 与商家 employee.id=1 是两个人**，
+「#1 是谁」变成猜谜。
+
+**解法**：给表加 `source` 列（`admin` / `shop`），并把姓名快照按来源去不同的表取。
+索引也带上它（`idx_log_source_id`），按来源筛选走索引。老数据默认 `admin`，重建库自动兼容。
+
+**用 AOP 切面，而不是在每个 Controller 里手写 log**（`ShopAuditAspect`）：
+
+- 拦 `com.yunshan.shop.controller` 下的 POST / PUT / DELETE；
+- 新增写接口自动进日志 —— 测试专门用 W5 才加的套餐接口验证这一点；
+- 登录接口除外（那时还没有 employee 身份）；GET 不记（只读查询不污染审计）；
+- 业务失败也记 `result=0`；日志异常吞掉，绝不影响业务。
+
+**前端**：后台日志页加「来源」分段（全部 / 后台 / 商家），每条日志的操作人后面带来源标签，
+同一个 #1 一眼可分。`module` 用 URL 路径段（dish / setmeal / order），不做中文映射表。
+
+**关键字搜索包含 `params`**：审计时最常搜的是「我改了哪道菜」，而菜名只在参数里。
+这是写测试时发现的真实缺陷 —— 日志写对了但搜不到，等于没写。
+
+## 十八、关键约束（实现时不许绕开）
+
+1. **金额只信后端**：单品明细单价从 `dish.price` 取，套餐明细从 `setmeal.price` 取，
+   `amount` 与重算结果不一致直接 600 拒绝。
+   > 注意套餐是**按套餐价**算，不是按内含菜品合计算 —— 56 元的双人套餐下单就是 56，不是 64。
 2. **状态只走 CAS**：`UPDATE ... WHERE id=? AND status=期望态`，影响行数≠1 即失败。
-3. **幂等**：下单靠 `orders.idempotency_key` 唯一索引，支付靠 `payment_record.order_id` 唯一索引。
+3. **幂等**：下单靠 `orders.idempotency_key` 唯一索引，支付靠 `payment_record.order_id` 唯一索引，
+   评价靠 `dish_review` 的 `uk_review_order_dish` 唯一索引。
 4. **三端隔离**：user/shop/admin 三套 audience + 三把独立密钥，串端一律 401。
 5. **超时兜底**：支付前先判 `order_time + 15min`，超时直接取消；定时任务每 60s 再扫一遍。
+6. **一条明细只能是一种东西**：`dishId` 与 `setmealId` 二选一，同时传或都不传都拒。
 
-## 十四、测试账号
+## 十九、测试账号
 
 | 端 | 账号 | 口令 |
 |---|---|---|
@@ -262,25 +402,39 @@ new-order 帧：
 | 商家 | shop01 | 123456 |
 | 后台 | admin | 123456 |
 
-## 十五、演示数据
+## 二十、演示数据
 
-- 21 个菜品、7 个分类、2 个套餐、23 条菜品评价（`dish_review`）
-- 菜品图片在 `uploads/dish/*.jpg`（720×720，平均 105KB），由后端 `/images/**` 直接服务
+- 21 个菜品、7 个分类（6 个 type=1 菜品分类 + 1 个 type=2「超值套餐」）、2 个套餐、23 条菜品评价（`dish_review`）
+- 菜品图片在 `uploads/dish/*.jpg`（720×720，平均 105KB），由后端 `/images/**` 直接服务；
+  套餐图在 `uploads/setmeal/`（`work.jpg` 单人餐、`double.jpg` 双人餐四宫格，均 720×720）
+- **两个套餐都必须真的比单点便宜**：单人工作餐 ¥32（单品合计 ¥38）、双人套餐 ¥56（单品合计 ¥64）。
+  W5 之前双人套餐标的是 ¥72，比单点还贵 ¥8 —— 那条种子数据被价格校验抓出来并修正，
+  `AdminSetmealReviewTest` 现在断言「所有套餐优惠额 ≥ 0」
 - **15 笔订单**：1 待付款 / 1 待接单 / 12 已完成 / 1 已退款；其中 12 笔历史单分布在近 13 天，
   用来撑起「经营统计」与「后台趋势」的曲线（不然图表全是 0）
+- 第 3 号单是套餐单（单人工作餐），用来验证「菜品榜不含套餐、套餐单独成榜」这条口径
 - 退款的第 15 号单是刻意留的：用来现场验证「已退款不计入营业额」这条口径
 - 测试会写库，演示前执行 `scripts\reset-demo-data.cmd` 复位
 
-## 十六、顾客端小程序
+## 二十一、顾客端小程序
 
 目录 `yunshan-miniprogram`，原生小程序（基础库 2.30），无构建步骤。
 
 - 后端地址在 `utils/request.js` 里写死 `http://localhost:8080/api`（小程序不走 devServer 代理）
 - 微信开发者工具导入该目录，`project.config.json` 已设 `urlCheck: false`；若仍被拦，在「详情 → 本地设置」勾「不校验合法域名」
-- 页面：`pages/login`（手机号 + 固定验证码 1234）、`pages/menu`（分类 + 加购/选规格 + 购物车浮条）、`pages/dish`（大图 + 选规格 + 评分 + 评价 + 份数）、`pages/address/address`（地址列表 / 选择）、`pages/address/edit`（新增 / 编辑）、`pages/cart`（改数量 / 备注 / 提交）、`pages/orders`（列表 + 筛选）、`pages/order`（详情 + 模拟支付）
+- 页面（W5 后共 10 个）：
+  - `pages/login`（手机号 + 固定验证码 1234）
+  - `pages/menu`（分类横滑 + 菜品/套餐同列表渲染 + 加购/选规格 + 购物车浮条）
+  - `pages/dish`（大图 + 选规格 + 评分 + 评价 + 份数）
+  - `pages/setmeal`（**W5 新增**：大图 + 内含清单 + 原价划线 + 省多少 + 份数步进）
+  - `pages/address/address`（地址列表 / 选择）、`pages/address/edit`（新增 / 编辑）
+  - `pages/cart`（改数量 / 备注 / 提交；**W5 起套餐行标「套餐」且不下发 flavor**）
+  - `pages/orders`（列表 + 筛选）
+  - `pages/order`（详情 + 模拟支付 + **W5 起「去评价」入口**）
+  - `pages/review`（**W5 新增**：逐菜星级 + 文字，一次提交整单）
 - tabBar 走原生（点餐 / 购物车 / 订单），无图标依赖图片资源
 
-## 十七、后台端前端（Vue2 · 自建设计系统）
+## 二十二、后台端前端（Vue2 · 自建设计系统）
 
 目录 `yunshan-admin-web`，dev 端口 8082，`/api` 代理到 8080：
 

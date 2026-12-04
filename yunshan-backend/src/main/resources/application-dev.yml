@@ -31,3 +31,8 @@ yunshan:
     login-per-minute: 200
     shop-login-per-minute: 100
     admin-login-per-minute: 100
+  # dev 画像（本地开发 + 集成测试）不强制先取码。
+  # 18 个测试类里有 18 处登录调用，逐个补取码会让它们都变脆弱；
+  # 生产画像（application.yml）保持 true，验证码时效与一次性消费在那里真实生效。
+  sms:
+    require-issue: false
