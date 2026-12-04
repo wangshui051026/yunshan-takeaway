@@ -49,3 +49,9 @@ nginx/logs/
 
 # ===== 微信开发者工具个人配置（含本机偏好）=====
 yunshan-miniprogram/project.private.config.json
+
+# ===== Windows 保留设备名（PowerShell 打包失败时留下的空文件）=====
+CON
+PRN
+AUX
+NUL
