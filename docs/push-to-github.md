@@ -1,74 +1,63 @@
-# 推送到 GitHub（三条命令）
+# 上传到 GitHub（已完成）
 
-本地仓库已经准备好：**31 次提交、359 个文件、工作区干净、107 例测试全绿**。
-唯一缺的是 GitHub 凭据 —— 这台机器上没有 PAT、没有 SSH key，DSH 的 GitHub MCP
-用的是 App 集成（只能读写已有仓库，没有建仓权限，`POST /user/repos` 返回 403）。
+## 结果
 
-## 方式一：网页建仓 + 推送（最快，不用配 token）
+**仓库地址：https://github.com/wangshui051026/yunshan-takeaway**
 
-1. 打开 https://github.com/new
-2. Repository name 填 `yunshan-takeaway`
-3. **不要**勾 "Add a README file"（本地已有内容，勾了会冲突）
-4. 点 Create repository
-5. 回来执行：
+- 33 次提交、377 个文件、master 分支
+- 内容：三端源码 + 16 张表 DDL + 演示数据 + 107 例测试 + 文档 + 12 张截图
 
-```bash
-cd D:/xxxxxxxxxxxxxxxxxx/yunshan-takeaway
-git push -u origin master
-```
+## 当初为什么连不上（诊断记录）
 
-浏览器会弹 GitHub 登录窗口，登录后即完成。
+排查顺序与结论：
 
-> 如果 git 报 `schannel: server closed abruptly`，先执行一次：
-> `git config --global http.sslBackend openssl`
-> （这台机器的 git 只编了 schannel，若该命令无效则改用方式二）
+| 检查 | 结果 | 结论 |
+|---|---|---|
+| `curl https://github.com` | 200 | 网络通 |
+| `curl https://api.github.com` | 200 | API 通 |
+| `git ls-remote https://github.com/git/git.git` | 返回 commit sha | **git 协议也通** |
+| `git config credential.helper` | 空 | **根因：没有凭据助手** |
+| `ls $(git --exec-path) \| grep credential` | 只有 `git-credential-wincred.exe` | 该 Git 是定制的 niugit，**没打包 Git Credential Manager** |
+| `curl /repos/.../yunshan-takeaway` | 404 | 仓库还不存在 |
+| MCP `create_repository` | 403 | GitHub App 集成无 `administration` 权限 |
 
-## 方式二：用 Personal Access Token（最稳，适合脚本）
+所以报错 `failed to execute prompt script (exit code 1)` / `could not read Username`
+不是网络问题，是**没有任何地方能拿到凭据，且无 tty 弹不出认证框**。
 
-1. 打开 https://github.com/settings/tokens?type=beta
-2. Generate new token → 勾 **Repository access: All repositories**
-   权限勾 **Contents: Read and write** + **Administration: Read and write**
-3. 复制 token（`github_pat_...`），然后：
+## 最终怎么解决的
+
+三步，都不需要交互式输入：
 
 ```bash
-cd D:/xxxxxxxxxxxxxxxxxx/yunshan-takeaway
-# 建仓（token 有 administration 权限时才需要这一步）
+# 1. 建仓（用 PAT，scope 需要 repo）
 curl -X POST https://api.github.com/user/repos \
-  -H "Authorization: Bearer <YOUR_TOKEN>" \
-  -H "Accept: application/vnd.github+json" \
-  -d '{"name":"yunshan-takeaway","description":"云膳外卖 · 在线外卖点餐平台","private":false}'
+  -H "Authorization: Bearer $TOKEN" \
+  -H "Content-Type: application/json" \
+  -d '{"name":"yunshan-takeaway","private":false,"auto_init":false}'
 
-# 推送
-git remote set-url origin https://<YOUR_TOKEN>@github.com/wangshui051026/yunshan-takeaway.git
+# 2. 把 PAT 写进 Windows 凭据管理器（不是明文文件）
+printf "protocol=https\nhost=github.com\nusername=<USER>\npassword=<TOKEN>\n" \
+  | "$(git --exec-path)/git-credential-wincred.exe" store
+
+# 3. 推送
 git push -u origin master
-
-# 推完把 token 从 remote 里去掉，别留在 .git/config
-git remote set-url origin https://github.com/wangshui051026/yunshan-takeaway.git
 ```
 
-## 方式三：有 token 但 git 网络有问题时，用 API 逐文件上传
+`wincred` 把凭据存进「Windows 凭据管理器」而不是 `~/.git-credentials` 明文文件，
+比 `credential.helper store` 安全。token 也没写进 remote URL 或 `.git/config`。
+
+## 复现环境（换机器时注意）
+
+- 本机 git 是 **niugit**（`git version 2.56.0.windows.4.niugit`），
+  `git --exec-path` 指向 `~/.dsh/dsh-ops/shells/niubash-prepared/<hash>/winuxcmd/opt/niugit/mingw64/libexec/git-core`
+- 它**不带 Git Credential Manager**，只有 `git-credential-wincred.exe`
+- 标准 Git for Windows 安装包会带 GCM v3.x，那种环境下 `git push` 能自动弹浏览器登录
+
+## 以后要推新提交
 
 ```bash
 cd D:/xxxxxxxxxxxxxxxxxx/yunshan-takeaway
-python tools/push_to_github.py <YOUR_TOKEN>
+git add -A && git commit -m "..." && git push
 ```
 
-（脚本按 git 索引顺序调 GitHub Contents API，一次提交推完 359 个文件。
-比 `git push` 慢，但完全不依赖 git 的 SSL 栈。）
-
-## 当前状态
-
-```
-仓库路径   D:/xxxxxxxxxxxxxxxxxx/yunshan-takeaway
-分支       master
-提交数     31
-文件数     359
-remote     origin → https://github.com/wangshui051026/yunshan-takeaway.git
-源码包     D:/xxxxxxxxxxxxxxxxxx/yunshan-takeaway-src.zip（6.2MB，可直接拖到网页上传）
-```
-
-## 推之前想再确认一次质量
-
-```bash
-cd yunshan-backend && mvn test     # 应 107 例全绿，约 40 秒
-```
+凭据已在 Windows 凭据管理器里，不会再问。
