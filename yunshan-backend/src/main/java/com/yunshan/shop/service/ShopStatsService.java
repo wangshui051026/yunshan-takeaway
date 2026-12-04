@@ -47,6 +47,7 @@ public class ShopStatsService {
         vo.setSummary(buildSummary());
         vo.setTrend(buildTrend(span));
         vo.setTopDishes(buildTopDishes());
+        vo.setTopSetmeals(buildTopSetmeals());
         vo.setCategoryShare(buildShare());
         return vo;
     }
@@ -92,6 +93,24 @@ public class ShopStatsService {
             ShopStatsVO.DishRank rank = new ShopStatsVO.DishRank();
             rank.setDishId(longOf(row, "dishId"));
             rank.setName(row.get("name") == null ? "已删除菜品" : String.valueOf(row.get("name")));
+            rank.setQuantity(intOf(row, "quantity"));
+            rank.setAmount(moneyOf(row, "amount"));
+            ranks.add(rank);
+        }
+        return ranks;
+    }
+
+    /**
+     * 套餐排行。
+     * <p>与菜品榜并列存在而不是合并：一次套餐单只有一行 "order_detail"（name=套餐名），
+     * 混进菜品榜就会和单品抢名次，而它们的「份」根本不是同一个东西。
+     */
+    private List<ShopStatsVO.SetmealRank> buildTopSetmeals() {
+        List<ShopStatsVO.SetmealRank> ranks = new ArrayList<>();
+        for (Map<String, Object> row : shopStatsMapper.setmealTop(5)) {
+            ShopStatsVO.SetmealRank rank = new ShopStatsVO.SetmealRank();
+            rank.setSetmealId(longOf(row, "setmealId"));
+            rank.setName(row.get("name") == null ? "已删除套餐" : String.valueOf(row.get("name")));
             rank.setQuantity(intOf(row, "quantity"));
             rank.setAmount(moneyOf(row, "amount"));
             ranks.add(rank);

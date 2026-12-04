@@ -46,8 +46,6 @@ public class DishManageService {
 
     private static final Logger log = LoggerFactory.getLogger(DishManageService.class);
 
-    /** 进行中的订单状态：1 待付款 / 2 待接单 / 3 已接单 / 4 派送中 */
-    private static final int[] ACTIVE_STATUS = {1, 2, 3, 4};
     private static final String OPTIONAL_KEYWORD = "忌口";
 
     private final DishMapper dishMapper;

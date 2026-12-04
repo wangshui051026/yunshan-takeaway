@@ -10,7 +10,9 @@ import com.yunshan.mock.MockPayResult;
 import com.yunshan.payment.entity.PaymentRecord;
 import com.yunshan.payment.service.PaymentRecordService;
 import com.yunshan.shop.entity.Dish;
+import com.yunshan.shop.entity.Setmeal;
 import com.yunshan.shop.mapper.DishMapper;
+import com.yunshan.shop.mapper.SetmealMapper;
 import com.yunshan.shop.service.FlavorService;
 import com.yunshan.shop.service.ShopConfigService;
 import com.yunshan.user.dto.OrderItemDTO;
@@ -60,28 +62,33 @@ public class UserOrderService {
     private final OrderDetailMapper orderDetailMapper;
     private final AddressService addressService;
     private final DishMapper dishMapper;
+    private final SetmealMapper setmealMapper;
     private final FlavorService flavorService;
     private final CartService cartService;
     private final PaymentRecordService paymentRecordService;
     private final MockPayComponent mockPayComponent;
     private final ShopConfigService shopConfigService;
     private final OrderNotifier orderNotifier;
+    private final ReviewService reviewService;
 
     public UserOrderService(OrderMapper orderMapper, OrderDetailMapper orderDetailMapper,
-                            AddressService addressService, DishMapper dishMapper, FlavorService flavorService,
+                            AddressService addressService, DishMapper dishMapper, SetmealMapper setmealMapper,
+                            FlavorService flavorService,
                             CartService cartService, PaymentRecordService paymentRecordService,
                             MockPayComponent mockPayComponent, ShopConfigService shopConfigService,
-                            OrderNotifier orderNotifier) {
+                            OrderNotifier orderNotifier, ReviewService reviewService) {
         this.orderMapper = orderMapper;
         this.orderDetailMapper = orderDetailMapper;
         this.addressService = addressService;
         this.dishMapper = dishMapper;
+        this.setmealMapper = setmealMapper;
         this.flavorService = flavorService;
         this.cartService = cartService;
         this.paymentRecordService = paymentRecordService;
         this.mockPayComponent = mockPayComponent;
         this.shopConfigService = shopConfigService;
         this.orderNotifier = orderNotifier;
+        this.reviewService = reviewService;
     }
 
     @Transactional
@@ -102,32 +109,11 @@ public class UserOrderService {
         BigDecimal total = MoneyUtils.zero();
         List<OrderDetail> details = new ArrayList<>();
         for (OrderItemDTO item : dto.getItems()) {
-            Dish dish = dishMapper.selectById(item.getDishId());
-            if (dish == null) {
-                throw new BusinessException(ErrorCode.NOT_FOUND, "菜品不存在：id=" + item.getDishId());
-            }
-            if (dish.getStatus() == null || dish.getStatus() != 1) {
-                throw new BusinessException(ErrorCode.BUSINESS_ERROR, "菜品「" + dish.getName() + "」已停售");
-            }
-            int number = item.getNumber() == null ? 1 : item.getNumber();
-            BigDecimal lineAmount = MoneyUtils.multiply(dish.getPrice(), number);
-
-            OrderDetail detail = new OrderDetail();
-            detail.setDishId(dish.getId());
-            detail.setName(dish.getName());
-            detail.setImage(dish.getImage());
-            // 下单也要校验：购物车能被绕过，这里才是最后一道闸
-            try {
-                detail.setFlavor(flavorService.validate(dish.getId(), item.getFlavor()));
-            } catch (BusinessException e) {
-                // 口味校验用 PARAM_ERROR，这里补上菜名，前端能直接提示到具体某道菜
-                throw new BusinessException(ErrorCode.PARAM_ERROR, "「" + dish.getName() + "」" + e.getMessage());
-            }
-            detail.setNumber(number);
-            detail.setAmount(lineAmount);
+            OrderDetail detail = item.getSetmealId() != null
+                    ? buildSetmealDetail(item)
+                    : buildDishDetail(item);
             details.add(detail);
-
-            total = MoneyUtils.add(total, lineAmount);
+            total = MoneyUtils.add(total, detail.getAmount());
         }
 
         if (total.compareTo(MoneyUtils.zero()) <= 0) {
@@ -321,11 +307,89 @@ public class UserOrderService {
         result.put("order", order);
         result.put("details", details);
         result.put("statusText", OrderStatus.nameOf(order.getStatus()));
+
+        // 评价状态交给后端算：前端不该自己拼「已完成 && 未评价」这套规则
+        boolean reviewable = order.getStatus() != null && order.getStatus() == OrderStatus.COMPLETED;
+        List<Long> reviewed = reviewService.reviewedDishIds(orderId);
+        boolean hasRatedDish = false;
+        for (OrderDetail detail : details) {
+            if (detail.getDishId() != null) {
+                hasRatedDish = true;
+                break;
+            }
+        }
+        result.put("reviewable", reviewable && hasRatedDish && reviewed.isEmpty());
+        result.put("reviewed", !reviewed.isEmpty());
+        result.put("reviewedDishIds", reviewed);
         return result;
     }
 
-    private Order findByIdempotencyKey(String key) {
-        if (key == null) {
+    /**
+     * 单品明细：价格取 dish.price，口味在这里做最后一道校验（购物车能被绕过）。
+     */
+    private OrderDetail buildDishDetail(OrderItemDTO item) {
+        if (item.getDishId() == null) {
+            throw new BusinessException(ErrorCode.PARAM_ERROR, "订单明细缺少菜品 id");
+        }
+        Dish dish = dishMapper.selectById(item.getDishId());
+        if (dish == null) {
+            throw new BusinessException(ErrorCode.NOT_FOUND, "菜品不存在：id=" + item.getDishId());
+        }
+        if (dish.getStatus() == null || dish.getStatus() != 1) {
+            throw new BusinessException(ErrorCode.BUSINESS_ERROR, "菜品「" + dish.getName() + "」已停售");
+        }
+        int number = item.getNumber() == null ? 1 : item.getNumber();
+
+        OrderDetail detail = new OrderDetail();
+        detail.setDishId(dish.getId());
+        detail.setName(dish.getName());
+        detail.setImage(dish.getImage());
+        try {
+            detail.setFlavor(flavorService.validate(dish.getId(), item.getFlavor()));
+        } catch (BusinessException e) {
+            // 口味校验用 PARAM_ERROR，这里补上菜名，前端能直接提示到具体某道菜
+            throw new BusinessException(ErrorCode.PARAM_ERROR, "「" + dish.getName() + "」" + e.getMessage());
+        }
+        detail.setNumber(number);
+        detail.setAmount(MoneyUtils.multiply(dish.getPrice(), number));
+        return detail;
+    }
+
+    /**
+     * 套餐明细：价格取 setmeal.price，<b>flavor 恒为 null</b>。
+     *
+     * <p>不展开成内含菜品：厨房小票要的是「一份双人套餐」，展开成 4 行会让小票与订单金额
+     * 对不上（套餐价 ≠ 单品合计）。内含清单由商家端详情抽屉按 setmeal_dish 现查。
+     */
+    private OrderDetail buildSetmealDetail(OrderItemDTO item) {
+        if (item.getDishId() != null) {
+            throw new BusinessException(ErrorCode.PARAM_ERROR, "一条明细不能同时是菜品和套餐");
+        }
+        Setmeal setmeal = setmealMapper.selectById(item.getSetmealId());
+        if (setmeal == null) {
+            throw new BusinessException(ErrorCode.NOT_FOUND, "套餐不存在：id=" + item.getSetmealId());
+        }
+        if (setmeal.getStatus() == null || setmeal.getStatus() != 1) {
+            throw new BusinessException(ErrorCode.BUSINESS_ERROR, "套餐「" + setmeal.getName() + "」已停售");
+        }
+        if (item.getFlavor() != null && !item.getFlavor().trim().isEmpty()) {
+            // 套餐不带口味：顾客选了口味说明前端把套餐当成菜传了，静默丢掉会让小票少信息
+            throw new BusinessException(ErrorCode.PARAM_ERROR,
+                    "「" + setmeal.getName() + "」是套餐，不支持单独指定口味，请写在订单备注里");
+        }
+        int number = item.getNumber() == null ? 1 : item.getNumber();
+
+        OrderDetail detail = new OrderDetail();
+        detail.setSetmealId(setmeal.getId());
+        detail.setName(setmeal.getName());
+        detail.setImage(setmeal.getImage());
+        detail.setFlavor(null);
+        detail.setNumber(number);
+        detail.setAmount(MoneyUtils.multiply(setmeal.getPrice(), number));
+        return detail;
+    }
+
+    private Order findByIdempotencyKey(String key) {        if (key == null) {
             return null;
         }
         List<Order> list = orderMapper.selectList(

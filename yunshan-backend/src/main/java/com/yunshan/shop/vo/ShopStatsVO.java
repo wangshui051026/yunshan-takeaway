@@ -18,6 +18,12 @@ public class ShopStatsVO {
     private List<DishRank> topDishes;
     private List<Share> categoryShare;
 
+    /**
+     * 套餐排行：<b>与 {@link #topDishes} 并列，不混排</b>。
+     * 套餐和单品是两种颗粒度，混在一个榜里商家读不出「到底哪样卖得好」。
+     */
+    private List<SetmealRank> topSetmeals;
+
     @Data
     public static class Summary {
         /** 今日营业额 */
@@ -46,6 +52,15 @@ public class ShopStatsVO {
     @Data
     public static class DishRank {
         private Long dishId;
+        private String name;
+        private Integer quantity;
+        private BigDecimal amount;
+    }
+
+    /** 套餐排行条目：形状与菜品排行一致，但 id 是套餐 id。 */
+    @Data
+    public static class SetmealRank {
+        private Long setmealId;
         private String name;
         private Integer quantity;
         private BigDecimal amount;

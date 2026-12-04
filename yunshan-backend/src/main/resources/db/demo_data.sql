@@ -74,7 +74,7 @@ INSERT INTO `dish_flavor` (`dish_id`, `name`, `value`) VALUES
 -- ---------------------------------------------------------------------
 INSERT INTO `setmeal` (`id`, `name`, `category_id`, `price`, `image`, `description`, `status`) VALUES
 (1, '单人工作餐', 7, 32.00, '/images/setmeal/work.jpg', '宫保鸡丁 + 米饭 + 紫菜蛋花汤', 1),
-(2, '双人套餐',   7, 72.00, '/images/setmeal/double.jpg', '红烧肉 + 清炒时蔬 + 2 份米饭 + 酸梅汤', 1);
+(2, '双人套餐',   7, 56.00, '/images/setmeal/double.jpg', '红烧肉 + 清炒时蔬 + 2 份米饭 + 酸梅汤', 1);
 
 INSERT INTO `setmeal_dish` (`setmeal_id`, `dish_id`, `name`, `price`, `copies`) VALUES
 (1, 1,  '宫保鸡丁',   28.00, 1),

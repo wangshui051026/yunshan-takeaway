@@ -305,9 +305,10 @@ CREATE TABLE `admin` (
 -- ---------------------------------------------------------------------
 CREATE TABLE `operation_log` (
   `id`          BIGINT       NOT NULL AUTO_INCREMENT COMMENT '主键',
-  `admin_id`    BIGINT       NOT NULL COMMENT '操作人 id',
+  `source`      VARCHAR(16)  NOT NULL DEFAULT 'admin' COMMENT '操作来源：admin 后台 / shop 商家（W6）',
+  `admin_id`    BIGINT       NOT NULL COMMENT '操作人 id（按 source 解释：admin.id 或 employee.id）',
   `admin_name`  VARCHAR(32)  NOT NULL COMMENT '操作人姓名快照',
-  `module`      VARCHAR(32)  NOT NULL COMMENT '模块：订单/菜品/账号/配置',
+  `module`      VARCHAR(32)  NOT NULL COMMENT '模块：订单/菜品/套餐/账号/配置',
   `operation`   VARCHAR(64)  NOT NULL COMMENT '动作描述',
   `request_uri` VARCHAR(255) DEFAULT NULL COMMENT '请求地址',
   `params`      TEXT         DEFAULT NULL COMMENT '请求参数（已脱敏）',
@@ -316,9 +317,11 @@ CREATE TABLE `operation_log` (
   `cost_ms`     INT          DEFAULT NULL COMMENT '耗时毫秒',
   `create_time` DATETIME     NOT NULL DEFAULT CURRENT_TIMESTAMP COMMENT '创建时间',
   PRIMARY KEY (`id`),
-  KEY `idx_log_admin` (`admin_id`, `create_time`),
+  -- W6 加 source：后台 admin.id=3 与商家 employee.id=3 是两个人，
+  -- 没有这一列的话「#3 是谁」只能靠猜。索引也带上它，按来源筛才是走索引的。
+  KEY `idx_log_source_id` (`source`, `admin_id`, `create_time`),
   KEY `idx_log_module` (`module`, `create_time`)
-) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COMMENT='后台操作日志表';
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COMMENT='操作日志表（后台 + 商家，按 source 区分）';
 
 
 -- ---------------------------------------------------------------------
@@ -326,6 +329,7 @@ CREATE TABLE `operation_log` (
 -- ---------------------------------------------------------------------
 CREATE TABLE `dish_review` (
   `id`          BIGINT       NOT NULL AUTO_INCREMENT COMMENT '主键',
+  `order_id`    BIGINT       DEFAULT NULL COMMENT '来源订单 id（种子老评价为 NULL；真实写评必填）',
   `dish_id`     BIGINT       NOT NULL COMMENT '菜品 id',
   `user_id`     BIGINT       NOT NULL COMMENT '评价人',
   `nickname`    VARCHAR(64)  NOT NULL COMMENT '昵称快照',
@@ -333,6 +337,9 @@ CREATE TABLE `dish_review` (
   `content`     VARCHAR(255) NOT NULL COMMENT '评价内容',
   `create_time` DATETIME     NOT NULL DEFAULT CURRENT_TIMESTAMP COMMENT '评价时间',
   PRIMARY KEY (`id`),
+  -- 一单一道菜只能评一次。MySQL 唯一索引对 NULL 不生效，
+  -- 所以种子里的历史评价（order_id 为 NULL）不受约束，只有真实写评才被锁住。
+  UNIQUE KEY `uk_review_order_dish` (`order_id`, `dish_id`),
   KEY `idx_review_dish` (`dish_id`, `create_time`),
   KEY `idx_review_rating` (`dish_id`, `rating`)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COMMENT='菜品评价表';
