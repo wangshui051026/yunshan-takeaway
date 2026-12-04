@@ -133,6 +133,23 @@
   color: var(--ink-400);
 }
 
+/* 套餐标记：一颗小药丸贴在名字后面，不占一行 */
+.row-tag {
+  display: inline-block;
+  margin-left: 10rpx;
+  padding: 0 10rpx;
+  border-radius: var(--r-full);
+  background: var(--ember-050);
+  color: var(--ember-700);
+  font-size: 18rpx;
+  font-weight: 500;
+  vertical-align: 2rpx;
+}
+
+.row-flavor.is-quiet {
+  color: var(--ink-300);
+}
+
 .row-foot {
   margin-top: 12rpx;
   display: flex;

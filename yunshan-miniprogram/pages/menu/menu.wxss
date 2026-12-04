@@ -135,6 +135,13 @@
   color: rgba(255, 255, 255, 0.72);
 }
 
+/* 套餐分类：未选中时用朱橙描边，让"这里有套餐"在横滑栏里就看得出来 */
+.cat.is-setmeal:not(.is-active) {
+  border-color: rgba(200, 69, 43, 0.35);
+  background: var(--ember-050);
+  color: var(--ember-700);
+}
+
 /* ---------------- 菜品卡 ---------------- */
 .list {
   margin-top: 8rpx;
@@ -167,6 +174,50 @@
   box-shadow: inset 0 0 0 1rpx rgba(20, 17, 14, 0.05);
 }
 
+/* 图片包一层：套餐角标要贴在图上，不能跟着图片一起被裁 */
+.dish-img-wrap {
+  position: relative;
+  flex: none;
+  width: 220rpx;
+  height: 220rpx;
+  margin-right: 22rpx;
+}
+
+.dish-img-wrap .dish-img {
+  width: 100%;
+  height: 100%;
+  margin-right: 0;
+}
+
+.meal-tag {
+  position: absolute;
+  left: 0;
+  bottom: 0;
+  padding: 5rpx 12rpx;
+  border-radius: 0 var(--r-sm) 0 var(--r-md);
+  background: rgba(20, 17, 14, 0.72);
+  color: #fdfbf8;
+  font-size: 18rpx;
+  letter-spacing: 0.4rpx;
+}
+
+/* 套餐卡左侧加一道朱橙脊线：和菜品在列表里一眼可分 */
+.dish.is-setmeal {
+  position: relative;
+  overflow: hidden;
+}
+
+.dish.is-setmeal::before {
+  content: '';
+  position: absolute;
+  left: 0;
+  top: 20rpx;
+  bottom: 20rpx;
+  width: 5rpx;
+  border-radius: 0 4rpx 4rpx 0;
+  background: linear-gradient(180deg, #e0745a, var(--ember-600));
+}
+
 .dish-main {
   flex: 1;
   min-width: 0;
@@ -195,6 +246,16 @@
   margin-top: 10rpx;
   display: flex;
   align-items: center;
+}
+
+/* 套餐的「省多少」用绿色：和评分金的语义区分开（金色=评价，绿=省钱） */
+.meal-save {
+  padding: 3rpx 12rpx;
+  border-radius: var(--r-full);
+  background: rgba(30, 122, 90, 0.1);
+  color: #1e7a5a;
+  font-size: 20rpx;
+  font-weight: 600;
 }
 
 .stars {
@@ -227,6 +288,19 @@
 .price {
   font-size: 34rpx;
   color: var(--ember-600);
+}
+
+/* 套餐价旁边挂一个划线原价：不抢主价的视觉权重 */
+.price-line {
+  display: flex;
+  align-items: baseline;
+}
+
+.price-was {
+  margin-left: 10rpx;
+  font-size: 20rpx;
+  color: var(--ink-300);
+  text-decoration: line-through;
 }
 
 .add {

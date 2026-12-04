@@ -30,15 +30,42 @@ public class AdminLogController {
     @GetMapping("/list")
     public Result<Map<String, Object>> list(@RequestParam(required = false) String module,
                                             @RequestParam(required = false) String keyword,
+                                            @RequestParam(required = false) String source,
                                             @RequestParam(required = false) Integer page,
                                             @RequestParam(required = false) Integer size) {
-        return Result.ok(operationLogService.page(module, keyword, page, size));
+        // source 为空 = 全部；admin = 只看后台；shop = 只看商家（W6）
+        return Result.ok(operationLogService.page(module, keyword, source, page, size));
     }
 
-    /** 模块选项由后端给：前端写死一份，将来加模块必然漏改。 */
+    /**
+     * 模块选项由后端给：前端写死一份，将来加模块必然漏改。
+     *
+     * <p>W6 起这里返回的是<b>实际存库的英文模块值</b>（dish / setmeal / order ...），
+     * 因为后台老日志存中文、商家新日志存路径段，直接按存储值给前端最不容易错。
+     */
     @GetMapping("/modules")
     public Result<List<String>> modules() {
-        return Result.ok(java.util.Arrays.asList("账号", "订单", "菜品", "配置", "登录"));
+        return Result.ok(java.util.Arrays.asList(
+                "account", "order", "dish", "setmeal", "category", "config", "login",
+                "账号", "订单", "菜品", "配置", "登录"));
+    }
+
+    /**
+     * 来源选项也由后端给：admin / shop。
+     * 前端给出「全部 / 后台 / 商家」三个筛选键，不必知道表里的存储值。
+     */
+    @GetMapping("/sources")
+    public Result<List<Map<String, String>>> sources() {
+        Map<String, String> all = new LinkedHashMap<>();
+        all.put("value", "");
+        all.put("label", "全部来源");
+        Map<String, String> admin = new LinkedHashMap<>();
+        admin.put("value", "admin");
+        admin.put("label", "后台");
+        Map<String, String> shop = new LinkedHashMap<>();
+        shop.put("value", "shop");
+        shop.put("label", "商家");
+        return Result.ok(java.util.Arrays.asList(all, admin, shop));
     }
 
     /** 顶部小统计：最近 24 小时的日志条数。 */

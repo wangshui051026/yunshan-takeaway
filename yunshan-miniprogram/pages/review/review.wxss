@@ -1,0 +1,226 @@
+/* ============================================================
+   评价页
+   金色只表示「评分」（与菜品详情页的配色分工一致），朱橙只表示可点。
+   ============================================================ */
+
+.page {
+  min-height: 100vh;
+  background: var(--paper);
+  padding: 24rpx 24rpx 200rpx;
+}
+
+.head {
+  padding: 12rpx 8rpx 24rpx;
+}
+
+.head-title {
+  font-size: 40rpx;
+  font-weight: 700;
+  color: var(--ink-900);
+  letter-spacing: 0.5rpx;
+}
+
+.head-sub {
+  margin-top: 10rpx;
+  font-size: 23rpx;
+  line-height: 1.6;
+  color: var(--ink-400);
+}
+
+.card {
+  padding: 8rpx 24rpx;
+  background: var(--surface);
+  border-radius: var(--r-lg);
+  box-shadow: var(--sh-1);
+}
+
+.item {
+  padding: 24rpx 0;
+  border-bottom: 1rpx solid var(--line-soft);
+}
+
+.item:last-child {
+  border-bottom: 0;
+}
+
+.item-head {
+  display: flex;
+  align-items: center;
+  gap: 16rpx;
+}
+
+.item-img {
+  flex: none;
+  width: 88rpx;
+  height: 88rpx;
+  border-radius: var(--r-sm);
+  background: var(--surface-2);
+}
+
+.item-info {
+  flex: 1;
+  min-width: 0;
+}
+
+.item-name {
+  font-size: 28rpx;
+  font-weight: 600;
+  color: var(--ink-900);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.item-flavor {
+  margin-top: 4rpx;
+  font-size: 21rpx;
+  color: var(--ink-300);
+}
+
+/* 星级 */
+.stars {
+  display: flex;
+  align-items: center;
+  margin-top: 18rpx;
+}
+
+.star {
+  width: 56rpx;
+  height: 56rpx;
+  line-height: 56rpx;
+  text-align: center;
+  font-size: 40rpx;
+  color: var(--line-strong);
+  transition: color var(--dur-quick) var(--ease-out), transform var(--dur-quick) var(--ease-bounce);
+}
+
+.star.is-on {
+  color: #e0a03a;
+}
+
+.star:active {
+  transform: scale(1.18);
+}
+
+.star-label {
+  margin-left: 12rpx;
+  font-size: 22rpx;
+  color: #b0741f;
+  font-weight: 600;
+}
+
+.content-input {
+  width: 100%;
+  min-height: 96rpx;
+  margin-top: 14rpx;
+  padding: 16rpx 18rpx;
+  border-radius: var(--r-md);
+  background: var(--surface-2);
+  font-size: 25rpx;
+  line-height: 1.6;
+  color: var(--ink-800);
+}
+
+.tip {
+  margin-top: 20rpx;
+  padding: 0 8rpx;
+  font-size: 21rpx;
+  line-height: 1.6;
+  color: var(--ink-300);
+  text-align: center;
+}
+
+/* 底部提交条 */
+.bar-space {
+  height: 1rpx;
+}
+
+.bar {
+  position: fixed;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  padding: 18rpx 24rpx calc(18rpx + env(safe-area-inset-bottom));
+  background: rgba(255, 255, 255, 0.97);
+  border-top: 1rpx solid var(--line);
+  backdrop-filter: blur(10rpx);
+}
+
+.bar-btn {
+  height: 80rpx;
+  line-height: 80rpx;
+  text-align: center;
+  border-radius: var(--r-full);
+  background: linear-gradient(180deg, #dc6248, var(--ember-500) 62%, var(--ember-600));
+  color: #ffffff;
+  font-size: 29rpx;
+  font-weight: 650;
+  box-shadow: var(--sh-ember);
+  transition: transform var(--dur-quick) var(--ease-out);
+}
+
+.bar-btn:active {
+  transform: scale(0.98);
+}
+
+.bar-btn.is-busy {
+  opacity: 0.7;
+}
+
+/* 骨架 / 异常态 */
+.sk-card {
+  padding: 32rpx;
+}
+
+.sk-line {
+  height: 24rpx;
+  margin-bottom: 16rpx;
+  border-radius: var(--r-sm);
+  background: var(--surface-2);
+}
+
+.sk-line.w40 { width: 40%; }
+.sk-line.w70 { width: 70%; }
+
+.state {
+  padding: 200rpx 60rpx;
+  text-align: center;
+}
+
+.state-mark {
+  display: inline-grid;
+  place-items: center;
+  width: 88rpx;
+  height: 88rpx;
+  margin-bottom: 24rpx;
+  border-radius: var(--r-full);
+  background: var(--surface-2);
+  color: var(--ink-300);
+  font-size: 44rpx;
+  font-family: Georgia, serif;
+}
+
+.state-title {
+  font-size: 32rpx;
+  font-weight: 600;
+  color: var(--ink-800);
+}
+
+.state-sub {
+  margin-top: 10rpx;
+  font-size: 23rpx;
+  line-height: 1.6;
+  color: var(--ink-400);
+}
+
+.state-btn {
+  display: inline-block;
+  margin-top: 40rpx;
+  height: 72rpx;
+  padding: 0 44rpx;
+  line-height: 72rpx;
+  border-radius: var(--r-full);
+  border: 1rpx solid var(--line-strong);
+  font-size: 26rpx;
+  color: var(--ink-600);
+}

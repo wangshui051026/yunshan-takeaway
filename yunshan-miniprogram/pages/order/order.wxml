@@ -67,4 +67,22 @@
       </view>
     </view>
   </view>
+
+  <!-- 已完成且未评价：唯一的评价入口就在这（后端算好的 reviewable，前端不自己拼规则） -->
+  <view class="footer" wx:elif="{{reviewable}}">
+    <view class="footer-sum">
+      <text class="footer-label">这一单</text>
+      <text class="review-line">吃完了？给个评价吧</text>
+    </view>
+    <view class="footer-actions">
+      <view class="footer-btn" bindtap="goReview">去评价</view>
+    </view>
+  </view>
+
+  <!-- 已评价：安静地标记一下，不再给按钮 -->
+  <view class="footer is-quiet" wx:elif="{{reviewed}}">
+    <view class="footer-sum">
+      <text class="review-done">已评价 · 感谢你的反馈</text>
+    </view>
+  </view>
 </view>

@@ -26,8 +26,13 @@
         <image class="thumb-img" src="{{item.imageUrl}}" mode="aspectFill" lazy-load />
         <view class="thumb" wx:if="{{!item.imageUrl}}">{{item.initial}}</view>
         <view class="row-main">
-          <view class="row-name">{{item.name}}</view>
+          <view class="row-name">
+            {{item.name}}
+            <!-- 套餐行为什么要单独标：顾客看到「双人套餐 ¥56」要知道这不是一道菜 -->
+            <text wx:if="{{item.isSetmeal}}" class="row-tag">套餐</text>
+          </view>
           <view class="row-flavor" wx:if="{{item.flavor}}">{{item.flavor}}</view>
+          <view class="row-flavor is-quiet" wx:elif="{{item.isSetmeal}}">组合装 · 不含口味选择</view>
           <view class="row-foot">
             <text class="row-price amount">¥{{item.priceText}}</text>
             <view class="stepper">

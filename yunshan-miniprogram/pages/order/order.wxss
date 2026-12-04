@@ -234,6 +234,23 @@
   align-items: baseline;
 }
 
+/* 评价入口：文案比金额轻，因为它是补充动作不是交易动作 */
+.review-line {
+  font-size: 26rpx;
+  color: var(--ink-600);
+}
+
+.review-done {
+  font-size: 25rpx;
+  color: var(--ink-300);
+}
+
+/* 已评价态降噪：这条栏只是告知，不该看起来还能点 */
+.footer.is-quiet {
+  background: var(--paper);
+  justify-content: center;
+}
+
 .footer-actions {
   display: flex;
   align-items: center;

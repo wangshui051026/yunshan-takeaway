@@ -117,7 +117,7 @@
         <section class="card" aria-label="分类占比">
           <header class="card-head">
             <h2>分类占比</h2>
-            <span class="card-sub">按份数</span>
+            <span class="card-sub">按单品份数</span>
           </header>
 
           <div v-if="categoryShare.length" class="share">
@@ -144,7 +144,34 @@
         </section>
       </div>
 
-      <p class="foot-note">数据每次进来都重新算 —— 下完单回到这页就是新的，不做缓存。</p>
+      <!-- 套餐排行：与菜品榜并列而不是混排（颗粒度不同） -->
+      <section class="card card-setmeal" aria-label="套餐排行">
+        <header class="card-head">
+          <h2>套餐排行</h2>
+          <span class="card-sub">按份数 · 不含在「菜品排行」里</span>
+        </header>
+
+        <ol v-if="topSetmeals.length" class="rank">
+          <li v-for="(s, i) in topSetmeals" :key="s.setmealId" class="rank-row" :style="{ '--i': i }">
+            <span class="rank-no" :class="{ 'is-top': i === 0 }">{{ i + 1 }}</span>
+            <span class="rank-name">
+              {{ s.name }}
+              <em class="tag-setmeal">套餐</em>
+            </span>
+            <span class="rank-bar">
+              <span class="rank-fill" :style="{ width: setmealWidth(s) }"></span>
+            </span>
+            <span class="rank-num">{{ s.quantity }}<em>份</em></span>
+            <span class="rank-amount">¥{{ money(s.amount) }}</span>
+          </li>
+        </ol>
+        <p v-else class="empty-line">还没有卖出过套餐。开一个「主食 + 一荤一素」的组合通常最先动销。</p>
+      </section>
+
+      <p class="foot-note">
+        数据每次进来都重新算 —— 下完单回到这页就是新的，不做缓存。
+        营业额含套餐单；「菜品排行」与「分类占比」只算单品，套餐单独在下面一栏，两种颗粒度不混排。
+      </p>
     </div>
   </AppShell>
 </template>
@@ -178,6 +205,7 @@ export default {
       },
       trend: [],
       topDishes: [],
+      topSetmeals: [],
       categoryShare: [],
       loading: true
     }
@@ -195,6 +223,9 @@ export default {
     },
     topQuantity () {
       return this.topDishes.reduce((max, d) => Math.max(max, d.quantity), 0)
+    },
+    topSetmealQuantity () {
+      return this.topSetmeals.reduce((max, s) => Math.max(max, s.quantity), 0)
     },
     gridLines () {
       return [0.25, 0.5, 0.75].map(ratio => ({
@@ -239,6 +270,7 @@ export default {
         this.summary = data.summary
         this.trend = data.trend || []
         this.topDishes = data.topDishes || []
+        this.topSetmeals = data.topSetmeals || []
         this.categoryShare = data.categoryShare || []
       } catch (e) {
         // 请求层已提示
@@ -266,6 +298,12 @@ export default {
     rankWidth (dish) {
       if (!this.topQuantity) return '0%'
       return Math.max(4, Math.round((dish.quantity / this.topQuantity) * 100)) + '%'
+    },
+
+    /** 套餐榜单独按自己的最大值缩放：和菜品共用分母会让套餐柱看起来永远很短 */
+    setmealWidth (setmeal) {
+      if (!this.topSetmealQuantity) return '0%'
+      return Math.max(4, Math.round((setmeal.quantity / this.topSetmealQuantity) * 100)) + '%'
     }
   }
 }
@@ -541,6 +579,25 @@ export default {
   grid-template-columns: minmax(0, 1.15fr) minmax(0, 1fr);
   gap: var(--space-4);
   margin-top: var(--space-4);
+}
+
+/* 套餐榜：单独一整行，视觉上明确「这是另一类东西」 */
+.card-setmeal {
+  margin-top: var(--space-4);
+}
+
+/* 行内的小标签：一眼区分「这是套餐不是单品」 */
+.tag-setmeal {
+  display: inline-block;
+  margin-left: 5px;
+  padding: 0 5px;
+  border-radius: var(--r-full);
+  background: var(--ember-050);
+  color: var(--ember-700);
+  font-size: 9.5px;
+  font-style: normal;
+  letter-spacing: 0.04em;
+  vertical-align: 1px;
 }
 
 /* 排行 */

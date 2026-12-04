@@ -26,12 +26,13 @@ export function deleteDish (id) {
 }
 
 // ---------- 分类 ----------
+// type：1 菜品分类 / 2 套餐分类。套餐页要 2，菜品页要 1，别混用。
 export function listCategories (type = 1) {
   return http.get('/shop/category/list', { params: { type } })
 }
 
-export function createCategory (data) {
-  return http.post('/shop/category', data, { params: { type: 1 } })
+export function createCategory (data, type = 1) {
+  return http.post('/shop/category', data, { params: { type } })
 }
 
 export function updateCategory (id, data) {

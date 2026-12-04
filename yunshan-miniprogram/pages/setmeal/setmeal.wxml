@@ -1,0 +1,111 @@
+<view class="page">
+  <!-- 首屏骨架 -->
+  <block wx:if="{{loading}}">
+    <view class="hero sk-hero"></view>
+    <view class="sheet">
+      <view class="card sk-card">
+        <view class="sk-line w55"></view>
+        <view class="sk-line w35"></view>
+      </view>
+      <view class="card sk-card">
+        <view class="sk-line w40"></view>
+        <view class="sk-line w80"></view>
+        <view class="sk-line w70"></view>
+      </view>
+    </view>
+  </block>
+
+  <!-- 套餐不存在 / 已下架 -->
+  <block wx:elif="{{error}}">
+    <view class="state">
+      <view class="state-mark">!</view>
+      <view class="state-title">这个套餐没了</view>
+      <view class="state-sub">可能已经下架，回菜单看看别的</view>
+      <view class="state-btn" bindtap="goBack">返回菜单</view>
+    </view>
+  </block>
+
+  <block wx:else>
+    <!-- 大图 + 角标 -->
+    <view class="hero">
+      <image class="hero-img" src="{{setmeal.imageUrl}}" mode="aspectFill" />
+      <view class="hero-shade"></view>
+
+      <view class="hero-badge">
+        <text class="hero-badge-tag">套餐</text>
+        <text class="hero-badge-sep">·</text>
+        <text class="hero-badge-count">含 {{setmeal.dishKinds}} 件</text>
+      </view>
+    </view>
+
+    <view class="sheet">
+      <!-- 标题卡：名称 + 价格 + 省多少 -->
+      <view class="card title-card rise">
+        <view class="title-row">
+          <view class="title-main">
+            <view class="title-name">{{setmeal.name}}</view>
+            <view class="title-desc">{{setmeal.description || '一份套餐，几样都齐'}}</view>
+          </view>
+          <view class="title-price">
+            <text class="price amount">¥{{setmeal.priceText}}</text>
+            <text wx:if="{{setmeal.hasDiscount}}" class="price-was">¥{{setmeal.originalText}}</text>
+          </view>
+        </view>
+
+        <view wx:if="{{setmeal.hasDiscount}}" class="save-strip">
+          <text class="save-mark">省</text>
+          <text class="save-text">比单点便宜 ¥{{setmeal.discountText}}</text>
+        </view>
+        <view wx:else class="save-strip is-plain">
+          <text class="save-text">组合装 · 与单点同价</text>
+        </view>
+      </view>
+
+      <!-- 内含清单：这一屏的核心，顾客要知道自己买到了什么 -->
+      <view class="card list-card rise">
+        <view class="card-head">
+          <text class="card-title">这套里有什么</text>
+          <text class="card-note">共 {{setmeal.totalCopies}} 份</text>
+        </view>
+
+        <view wx:for="{{setmeal.items}}" wx:key="dishId" class="item">
+          <image class="item-img" src="{{item.imageUrl}}" mode="aspectFill" lazy-load />
+          <view class="item-main">
+            <view class="item-name">{{item.name}}</view>
+            <view class="item-price">¥{{item.priceText}}</view>
+          </view>
+          <view class="item-copies">×{{item.copies}}</view>
+        </view>
+
+        <view class="sum-row">
+          <text class="sum-label">单点合计</text>
+          <text class="sum-value">¥{{setmeal.originalText}}</text>
+        </view>
+        <view class="sum-row is-final">
+          <text class="sum-label">套餐价</text>
+          <text class="sum-value is-ember">¥{{setmeal.priceText}}</text>
+        </view>
+      </view>
+
+      <view class="tip">套餐里的菜不单独选规格，口味需求写在订单备注里即可。</view>
+    </view>
+
+    <view class="bar-space"></view>
+
+    <!-- 底部份数条 -->
+    <view class="bar">
+      <view class="stepper">
+        <view class="step {{number <= 1 ? 'is-off' : ''}}" bindtap="minus">−</view>
+        <text class="step-num">{{number}}</text>
+        <view class="step {{number >= 99 ? 'is-off' : ''}}" bindtap="plus">＋</view>
+      </view>
+      <view class="bar-total">
+        <text class="bar-label">合计</text>
+        <text class="bar-amount amount">¥{{totalText}}</text>
+      </view>
+      <view class="bar-btn {{adding ? 'is-busy' : ''}}" bindtap="onAdd">
+        {{adding ? '加入中…' : '加入购物车'}}
+      </view>
+    </view>
+  </block>
+</view>

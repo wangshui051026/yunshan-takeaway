@@ -4,7 +4,9 @@
     "pages/cart/cart",
     "pages/orders/orders",
     "pages/dish/dish",
+    "pages/setmeal/setmeal",
     "pages/order/order",
+    "pages/review/review",
     "pages/login/login",
     "pages/address/address",
     "pages/address/edit"

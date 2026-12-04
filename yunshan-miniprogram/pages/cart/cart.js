@@ -26,16 +26,24 @@ Page({
     const cartTask = getCart()
       .then(data => {
         const cart = data || { items: [], totalNumber: 0, totalAmount: 0 }
-        const items = (cart.items || []).map(item => ({
-          id: item.id,
-          name: item.name,
-          flavor: item.flavor,
-          number: item.number,
-          dishId: item.dishId,
-          priceText: money(item.amount / (item.number || 1)),
-          imageUrl: item.image ? IMAGE_BASE + item.image : '',
-          initial: (item.name || '菜').substring(0, 1)
-        }))
+        const items = (cart.items || []).map(item => {
+          // 行类型由后端的两列决定：setmealId 有值就是套餐行（套餐不带口味）
+          const isSetmeal = !item.dishId && !!item.setmealId
+          return {
+            id: item.id,
+            name: item.name,
+            flavor: item.flavor,
+            number: item.number,
+            dishId: item.dishId,
+            setmealId: item.setmealId,
+            isSetmeal,
+            // 套餐行在名字下面挂一个标记，让顾客知道这不是一道菜
+            tagText: isSetmeal ? '套餐' : '',
+            priceText: money(item.amount / (item.number || 1)),
+            imageUrl: item.image ? IMAGE_BASE + item.image : '',
+            initial: (item.name || '菜').substring(0, 1)
+          }
+        })
         this.setData({
           items,
           total: {
@@ -84,6 +92,23 @@ Page({
       wx.showToast({ title: '单品最多 99 份', icon: 'none' })
       return
     }
+    // 减到 0 等于删掉这一行：后端 updateNumber 对 <=0 就是删除。
+    // 但顾客未必知道这个约定，给一次确认，避免「手滑少点一下东西就没了」。
+    if (next <= 0) {
+      wx.showModal({
+        title: '移出购物车',
+        content: `不再要「${target.name}」了？`,
+        confirmText: '移出',
+        confirmColor: '#c8452b',
+        success: res => {
+          if (!res.confirm) return
+          updateCartNumber(cartId, 0)
+            .then(() => this.load())
+            .catch(() => {})
+        }
+      })
+      return
+    }
     updateCartNumber(cartId, next)
       .then(() => this.load())
       .catch(() => {})
@@ -116,12 +141,19 @@ Page({
 
     const payload = {
       addressBookId: address.id,
-      // 口味必须跟着下单走：丢了它，后端的同组校验会直接拒单
-      items: items.map(item => ({
-        dishId: item.dishId,
-        number: item.number,
-        flavor: item.flavor || ''
-      })),
+      items: items.map(item => {
+        // 套餐与菜品是互斥的两种明细：只传该有的那个 id。
+        // 同时传会被后端拒（"一条明细不能同时是菜品和套餐"），全都不传也会被拒。
+        if (item.isSetmeal) {
+          return { setmealId: item.setmealId, number: item.number }
+        }
+        // 口味必须跟着下单走：丢了它，后端的同组校验会直接拒单
+        return {
+          dishId: item.dishId,
+          number: item.number,
+          flavor: item.flavor || ''
+        }
+      }),
       amount: total.amount,
       remark: remark || '',
       payMethod: 1,

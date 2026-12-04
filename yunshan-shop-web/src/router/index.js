@@ -3,6 +3,7 @@ import VueRouter from 'vue-router'
 import Login from '../views/Login.vue'
 import OrderList from '../views/OrderList.vue'
 import DishManage from '../views/DishManage.vue'
+import SetmealManage from '../views/SetmealManage.vue'
 import Stats from '../views/Stats.vue'
 
 Vue.use(VueRouter)
@@ -12,6 +13,7 @@ const routes = [
   { path: '/login', name: 'login', component: Login },
   { path: '/orders', name: 'orders', component: OrderList, meta: { requiresAuth: true } },
   { path: '/dishes', name: 'dishes', component: DishManage, meta: { requiresAuth: true } },
+  { path: '/setmeals', name: 'setmeals', component: SetmealManage, meta: { requiresAuth: true } },
   { path: '/stats', name: 'stats', component: Stats, meta: { requiresAuth: true } }
 ]
 

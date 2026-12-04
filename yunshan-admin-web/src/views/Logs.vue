@@ -48,6 +48,19 @@
             @click="pickModule(m)"
           >{{ m }}</button>
         </div>
+
+        <!-- W6 来源筛选：后台 admin 与商家员工共用一张表，id 空间不同，必须能拆开看 -->
+        <div class="source-group" role="group" aria-label="按来源筛选">
+          <button
+            v-for="s in sources"
+            :key="s.value"
+            type="button"
+            class="source-btn"
+            :class="{ 'is-on': source === s.value }"
+            @click="pickSource(s.value)"
+          >{{ s.label }}</button>
+        </div>
+
         <span class="count">共 <strong class="tnum">{{ total }}</strong> 条</span>
       </div>
 
@@ -74,7 +87,12 @@
           </div>
           <div class="cell-who">
             <span class="who-name">{{ l.adminName }}</span>
-            <span class="who-id">#{{ l.adminId }}</span>
+            <span class="who-id">
+              <!-- 同一个 #1 可能是后台管理员也可能是商家员工，标明来源才不会认错人 -->
+              <em class="src-tag" :class="l.source === 'shop' ? 'is-shop' : 'is-admin'">
+                {{ l.source === 'shop' ? '商家' : '后台' }}
+              </em>#{{ l.adminId }}
+            </span>
           </div>
           <div class="cell-module">
             <span class="module-pill" :class="'m-' + moduleTone(l.module)">{{ l.module }}</span>
@@ -91,7 +109,7 @@
 
         <div v-if="!loading && !list.length" class="empty">
           <p class="empty-title">还没有日志</p>
-          <p class="empty-sub">后台的登录、账号变更都会自动记录；换模块条件或清空搜索再看</p>
+          <p class="empty-sub">后台登录/账号变更与商家的菜品/套餐改动都会自动记录；换模块或来源条件再看</p>
         </div>
 
         <footer v-if="pages > 1" class="pager">
@@ -101,14 +119,17 @@
         </footer>
       </section>
 
-      <p class="foot-note">日志只读：不提供删除与编辑入口。参数里的密码字段在写入时已替换为 ***。</p>
+      <p class="foot-note">
+        日志只读：不提供删除与编辑入口。参数里的密码字段在写入时已替换为 ***。
+        后台与商家共用一张表，靠「来源」区分 —— 同一个 #1 在两边是不同的人。
+      </p>
     </div>
   </AppShell>
 </template>
 
 <script>
 import AppShell from '../components/AppShell.vue'
-import { listLogs, logModules, logSummary } from '../api/admin'
+import { listLogs, logModules, logSources, logSummary } from '../api/admin'
 
 export default {
   name: 'Logs',
@@ -118,6 +139,8 @@ export default {
       list: [],
       modules: [],
       module: '',
+      sources: [],
+      source: '',
       keyword: '',
       page: 1,
       size: 20,
@@ -129,6 +152,7 @@ export default {
   },
   created () {
     logModules().then(m => { this.modules = m || [] }).catch(() => {})
+    logSources().then(s => { this.sources = s || [] }).catch(() => {})
     logSummary().then(s => { this.summary = s || { lastDay: 0 } }).catch(() => {})
     this.load()
   },
@@ -138,6 +162,7 @@ export default {
       try {
         const data = await listLogs({
           module: this.module || undefined,
+          source: this.source || undefined,
           keyword: this.keyword || undefined,
           page: this.page,
           size: this.size
@@ -162,6 +187,11 @@ export default {
       this.reload()
     },
 
+    pickSource (s) {
+      this.source = s
+      this.reload()
+    },
+
     go (p) {
       if (p < 1 || p > this.pages) return
       this.page = p
@@ -177,7 +207,15 @@ export default {
     },
 
     moduleTone (module) {
-      const map = { 登录: 'login', 账号: 'account', 订单: 'order', 菜品: 'dish', 配置: 'config' }
+      const map = {
+        登录: 'login', login: 'login',
+        账号: 'account', account: 'account',
+        订单: 'order', order: 'order',
+        菜品: 'dish', dish: 'dish',
+        套餐: 'setmeal', setmeal: 'setmeal',
+        配置: 'config', config: 'config',
+        分类: 'category', category: 'category'
+      }
       return map[module] || 'default'
     }
   }
@@ -347,6 +385,31 @@ export default {
   box-shadow: 0 1px 2px rgba(20, 17, 14, 0.1);
 }
 
+/* W6 来源分段：后台 / 商家 */
+.source-group {
+  display: inline-flex;
+  align-items: center;
+  gap: 2px;
+  padding: 3px;
+  border-radius: var(--r-full);
+  background: var(--surface-2);
+  box-shadow: inset 0 0 0 1px var(--line-soft);
+}
+
+.source-btn {
+  height: 30px;
+  padding: 0 14px;
+  border-radius: var(--r-full);
+  font-size: 12px;
+  color: var(--ink-500);
+}
+
+.source-btn.is-on {
+  background: var(--ink-900);
+  color: #f6f1e9;
+  font-weight: 600;
+}
+
 .count {
   font-size: 11.5px;
   color: var(--ink-400);
@@ -439,6 +502,27 @@ export default {
   font-family: var(--font-mono, ui-monospace, monospace);
 }
 
+/* 来源标记：同一个 #1 线上线下可能是两个人，必须写清来源 */
+.src-tag {
+  display: inline-block;
+  margin-right: 4px;
+  padding: 0 5px;
+  border-radius: var(--r-full);
+  font-style: normal;
+  font-size: 9.5px;
+  font-family: inherit;
+}
+
+.src-tag.is-shop {
+  background: var(--ember-050);
+  color: var(--ember-700);
+}
+
+.src-tag.is-admin {
+  background: rgba(30, 122, 90, 0.1);
+  color: var(--ok-700);
+}
+
 .module-pill {
   display: inline-block;
   padding: 2px 8px;
@@ -461,6 +545,16 @@ export default {
 .module-pill.m-order {
   background: rgba(176, 116, 31, 0.12);
   color: #8a5c14;
+}
+
+.module-pill.m-dish {
+  background: rgba(200, 69, 43, 0.1);
+  color: var(--ember-700);
+}
+
+.module-pill.m-setmeal {
+  background: rgba(30, 122, 90, 0.1);
+  color: var(--ok-700);
 }
 
 .cell-op {

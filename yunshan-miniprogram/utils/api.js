@@ -22,12 +22,29 @@ export function getShopLocation () {
   return request('/user/dish/shop-location')
 }
 
+/** 套餐详情：含内含清单、原价与优惠额（菜单里已经带 dishKinds，详情才需要这个）。 */
+export function getSetmealDetail (id) {
+  return request('/user/setmeal/' + id)
+}
+
 /* ---------- 购物车 ---------- */
+/**
+ * 加购物车。dishId 与 setmealId 二选一 —— 后端会拒「两个都传」和「都不传」，
+ * 前端只负责按入口传对的那个，不做兜底猜测。
+ */
 export function addCart (dishId, number, flavor) {
   const data = { dishId, number }
   // 只有选了规格才带 flavor 字段，避免给无规格的菜塞空串
   if (flavor) data.flavor = flavor
   return request('/user/cart/add', { method: 'POST', data })
+}
+
+/** 加套餐：套餐不带口味，只传 id 与份数。 */
+export function addSetmealCart (setmealId, number) {
+  return request('/user/cart/add', {
+    method: 'POST',
+    data: { setmealId, number }
+  })
 }
 
 export function getCart () {
@@ -86,4 +103,12 @@ export function getOrders (status) {
 
 export function getOrderDetail (orderId) {
   return request('/user/order/' + orderId)
+}
+
+/** 提交整单评价：items 里每项是 { dishId, rating, content }。 */
+export function submitReview (orderId, items) {
+  return request('/user/order/' + orderId + '/review', {
+    method: 'POST',
+    data: { items }
+  })
 }

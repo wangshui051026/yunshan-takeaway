@@ -57,10 +57,25 @@ public interface AdminStatsMapper {
             + "ORDER BY date")
     List<AdminOverviewVO.TrendPoint> trend(@Param("days") int days);
 
-    /** 热销菜品 Top N（按份数）。 */
-    @Select("SELECT `name` AS name, SUM(`number`) AS quantity, IFNULL(SUM(`amount`), 0) AS amount "
-            + "FROM `order_detail` "
-            + "GROUP BY `name` "
+    /**
+     * 热销 Top N（按份数）。<b>只统计单品，且只按 dish_id 分组</b>。
+     *
+     * <p>两条都必要：
+     * <ul>
+     *   <li>不过滤 {@code dish_id}：套餐行（dish_id 为 NULL）会压在一堆菜上面 ——
+     *       「双人套餐」卖 1 份其实代表 4 道菜，商家读这个榜会得出错误结论；</li>
+     *   <li>按 {@code name} 分组：菜品改名后历史订单留着旧名，同一道菜会拆成两行
+     *       （实测：红烧肉 2 份 + 旧名红烧肉 3 份，谁都不足以冲上第一）。</li>
+     * </ul>
+     *
+     * <p>显示名取<b>当前</b>菜品名；菜品被逻辑删除时回落成订单里的历史快照名。
+     */
+    @Select("SELECT IFNULL(MAX(dd.name), MAX(d.name)) AS name, "
+            + "SUM(d.number) AS quantity, IFNULL(SUM(d.amount), 0) AS amount "
+            + "FROM `order_detail` d "
+            + "LEFT JOIN `dish` dd ON dd.id = d.dish_id AND dd.deleted = 0 "
+            + "WHERE d.dish_id IS NOT NULL "
+            + "GROUP BY d.dish_id "
             + "ORDER BY quantity DESC "
             + "LIMIT #{limit}")
     List<AdminOverviewVO.TopDish> topDishes(@Param("limit") int limit);

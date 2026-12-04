@@ -1,0 +1,444 @@
+/* ============================================================
+   套餐详情页
+   与菜品详情页（pages/dish）同一套语言：压图标题卡 → 内容卡 → 底部份数条。
+   差别只在内容：菜品讲评分与口味，套餐讲「里面有什么、省多少」。
+   ============================================================ */
+
+.page {
+  min-height: 100vh;
+  background: var(--paper);
+  padding-bottom: 200rpx;
+}
+
+/* ---------------- 大图 ---------------- */
+.hero {
+  position: relative;
+  width: 100%;
+  height: 560rpx;
+  overflow: hidden;
+  background: var(--surface-2);
+}
+
+.hero-img {
+  width: 100%;
+  height: 100%;
+}
+
+/* 底部渐变压暗：让下方卡片浮起来，白色角标也读得清 */
+.hero-shade {
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  height: 220rpx;
+  background: linear-gradient(180deg, rgba(20, 17, 14, 0) 0%, rgba(20, 17, 14, 0.42) 100%);
+  pointer-events: none;
+}
+
+.hero-badge {
+  position: absolute;
+  left: 32rpx;
+  bottom: 32rpx;
+  display: flex;
+  align-items: center;
+  padding: 10rpx 20rpx;
+  border-radius: var(--r-full);
+  background: rgba(20, 17, 14, 0.62);
+  backdrop-filter: blur(6rpx);
+}
+
+.hero-badge-tag {
+  font-size: 22rpx;
+  font-weight: 600;
+  color: #ffd9cd;
+  letter-spacing: 1rpx;
+}
+
+.hero-badge-sep {
+  margin: 0 8rpx;
+  font-size: 20rpx;
+  color: rgba(253, 251, 248, 0.4);
+}
+
+.hero-badge-count {
+  font-size: 22rpx;
+  color: #fdfbf8;
+}
+
+/* ---------------- 卡片区 ---------------- */
+.sheet {
+  position: relative;
+  margin-top: -36rpx;
+  padding: 0 24rpx;
+  display: flex;
+  flex-direction: column;
+  gap: 20rpx;
+}
+
+.card {
+  padding: 28rpx;
+  background: var(--surface);
+  border-radius: var(--r-lg);
+  box-shadow: var(--sh-1);
+}
+
+/* 标题卡：名称在左，价格在右 */
+.title-row {
+  display: flex;
+  align-items: flex-start;
+  gap: 20rpx;
+}
+
+.title-main {
+  flex: 1;
+  min-width: 0;
+}
+
+.title-name {
+  font-size: 40rpx;
+  font-weight: 700;
+  color: var(--ink-900);
+  letter-spacing: 0.5rpx;
+  line-height: 1.3;
+}
+
+.title-desc {
+  margin-top: 8rpx;
+  font-size: 24rpx;
+  color: var(--ink-400);
+  line-height: 1.5;
+}
+
+.title-price {
+  flex: none;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  gap: 2rpx;
+}
+
+.price {
+  font-size: 44rpx;
+  font-weight: 700;
+  color: var(--ember-600);
+  line-height: 1.1;
+}
+
+.price-was {
+  font-size: 22rpx;
+  color: var(--ink-300);
+  text-decoration: line-through;
+}
+
+/* 省多少：绿色条，不抢价格的朱橙 */
+.save-strip {
+  display: flex;
+  align-items: center;
+  gap: 10rpx;
+  margin-top: 22rpx;
+  padding: 12rpx 18rpx;
+  border-radius: var(--r-md);
+  background: var(--ok-050);
+}
+
+.save-mark {
+  display: inline-grid;
+  place-items: center;
+  width: 34rpx;
+  height: 34rpx;
+  border-radius: var(--r-full);
+  background: var(--ok-600);
+  color: #ffffff;
+  font-size: 20rpx;
+  font-weight: 700;
+}
+
+.save-text {
+  font-size: 24rpx;
+  font-weight: 600;
+  color: var(--ok-700);
+}
+
+/* 不省钱时降噪：这条信息不该和"省了钱"一样响 */
+.save-strip.is-plain {
+  background: var(--surface-2);
+}
+
+.save-strip.is-plain .save-text {
+  color: var(--ink-400);
+  font-weight: 400;
+}
+
+/* ---------------- 内含清单 ---------------- */
+.card-head {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  margin-bottom: 20rpx;
+}
+
+.card-title {
+  font-size: 28rpx;
+  font-weight: 650;
+  color: var(--ink-900);
+}
+
+.card-note {
+  font-size: 22rpx;
+  color: var(--ink-300);
+}
+
+.item {
+  display: flex;
+  align-items: center;
+  gap: 18rpx;
+  padding: 16rpx 0;
+  border-bottom: 1rpx solid var(--line-soft);
+}
+
+.item:last-of-type {
+  border-bottom: 0;
+}
+
+.item-img {
+  flex: none;
+  width: 96rpx;
+  height: 96rpx;
+  border-radius: var(--r-sm);
+  background: var(--surface-2);
+}
+
+.item-main {
+  flex: 1;
+  min-width: 0;
+}
+
+.item-name {
+  font-size: 27rpx;
+  color: var(--ink-800);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.item-price {
+  margin-top: 4rpx;
+  font-size: 22rpx;
+  color: var(--ink-300);
+}
+
+.item-copies {
+  flex: none;
+  font-size: 26rpx;
+  font-weight: 600;
+  color: var(--ink-500);
+}
+
+/* 合计两行：单点合计降噪，套餐价强调 */
+.sum-row {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  margin-top: 18rpx;
+  padding-top: 16rpx;
+  border-top: 1rpx dashed var(--line);
+  font-size: 24rpx;
+  color: var(--ink-400);
+}
+
+.sum-value {
+  font-size: 26rpx;
+  color: var(--ink-500);
+}
+
+.sum-row.is-final {
+  margin-top: 8rpx;
+  padding-top: 0;
+  border-top: 0;
+}
+
+.sum-row.is-final .sum-label {
+  font-size: 26rpx;
+  font-weight: 600;
+  color: var(--ink-800);
+}
+
+.sum-value.is-ember {
+  font-size: 36rpx;
+  font-weight: 700;
+  color: var(--ember-600);
+}
+
+.tip {
+  padding: 4rpx 8rpx 0;
+  font-size: 22rpx;
+  line-height: 1.6;
+  color: var(--ink-300);
+  text-align: center;
+}
+
+/* ---------------- 底部份数条 ---------------- */
+.bar-space {
+  height: 1rpx;
+}
+
+.bar {
+  position: fixed;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  display: flex;
+  align-items: center;
+  gap: 20rpx;
+  padding: 18rpx 24rpx calc(18rpx + env(safe-area-inset-bottom));
+  background: rgba(255, 255, 255, 0.97);
+  border-top: 1rpx solid var(--line);
+  backdrop-filter: blur(10rpx);
+}
+
+.stepper {
+  flex: none;
+  display: flex;
+  align-items: center;
+  height: 68rpx;
+  padding: 0 6rpx;
+  border-radius: var(--r-full);
+  background: var(--surface-2);
+  border: 1rpx solid var(--line);
+}
+
+.step {
+  width: 56rpx;
+  height: 56rpx;
+  line-height: 54rpx;
+  text-align: center;
+  font-size: 32rpx;
+  color: var(--ink-700);
+  border-radius: var(--r-full);
+}
+
+.step.is-off {
+  color: var(--ink-300);
+}
+
+.step-num {
+  min-width: 52rpx;
+  text-align: center;
+  font-size: 28rpx;
+  font-weight: 600;
+  color: var(--ink-900);
+}
+
+.bar-total {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  line-height: 1.25;
+}
+
+.bar-label {
+  font-size: 20rpx;
+  color: var(--ink-300);
+}
+
+.bar-amount {
+  font-size: 36rpx;
+  font-weight: 700;
+  color: var(--ember-600);
+}
+
+.bar-btn {
+  flex: none;
+  height: 76rpx;
+  padding: 0 40rpx;
+  line-height: 76rpx;
+  border-radius: var(--r-full);
+  background: linear-gradient(180deg, #dc6248, var(--ember-500) 62%, var(--ember-600));
+  color: #ffffff;
+  font-size: 28rpx;
+  font-weight: 650;
+  box-shadow: var(--sh-ember);
+  transition: transform var(--dur-quick) var(--ease-out);
+}
+
+.bar-btn:active {
+  transform: scale(0.97);
+}
+
+.bar-btn.is-busy {
+  opacity: 0.7;
+}
+
+/* ---------------- 骨架与异常态 ---------------- */
+.sk-hero {
+  height: 560rpx;
+  background: linear-gradient(90deg, var(--surface-2) 25%, var(--paper-deep) 50%, var(--surface-2) 75%);
+  background-size: 200% 100%;
+  animation: shimmer 1.4s infinite linear;
+}
+
+.sk-card {
+  min-height: 180rpx;
+}
+
+.sk-line {
+  height: 24rpx;
+  margin-bottom: 16rpx;
+  border-radius: var(--r-sm);
+  background: var(--surface-2);
+}
+
+.sk-line.w20 { width: 20%; }
+.sk-line.w35 { width: 35%; }
+.sk-line.w40 { width: 40%; }
+.sk-line.w55 { width: 55%; }
+.sk-line.w70 { width: 70%; }
+.sk-line.w80 { width: 80%; }
+
+@keyframes shimmer {
+  from { background-position: 200% 0; }
+  to { background-position: -200% 0; }
+}
+
+.state {
+  padding: 200rpx 60rpx;
+  text-align: center;
+}
+
+.state-mark {
+  display: inline-grid;
+  place-items: center;
+  width: 88rpx;
+  height: 88rpx;
+  margin-bottom: 24rpx;
+  border-radius: var(--r-full);
+  background: var(--surface-2);
+  color: var(--ink-300);
+  font-size: 44rpx;
+  font-family: Georgia, serif;
+}
+
+.state-title {
+  font-size: 32rpx;
+  font-weight: 600;
+  color: var(--ink-800);
+}
+
+.state-sub {
+  margin-top: 10rpx;
+  font-size: 24rpx;
+  color: var(--ink-400);
+}
+
+.state-btn {
+  display: inline-block;
+  margin-top: 40rpx;
+  height: 72rpx;
+  padding: 0 44rpx;
+  line-height: 72rpx;
+  border-radius: var(--r-full);
+  border: 1rpx solid var(--line-strong);
+  font-size: 26rpx;
+  color: var(--ink-600);
+}

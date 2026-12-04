@@ -43,6 +43,11 @@ export function logModules () {
   return http.get('/admin/log/modules')
 }
 
+/** W6：来源选项（全部 / 后台 admin / 商家 shop）。 */
+export function logSources () {
+  return http.get('/admin/log/sources')
+}
+
 export function logSummary () {
   return http.get('/admin/log/summary')
 }
@@ -63,4 +68,13 @@ export function listAllDishes (params) {
 
 export function allCategories () {
   return http.get('/admin/dish/categories')
+}
+
+// ---------- 套餐审核（只读，W5） ----------
+export function listAllSetmeals (params) {
+  return http.get('/admin/setmeal/list', { params })
+}
+
+export function allSetmealCategories () {
+  return http.get('/admin/setmeal/categories')
 }

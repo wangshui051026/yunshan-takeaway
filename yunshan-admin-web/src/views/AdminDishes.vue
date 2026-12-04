@@ -105,8 +105,69 @@
         </div>
       </section>
 
+      <!-- ============ 套餐审核（只读，W5） ============ -->
+      <section class="board board-setmeal" aria-label="套餐列表">
+        <header class="board-title">
+          <h2>套餐</h2>
+          <span class="board-sub">
+            {{ setmeals.length }} 个 · 只读 · 审核重点是「套餐价是否真的比单点便宜」
+          </span>
+        </header>
+
+        <div class="board-head is-setmeal">
+          <span class="col-name">套餐</span>
+          <span class="col-cat">分类</span>
+          <span class="col-price">套餐价</span>
+          <span class="col-flavor">优惠额</span>
+          <span class="col-sold">含菜品</span>
+          <span class="col-status">状态</span>
+        </div>
+
+        <div v-if="loading" class="skeleton-rows">
+          <div v-for="i in 3" :key="'s' + i" class="skeleton-row"></div>
+        </div>
+
+        <article v-for="(s, i) in setmeals" v-else :key="'sm-' + s.id" class="row"
+                 :class="{ 'is-off': s.status !== 1 }" :style="{ '--i': i }">
+          <div class="cell-name">
+            <span class="thumb">
+              <img v-if="s.image" :src="s.image" :alt="s.name" loading="lazy" />
+              <span v-else class="thumb-fallback">{{ s.name.slice(0, 1) }}</span>
+            </span>
+            <span class="name-text">
+              <strong>{{ s.name }}</strong>
+              <small>{{ s.description || '暂无描述' }}</small>
+            </span>
+          </div>
+          <div class="cell-cat">{{ s.categoryName || '未分类' }}</div>
+          <div class="cell-price">
+            <i>¥</i>{{ money(s.price) }}
+            <em class="was">¥{{ money(s.originalPrice) }}</em>
+          </div>
+          <div class="cell-flavor">
+            <span v-if="s.discount > 0" class="pill is-ok">省 ¥{{ money(s.discount) }}</span>
+            <span v-else-if="s.discount === 0" class="muted">不省</span>
+            <!-- 负优惠额是审核最该发现的问题：套餐比单点还贵，顾客一算就走 -->
+            <span v-else class="pill is-bad">贵 ¥{{ money(-s.discount) }}</span>
+          </div>
+          <div class="cell-sold">{{ s.dishKinds }}<span class="unit">道</span></div>
+          <div class="cell-status">
+            <span class="st" :class="s.status === 1 ? 'is-on' : 'is-off'">
+              {{ s.status === 1 ? '在售' : '停售' }}
+            </span>
+            <span v-if="s.activeOrders > 0" class="busy" :title="s.activeOrders + ' 笔进行中订单'">
+              {{ s.activeOrders }} 在途
+            </span>
+          </div>
+        </article>
+
+        <div v-if="!loading && !setmeals.length" class="empty">
+          <p class="empty-title">还没有套餐</p>
+        </div>
+      </section>
+
       <p class="foot-note">
-        后台只读——菜品的改价与上下架归商家端独占，后台能改的话商家会怀疑自己的菜单为什么自己变了。
+        后台只读——菜品与套餐的改价与上下架都归商家端独占，后台能改的话商家会怀疑自己的菜单为什么自己变了。
       </p>
     </div>
   </AppShell>
@@ -115,7 +176,12 @@
 <script>
 import AppShell from '../components/AppShell.vue'
 import { money } from '../utils/format'
-import { listAllDishes, allCategories } from '../api/admin'
+import {
+  listAllDishes,
+  allCategories,
+  listAllSetmeals,
+  allSetmealCategories
+} from '../api/admin'
 
 export default {
   name: 'AdminDishes',
@@ -124,6 +190,8 @@ export default {
     return {
       dishes: [],
       categories: [],
+      setmeals: [],
+      setmealCategories: [],
       keyword: '',
       categoryId: null,
       statusFilter: null,
@@ -157,9 +225,16 @@ export default {
     async load () {
       this.loading = true
       try {
-        const [dishes, categories] = await Promise.all([listAllDishes(), allCategories()])
+        const [dishes, categories, setmeals, setmealCategories] = await Promise.all([
+          listAllDishes(),
+          allCategories(),
+          listAllSetmeals(),
+          allSetmealCategories()
+        ])
         this.dishes = dishes || []
         this.categories = categories || []
+        this.setmeals = setmeals || []
+        this.setmealCategories = setmealCategories || []
       } catch (e) {
         // 请求层已提示
       } finally {
@@ -362,6 +437,52 @@ export default {
   border-radius: var(--r-lg);
   box-shadow: var(--sh-sm), inset 0 0 0 1px var(--line-soft);
   overflow: hidden;
+}
+
+/* 套餐板块：单独一块，标题写在板子内部，明确「这是另一类东西」 */
+.board-setmeal {
+  margin-top: var(--space-5);
+}
+
+.board-title {
+  display: flex;
+  align-items: baseline;
+  gap: var(--space-3);
+  padding: var(--space-4) var(--space-4) var(--space-2);
+}
+
+.board-title h2 {
+  font-size: 14px;
+  font-weight: 650;
+  color: var(--ink-900);
+}
+
+.board-sub {
+  font-size: 11.5px;
+  color: var(--ink-400);
+}
+
+/* 优惠额与「贵了」的视觉区分：绿=省钱，红=标错价（审核重点） */
+.pill.is-ok {
+  background: var(--ok-050, #e8f4ef);
+  color: var(--ok-700, #1e7a5a);
+  font-variant-numeric: tabular-nums;
+}
+
+.pill.is-bad {
+  background: var(--danger-050, #fdecea);
+  color: var(--danger-600, #c0392b);
+  font-variant-numeric: tabular-nums;
+}
+
+/* 划线原价：不抢套餐价的权重 */
+.cell-price .was {
+  margin-left: 5px;
+  font-size: 10.5px;
+  font-style: normal;
+  font-weight: 400;
+  color: var(--ink-300);
+  text-decoration: line-through;
 }
 
 .board-head,

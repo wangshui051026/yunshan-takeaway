@@ -10,6 +10,9 @@ Page({
     steps: [],
     statusText: '',
     canPay: false,
+    // 评价入口由后端算（reviewable / reviewed），前端不自己拼「已完成 && 未评价」
+    reviewable: false,
+    reviewed: false,
     paying: false,
     cancelling: false
   },
@@ -44,7 +47,9 @@ Page({
           details,
           statusText: data.statusText || statusText(order.status),
           steps: this.buildSteps(order),
-          canPay: Number(order.status) === 1
+          canPay: Number(order.status) === 1,
+          reviewable: !!data.reviewable,
+          reviewed: !!data.reviewed
         })
       })
       .catch(() => {})
@@ -110,6 +115,10 @@ Page({
       .catch(() => {
         this.setData({ paying: false })
       })
+  },
+
+  goReview () {
+    wx.navigateTo({ url: '/pages/review/review?id=' + this.data.id })
   },
 
   onPullDownRefresh () {

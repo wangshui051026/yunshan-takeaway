@@ -18,42 +18,63 @@
     <view
       wx:for="{{categories}}"
       wx:key="id"
-      class="cat {{index === activeIndex ? 'is-active' : ''}}"
+      class="cat {{index === activeIndex ? 'is-active' : ''}} {{item.type === 2 ? 'is-setmeal' : ''}}"
       data-index="{{index}}"
       bindtap="onCategory"
     >
       <text>{{item.name}}</text>
-      <text class="cat-count">{{item.dishes.length}}</text>
+      <text class="cat-count">{{item.items.length}}</text>
     </view>
   </scroll-view>
 
   <view class="list">
-    <block wx:if="{{current.dishes.length}}">
+    <block wx:if="{{current.items.length}}">
       <view
-        class="dish"
-        wx:for="{{current.dishes}}"
+        wx:for="{{current.items}}"
         wx:key="id"
+        class="dish {{item.kind === 'setmeal' ? 'is-setmeal' : ''}}"
         data-id="{{item.id}}"
-        bindtap="openDish"
+        bindtap="{{item.kind === 'setmeal' ? 'openSetmeal' : 'openDish'}}"
       >
-        <image class="dish-img" src="{{item.imageUrl}}" mode="aspectFill" lazy-load />
+        <view class="dish-img-wrap">
+          <image class="dish-img" src="{{item.imageUrl}}" mode="aspectFill" lazy-load />
+          <!-- 套餐角标：卡片上就要能区分「这是组合，不是一道菜」 -->
+          <view wx:if="{{item.kind === 'setmeal'}}" class="meal-tag">套餐 · 含 {{item.dishKinds}} 件</view>
+        </view>
+
         <view class="dish-main">
           <view class="dish-name">{{item.name}}</view>
-          <view class="dish-desc">{{item.description || '本店招牌'}}</view>
+          <view class="dish-desc">{{item.description || (item.kind === 'setmeal' ? '组合更划算' : '本店招牌')}}</view>
 
-          <view class="rate" wx:if="{{item.reviewCount}}">
-            <text class="stars">{{item.stars}}</text>
-            <text class="rate-score">{{item.rating}}</text>
-            <text class="rate-count">{{item.reviewCount}} 条评价</text>
-          </view>
-          <view class="rate" wx:else>
-            <text class="rate-count">暂无评价</text>
+          <!-- 菜品看评分，套餐看含什么（套餐没有独立评价） -->
+          <block wx:if="{{item.kind === 'dish'}}">
+            <view class="rate" wx:if="{{item.reviewCount}}">
+              <text class="stars">{{item.stars}}</text>
+              <text class="rate-score">{{item.rating}}</text>
+              <text class="rate-count">{{item.reviewCount}} 条评价</text>
+            </view>
+            <view class="rate" wx:else>
+              <text class="rate-count">暂无评价</text>
+            </view>
+          </block>
+          <view wx:else class="rate">
+            <text class="meal-save" wx:if="{{item.discountText}}">比单点省 ¥{{item.discountText}}</text>
+            <text class="rate-count" wx:else>组合装</text>
           </view>
 
           <view class="dish-foot">
-            <text class="price amount">¥{{item.priceText}}</text>
-            <view wx:if="{{item.hasFlavor}}" class="spec-btn" data-id="{{item.id}}" catchtap="onSpec">选规格</view>
-            <view wx:else class="add" data-id="{{item.id}}" catchtap="onAdd">＋</view>
+            <view class="price-line">
+              <text class="price amount">¥{{item.priceText}}</text>
+              <text wx:if="{{item.kind === 'setmeal'}}" class="price-was">¥{{item.originalText}}</text>
+            </view>
+            <!-- 菜品：有规格就进详情选；套餐：直接加购 -->
+            <block wx:if="{{item.kind === 'setmeal'}}">
+              <view class="add" data-id="{{item.id}}" catchtap="onAddSetmeal">＋</view>
+            </block>
+            <block wx:else>
+              <view wx:if="{{item.hasFlavor}}" class="spec-btn" data-id="{{item.id}}" catchtap="onSpec">选规格</view>
+              <view wx:else class="add" data-id="{{item.id}}" catchtap="onAdd">＋</view>
+            </block>
           </view>
         </view>
       </view>
