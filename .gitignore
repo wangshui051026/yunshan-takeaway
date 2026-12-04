@@ -55,3 +55,6 @@ CON
 PRN
 AUX
 NUL
+
+# ===== 小程序预览临时产物（tools/mp_preview.py 生成，可再生）=====
+.mp-preview/
