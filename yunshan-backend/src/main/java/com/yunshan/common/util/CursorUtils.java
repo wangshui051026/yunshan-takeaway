@@ -25,11 +25,17 @@ public final class CursorUtils {
     /**
      * 编码游标。
      *
-     * @param orderTimeMs 这一页最后一条的 order_time 毫秒值
-     * @param id          这一页最后一条的 id（同一毫秒内可能有多个）
+     * <p><b>时间必须截断到秒</b>：`orders.order_time` 是 MySQL `datetime`（秒精度，无小数位）。
+     * 如果这里存毫秒，翻页时的比较会变成「11:10:44.123 < 11:10:44」→ 假，
+     * 于是同一秒内的后续记录被整段跳过或重复（实测在 CI 上必现，本地因数据时间戳
+     * 恰好不同而偶发）。让游标精度与列精度一致，比较才可靠。
+     *
+     * @param orderTimeMs 这一页最后一条的 order_time（毫秒值，内部会截断到秒）
+     * @param id          这一页最后一条的 id（同一秒内可能有多个）
      */
     public static String encode(long orderTimeMs, long id) {
-        String raw = orderTimeMs + "_" + id;
+        long seconds = orderTimeMs / 1000L;
+        String raw = seconds + "_" + id;
         return java.util.Base64.getUrlEncoder().withoutPadding()
                 .encodeToString(raw.getBytes(java.nio.charset.StandardCharsets.UTF_8));
     }
@@ -62,18 +68,23 @@ public final class CursorUtils {
         return Math.min(size, MAX_PAGE_SIZE);
     }
 
-    /** 解码后的游标内容。 */
+    /**
+     * 解码后的游标内容。
+     *
+     * <p>时间是<b>秒</b>而不是毫秒：与 `orders.order_time` 的 datetime 列精度一致。
+     * 字段名带 Sec 是为了防止后来的人按毫秒去用 —— 这个精度差曾导致 CI 上翻页重复。
+     */
     public static final class Cursor {
-        private final long orderTimeMs;
+        private final long orderTimeSec;
         private final long id;
 
-        public Cursor(long orderTimeMs, long id) {
-            this.orderTimeMs = orderTimeMs;
+        public Cursor(long orderTimeSec, long id) {
+            this.orderTimeSec = orderTimeSec;
             this.id = id;
         }
 
-        public long getOrderTimeMs() {
-            return orderTimeMs;
+        public long getOrderTimeSec() {
+            return orderTimeSec;
         }
 
         public long getId() {
@@ -82,7 +93,9 @@ public final class CursorUtils {
 
         /** 转成 java.sql.Timestamp，供 SQL 条件使用。 */
         public java.sql.Timestamp asTimestamp() {
-            return new java.sql.Timestamp(orderTimeMs);
+            // 秒精度：与 orders.order_time 的 datetime 列一致。
+            // 用毫秒会与列值做不相等比较，导致同一秒的记录被跳过（CI 上实测必现）。
+            return new java.sql.Timestamp(orderTimeSec * 1000L);
         }
     }
 }

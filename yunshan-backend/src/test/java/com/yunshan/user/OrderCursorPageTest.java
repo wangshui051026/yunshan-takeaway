@@ -128,6 +128,32 @@ class OrderCursorPageTest {
     }
 
     @Test
+    @DisplayName("同一秒内的多笔单也能正确翻页（时间列是秒精度，游标必须对齐）")
+    void sameSecondOrdersDoNotCollide() throws Exception {
+        // 连下 5 单 —— 大概率落在同一秒（MySQL datetime 秒精度）
+        for (int i = 0; i < 5; i++) {
+            submitOrder("cursor-sec-" + System.nanoTime() + "-" + i);
+        }
+
+        // 每页 1 条，翻 5 页；如果游标用毫秒去比秒精度列，同秒记录会被跳过或重复
+        Set<Long> seen = new HashSet<>();
+        String cursor = null;
+        for (int page = 0; page < 5; page++) {
+            JsonNode data = userPage(cursor, 1);
+            JsonNode first = data.get("items").get(0);
+            long id = first.get("id").asLong();
+            assertTrue(seen.add(id),
+                    "同秒订单翻页出现重复 id=" + id +
+                    "（游标精度与 datetime 列不一致）");
+            if (!data.hasNonNull("nextCursor")) {
+                break;
+            }
+            cursor = data.get("nextCursor").asText();
+        }
+        assertEquals(5, seen.size(), "5 笔单应翻出 5 个不同 id");
+    }
+
+    @Test
     @DisplayName("脏游标被拒（400），不静默回到第一页")
     void invalidCursorRejected() throws Exception {
         mockMvc.perform(withUser(get("/api/user/order/list?cursor=not-a-valid-cursor")))
