@@ -277,11 +277,9 @@ public class UserOrderService {
         int pageSize = CursorUtils.normalizeSize(size);
         CursorUtils.Cursor c = CursorUtils.decode(cursor);
 
-        // 手写 SQL（不是 wrapper）：游标比较需要明确的括号层级，
-        // wrapper 的 and/or 嵌套在秒精度时间列上曾导致同秒记录重复（CI 实测）。
+        // 纯 id 游标：不依赖时间精度与时区（理由见 OrderMapper.selectByCursor 注释）
         List<Order> rows = orderMapper.selectByCursor(
                 userId, statuses,
-                c == null ? null : c.asTimestamp(),
                 c == null ? null : c.getId(),
                 pageSize + 1);
 
@@ -291,10 +289,7 @@ public class UserOrderService {
         }
         String next = null;
         if (hasMore && !rows.isEmpty()) {
-            Order last = rows.get(rows.size() - 1);
-            next = CursorUtils.encode(
-                    last.getOrderTime().atZone(java.time.ZoneId.systemDefault()).toInstant().toEpochMilli(),
-                    last.getId());
+            next = CursorUtils.encode(rows.get(rows.size() - 1).getId());
         }
         return new CursorPage<>(rows, next, hasMore);
     }

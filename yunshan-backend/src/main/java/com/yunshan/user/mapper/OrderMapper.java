@@ -55,18 +55,19 @@ public interface OrderMapper extends BaseMapper<Order> {
     List<Long> selectTimeoutUnpaidIds(@Param("minutes") int minutes);
 
     /**
-     * 用户订单的游标分页（手写 SQL）。
+     * 用户订单的游标分页（纯 id 游标）。
      *
-     * <p><b>为什么不用 LambdaQueryWrapper 拼</b>：`orders.order_time` 是秒精度的 datetime，
-     * 而「游标比较」需要 {@code (order_time < T) OR (order_time = T AND id < I)} 这样的
-     * 嵌套括号。用 wrapper 的 {@code and(w -> w.lt(..).or(..))} 时括号层级容易出问题 ——
-     * 实测在 CI 上出现同秒记录重复/漏读，本地因为数据时间戳恰好不同而偶发通过。
-     * 手写 SQL 把括号写死，一眼能看懂，也便于加 EXPLAIN 验证走索引。
+     * <p><b>为什么不用时间做游标</b>：`orders.order_time` 是秒精度 datetime，
+     * 而 JDBC 声明了 {@code serverTimezone=Asia/Shanghai}。当 MySQL 容器本身跑在 UTC
+     * （CI 上的默认行为）时，写入与读出的时区解释不一致，时间值会漂移，
+     * 于是 {@code order_time = ?} 的等值比较失效 —— 实测 CI 上同秒记录必重复。
+     * 本地因为 MySQL 与 JVM 同为 +08:00，漂移为零，所以这个问题只在 CI 暴露。
      *
-     * <p>索引建议：{@code (user_id, order_time, id)} 覆盖这个查询的过滤与排序。
+     * <p><b>id 游标为什么对</b>：自增主键天然单调递增，且与排序方向一致
+     * （新单 id 更大）。用 {@code id < cursorId} 一个条件就够，不依赖任何精度或时区。
+     * 代价：如果将来改成分布式 id（雪花），单调性需要重新确认。
      *
-     * @param cursorTime 上一页最后一条的 order_time（秒精度）；为 null 表示第一页
-     * @param cursorId   上一页最后一条的 id；与 cursorTime 配对
+     * @param cursorId 上一页最后一条的 id；为 null 表示第一页
      */
     @Select("<script>"
             + "SELECT * FROM orders WHERE user_id = #{userId} "
@@ -74,21 +75,16 @@ public interface OrderMapper extends BaseMapper<Order> {
             + "AND status IN "
             + "<foreach collection='statuses' item='s' open='(' separator=',' close=')'>#{s}</foreach> "
             + "</if>"
-            + "<if test='cursorTime != null'>"
-            + "AND (order_time &lt; #{cursorTime} OR (order_time = #{cursorTime} AND id &lt; #{cursorId})) "
-            + "</if>"
-            + "ORDER BY order_time DESC, id DESC LIMIT #{limit}"
+            + "<if test='cursorId != null'>AND id &lt; #{cursorId} </if>"
+            + "ORDER BY id DESC LIMIT #{limit}"
             + "</script>")
     List<Order> selectByCursor(@Param("userId") Long userId,
                                @Param("statuses") java.util.Collection<Integer> statuses,
-                               @Param("cursorTime") java.sql.Timestamp cursorTime,
                                @Param("cursorId") Long cursorId,
                                @Param("limit") int limit);
 
     /**
-     * 商家订单的游标分页（条件与用户端一致，只是不带 user_id 过滤）。
-     *
-     * <p>索引建议：{@code (status, order_time, id)}。
+     * 商家订单的游标分页（同上，只是不带 user_id 过滤）。
      */
     @Select("<script>"
             + "SELECT * FROM orders WHERE 1 = 1 "
@@ -96,13 +92,10 @@ public interface OrderMapper extends BaseMapper<Order> {
             + "AND status IN "
             + "<foreach collection='statuses' item='s' open='(' separator=',' close=')'>#{s}</foreach> "
             + "</if>"
-            + "<if test='cursorTime != null'>"
-            + "AND (order_time &lt; #{cursorTime} OR (order_time = #{cursorTime} AND id &lt; #{cursorId})) "
-            + "</if>"
-            + "ORDER BY order_time DESC, id DESC LIMIT #{limit}"
+            + "<if test='cursorId != null'>AND id &lt; #{cursorId} </if>"
+            + "ORDER BY id DESC LIMIT #{limit}"
             + "</script>")
     List<Order> selectByCursorForShop(@Param("statuses") java.util.Collection<Integer> statuses,
-                                      @Param("cursorTime") java.sql.Timestamp cursorTime,
                                       @Param("cursorId") Long cursorId,
                                       @Param("limit") int limit);
 }

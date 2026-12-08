@@ -46,10 +46,9 @@ public class ShopOrderService {
         int pageSize = CursorUtils.normalizeSize(size);
         CursorUtils.Cursor c = CursorUtils.decode(cursor);
 
-        // 与用户端同样的手写 SQL（理由见 OrderMapper.selectByCursor 的注释）
+        // 纯 id 游标（理由见 OrderMapper.selectByCursor 的注释）
         List<Order> rows = orderMapper.selectByCursorForShop(
                 statuses,
-                c == null ? null : c.asTimestamp(),
                 c == null ? null : c.getId(),
                 pageSize + 1);
 
@@ -59,10 +58,7 @@ public class ShopOrderService {
         }
         String next = null;
         if (hasMore && !rows.isEmpty()) {
-            Order last = rows.get(rows.size() - 1);
-            next = CursorUtils.encode(
-                    last.getOrderTime().atZone(java.time.ZoneId.systemDefault()).toInstant().toEpochMilli(),
-                    last.getId());
+            next = CursorUtils.encode(rows.get(rows.size() - 1).getId());
         }
         return new CursorPage<>(rows, next, hasMore);
     }
