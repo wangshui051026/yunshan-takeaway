@@ -146,7 +146,13 @@
             v-for="(order, index) in filtered"
             :key="order.id"
             class="row"
-            :class="['s' + order.status, { 'ys-pulse-once': flashIds.includes(order.id) }]"
+            :class="[
+              's' + order.status,
+              {
+                'ys-pulse-once': flashIds.includes(order.id),
+                'ys-new-order': incomingId === order.id
+              }
+            ]"
             :style="{ '--i': Math.min(index, 8) }"
           >
             <div class="col-order">
@@ -286,6 +292,8 @@ export default {
       lastSignature: '',
       // 状态刚变化的订单 id（驱动 .ys-pulse-once）
       flashIds: [],
+      // 刚推来的新订单 id（驱动 .ys-new-order，1.6s 后自动清）
+      incomingId: null,
       actingId: null,
       drawerVisible: false,
       drawerOrder: {},
@@ -437,6 +445,19 @@ export default {
             this.flashChanged(changed)
           }
           this.updatedAt = clock()
+
+          // 新来单高亮：等 DOM 更新完（让 .ys-new-order 先挂上）再定时清掉。
+          // 用 $nextTick 而不是直接 setTimeout(0)：Vue 2 的 DOM 更新是异步的，
+          // 立即清理会让类还没渲染就被移除，动画根本不播。
+          if (this.incomingId != null) {
+            const incoming = this.incomingId
+            this.$nextTick(() => {
+              setTimeout(() => {
+                // 只有还是同一笔时才清，避免快速连单时把后一笔的高亮误清
+                if (this.incomingId === incoming) this.incomingId = null
+              }, 1700)
+            })
+          }
         })
         .catch(() => {})
         .finally(() => {
@@ -477,6 +498,10 @@ export default {
           toastSuccess(payload.consignee + ' 下了新单 ¥' + money(payload.amount))
           this.flash = true
           setTimeout(() => { this.flash = false }, 900)
+          // 记住这笔单的 id，刷完列表后让那一行短暂高亮一次。
+          // 与 flashChanged 的区别：flashChanged 是「状态变了」（脉冲描边），
+          // 这个是「全新出现」（底色闪一下），两种语义不该共用同一个动画。
+          this.incomingId = payload.orderId != null ? payload.orderId : null
           this.load(true)
         }
       })
