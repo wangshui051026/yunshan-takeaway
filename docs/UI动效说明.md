@@ -63,20 +63,88 @@ JS 侧（`countUp.js`）也读同一个媒体查询，直接给终值。
 
 ---
 
-## 三、动效清单（10 类）
+## 三、动效清单与实际接入情况
 
-| # | 类 | 类名 | 用在哪 | 为什么 |
+**这一版只保留「真的被页面用上」的动效。** 写过但没接上的类已删除 ——
+死代码比没有更糟，后面的人会以为它在生效。
+
+| # | 动效 | 类名 | 实际用在哪 | 备注 |
 |---|---|---|---|---|
-| 1 | 进场编排 | `.ys-rise` / `.ys-row-in` | 卡片、表格首屏 | 按序浮起，让用户看清「一次出现了哪些块」，而不是齐刷刷蹦出 |
-| 2 | 数字滚动 | `.ys-number` + `$countUp` | KPI 金额、单量 | 从 0 涨到实际值，确认「数据刷新了」 |
-| 3 | 数值变更闪烁 | `.ys-flash` | 轮询后数字变化 | 10 秒轮询时告诉用户「这个数变了」 |
-| 4 | 骨架屏 | `.ys-skeleton` + `SkeletonBlock.vue` | 首屏加载 | 给结构轮廓，等待感更短 |
-| 5 | 按钮微交互 | `.ys-pressable` / `.ys-glow` | 所有按钮 | 按下 0.97 缩放 = 「收到了」 |
-| 6 | 行引导线 | `.ys-track` | 表格行 | 宽表 hover 时能追踪到整行，不发散 |
-| 7 | 页面过渡 | `ys-page` + `@view-transition` | 路由切换 | 有方向感，不是硬切 |
-| 8 | 状态脉冲 | `.ys-pulse-once` / `.ys-new-order` | 订单状态变化、来单 | 引导注意力到「刚变的那一行」 |
-| 9 | 图表生长 | `.ys-bar` / `.ys-hbar` | 柱图、排行条 | 从 0 长起来比直接出现更易读 |
-| 10 | Bento 网格 | `.ys-bento` / `.ys-stat` | 仪表盘布局 | 信息块独立可扫读 |
+| 1 | 卡片入场上浮 | `.rise` | KpiCard、各页卡片 | **来自 base.css（W7 就有），不是本次新增** |
+| 2 | 数字弹入 | `.pop` | KPI 数字 | 同上 |
+| 3 | 订单行增删过渡 | `transition-group name="row"` | OrderList | 同上 |
+| 4 | 骨架屏 | `.ys-skeleton` | `SkeletonBlock.vue` | 本次新增 |
+| 5 | 排行条横向生长 | `.ys-hbar` | Stats 的 `.rank-fill` ×2 | 本次新增 |
+| 6 | 路由切换 | `.ys-page-*` | 两端 App.vue | 本次新增 |
+| 7 | View Transitions | `::view-transition-*` | 同上，浏览器原生 | 本次新增 |
+| 8 | 状态变化脉冲 | `.ys-pulse-once` | OrderList 状态刚变的行 | 本次新增 |
+| 9 | 来单强调 | `.ys-new-order` | OrderList | 本次新增 |
+| 10 | 按钮按压 | `.ys-pressable` | 商家端 9 处 + 后台端 7 处按钮 | 本次新增 |
+
+### 写完之后被删掉的（记录原因，避免重复踩）
+
+**SVG 柱状图入场动画**：原本给 Stats 的柱子加了 `scaleY(0) → scaleY(1)`。
+删掉的原因写在 `Stats.vue` 的注释里，是更早的开发者留下的：
+
+> 不做入场动画：SVG transform 动画一旦被挂起（后台页签 / 省电 / 截图）
+> 会把柱子停在 scaleY(0)，整张图变空白 —— 数据图必须无条件可读。
+
+这话是对的。`animation-fill-mode: both` 时，动画未开始或被挂起的状态
+就是 `from` 帧，柱子直接不可见。**数据图不能因为动画没跑就变空白。**
+
+所以：SVG 柱状图不做入场动画（只保留 hover 变色）；
+HTML 的横向条可以做 —— 它是真实 DOM，宽度由内联 `style` 决定，
+动画挂起时最坏显示 0 宽，但旁边的数字仍可读，信息不丢。
+
+**重复实现的 `ys-rise` / `ys-row-in` / `ys-number` / `ys-bento` 等**：
+写完发现 `base.css` 里已有 `.rise` / `.pop` /
+`transition-group`，重复的类只会让后续维护者困惑「到底哪个生效」。
+已全部删除。
+
+---
+
+## 三之二、怎么验证动效真的生效
+
+**这一步不能省。** 加了类、构建通过，不代表它出现在渲染结果里。
+常见失效原因：类名拼错、被 scoped CSS 覆盖、`:class` 表达式静默为 false。
+
+```bash
+# 用 CDP 打开真实页面，把目标元素的 class 和 computedStyle 打出来
+node tools/verify_motion.js --url http://localhost:8081 --token <TOKEN> --path "/#/stats"
+```
+
+实测输出（2026-12-08）：
+
+```
+=== 动效挂载检查 (/#/stats) ===
+  ANIM  排行条 ys-hbar
+         class="rank-fill ys-hbar"
+         animation=ys-hbar-grow 0.56s
+```
+
+三条规则在真实 DOM 上的 computedStyle：
+
+| 类 | animation / transition |
+|---|---|
+| `ys-pulse-once` | `animation: ys-pulse-once 0.7s` |
+| `ys-pressable` | `transition: transform 0.08s, box-shadow 0.15s, background-color 0.15s, color 0.15s` |
+| `ys-new-order` | `animation: ys-new-order` |
+
+### ⚠️ 无头 Chrome 的一个坑
+
+`--headless=new` 默认把 `prefers-reduced-motion` 报成 **reduce**，
+导致所有动画被无障碍规则关掉，看起来像「动效没生效」。
+
+验证前必须先覆盖：
+
+```js
+await send('Emulation.setEmulatedMedia', {
+  features: [{ name: 'prefers-reduced-motion', value: 'no-preference' }]
+})
+```
+
+**这不是 bug，是无障碍在起作用。** 实测在 `reduce` 模式下
+`.rank-fill` 的 `animation-name` 正确变成 `none`，符合预期。
 
 ---
 

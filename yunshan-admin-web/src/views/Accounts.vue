@@ -19,7 +19,7 @@
         </div>
 
         <div class="hero-actions">
-          <button class="btn-new" type="button" @click="openCreate">
+          <button class="btn-new ys-pressable" type="button" @click="openCreate">
             <svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor"
                  stroke-width="2" stroke-linecap="round"><path d="M12 5v14M5 12h14" /></svg>
             新增账号
@@ -147,8 +147,8 @@
           <footer class="card-foot">
             <span v-if="formError" class="form-error">{{ formError }}</span>
             <div class="foot-actions">
-              <button class="btn-ghost" type="button" :disabled="saving" @click="closeForm">取消</button>
-              <button class="btn-primary" type="button" :disabled="saving" @click="save">
+              <button class="btn-ghost ys-pressable" type="button" :disabled="saving" @click="closeForm">取消</button>
+              <button class="btn-primary ys-pressable" type="button" :disabled="saving" @click="save">
                 {{ saving ? '保存中…' : '保存' }}
               </button>
             </div>
@@ -175,8 +175,8 @@
           <footer class="card-foot">
             <span v-if="pwdError" class="form-error">{{ pwdError }}</span>
             <div class="foot-actions">
-              <button class="btn-ghost" type="button" :disabled="savingPwd" @click="closePwd">取消</button>
-              <button class="btn-primary" type="button" :disabled="savingPwd" @click="savePassword">
+              <button class="btn-ghost ys-pressable" type="button" :disabled="savingPwd" @click="closePwd">取消</button>
+              <button class="btn-primary ys-pressable" type="button" :disabled="savingPwd" @click="savePassword">
                 {{ savingPwd ? '提交中…' : '确认重置' }}
               </button>
             </div>

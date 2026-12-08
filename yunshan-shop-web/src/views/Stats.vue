@@ -104,7 +104,7 @@
               <span class="rank-no" :class="{ 'is-top': i === 0 }">{{ i + 1 }}</span>
               <span class="rank-name">{{ d.name }}</span>
               <span class="rank-bar">
-                <span class="rank-fill" :style="{ width: rankWidth(d) }"></span>
+                <span class="rank-fill ys-hbar" :style="{ width: rankWidth(d) }"></span>
               </span>
               <span class="rank-num">{{ d.quantity }}<em>份</em></span>
               <span class="rank-amount">¥{{ money(d.amount) }}</span>
@@ -159,7 +159,7 @@
               <em class="tag-setmeal">套餐</em>
             </span>
             <span class="rank-bar">
-              <span class="rank-fill" :style="{ width: setmealWidth(s) }"></span>
+              <span class="rank-fill ys-hbar" :style="{ width: setmealWidth(s) }"></span>
             </span>
             <span class="rank-num">{{ s.quantity }}<em>份</em></span>
             <span class="rank-amount">¥{{ money(s.amount) }}</span>
@@ -662,6 +662,9 @@ export default {
   height: 100%;
   border-radius: var(--r-full);
   background: linear-gradient(90deg, var(--ember-400), var(--ember-600));
+  /* 横向生长动效在 styles/motion.css 的 .ys-hbar 里定义。
+     这里只补 transform-origin，保证宽高变化时缩放锚点正确。 */
+  transform-origin: left center;
 }
 
 .rank-num {

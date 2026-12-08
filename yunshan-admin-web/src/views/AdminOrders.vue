@@ -25,7 +25,7 @@
             </svg>
             <input v-model="keyword" type="search" placeholder="订单号 / 收货人 / 手机号" @keyup.enter="reload" />
           </label>
-          <button class="btn-ghost" type="button" :disabled="loading" @click="reload">
+          <button class="btn-ghost ys-pressable" type="button" :disabled="loading" @click="reload">
             {{ loading ? '查询中…' : '查询' }}
           </button>
         </div>

@@ -37,7 +37,7 @@
               <span class="toggle-text">自动刷新</span>
             </button>
 
-            <button class="btn hero-btn btn-sm" :disabled="refreshing" @click="load(true)">
+            <button class="btn hero-btn btn-sm ys-pressable" :disabled="refreshing" @click="load(true)">
               <svg
                 class="refresh-ico"
                 :class="{ spinning: refreshing }"
@@ -136,8 +136,8 @@
           </div>
           <p class="empty-title">{{ emptyTitle }}</p>
           <p class="empty-sub">{{ emptySub }}</p>
-          <button v-if="keyword" class="btn btn-ghost btn-sm" @click="keyword = ''">清空搜索</button>
-          <button v-else class="btn btn-ghost btn-sm" @click="load(true)">刷新试试</button>
+          <button v-if="keyword" class="btn btn-ghost btn-sm ys-pressable" @click="keyword = ''">清空搜索</button>
+          <button v-else class="btn btn-ghost btn-sm ys-pressable" @click="load(true)">刷新试试</button>
         </div>
 
         <!-- 订单行 -->
@@ -146,7 +146,7 @@
             v-for="(order, index) in filtered"
             :key="order.id"
             class="row"
-            :class="'s' + order.status"
+            :class="['s' + order.status, { 'ys-pulse-once': flashIds.includes(order.id) }]"
             :style="{ '--i': Math.min(index, 8) }"
           >
             <div class="col-order">
@@ -175,36 +175,36 @@
             <div class="col-actions">
               <button
                 v-if="Number(order.status) === 2"
-                class="btn btn-primary btn-sm"
+                class="btn btn-primary btn-sm ys-pressable"
                 :disabled="actingId === order.id"
                 @click="act(order, 'accept')"
               >接单</button>
               <button
                 v-if="Number(order.status) === 2"
-                class="btn btn-danger btn-sm"
+                class="btn btn-danger btn-sm ys-pressable"
                 :disabled="actingId === order.id"
                 @click="openReject(order)"
               >拒单</button>
               <button
                 v-if="Number(order.status) === 3"
-                class="btn btn-primary btn-sm"
+                class="btn btn-primary btn-sm ys-pressable"
                 :disabled="actingId === order.id"
                 @click="act(order, 'deliver')"
               >派送</button>
               <button
                 v-if="Number(order.status) === 4"
-                class="btn btn-primary btn-sm"
+                class="btn btn-primary btn-sm ys-pressable"
                 :disabled="actingId === order.id"
                 @click="act(order, 'complete')"
               >完成</button>
               <!-- 已接单/派送中也能退款：餐做坏了、骑手出事都得退，别只留拒单一条路 -->
               <button
                 v-if="Number(order.status) === 3 || Number(order.status) === 4"
-                class="btn btn-danger btn-sm"
+                class="btn btn-danger btn-sm ys-pressable"
                 :disabled="actingId === order.id"
                 @click="openRefund(order)"
               >退款</button>
-              <button class="btn btn-quiet btn-sm" @click="openDetail(order)">详情</button>
+              <button class="btn btn-quiet btn-sm ys-pressable" @click="openDetail(order)">详情</button>
             </div>
           </article>
         </transition-group>
@@ -284,6 +284,8 @@ export default {
       updatedAt: '—',
       timer: null,
       lastSignature: '',
+      // 状态刚变化的订单 id（驱动 .ys-pulse-once）
+      flashIds: [],
       actingId: null,
       drawerVisible: false,
       drawerOrder: {},
@@ -421,8 +423,18 @@ export default {
           // 轮询时如果订单集合与状态都没变，跳过重新渲染（10 秒一次，避免无意义 diff）
           const signature = next.map(o => o.id + ':' + o.status + ':' + o.amount).join('|')
           if (signature !== this.lastSignature) {
+            // 找出「状态变了」的订单 id，用来触发一次脉冲动画。
+            // 为什么要精确定位而不是整表闪：10 秒轮询一次，若每次都闪，
+            // 就成了持续干扰；只有真的变了才闪，才是「注意力引导」。
+            const prevStatus = {}
+            this.orders.forEach(o => { prevStatus[o.id] = o.status })
+            const changed = next
+              .filter(o => prevStatus[o.id] !== undefined && prevStatus[o.id] !== o.status)
+              .map(o => o.id)
+
             this.lastSignature = signature
             this.orders = next
+            this.flashChanged(changed)
           }
           this.updatedAt = clock()
         })
@@ -433,8 +445,29 @@ export default {
         })
     },
 
-    initSocket () {
-      this.socket = createShopSocket({
+    /**
+     * 给「状态刚变化」的订单加一次脉冲动画。
+     *
+     * 为什么用 id 列表而不是直接改 orders 里的对象：
+     * orders 是后端返回的原样数组，往里塞 UI 字段会污染数据层。
+     * 这里维护一个独立 Set，模板用 :class 判断，动画跑完自动移除。
+     *
+     * 为什么用 setTimeout 移除而不是 animationend：
+     * 元素可能在不同时刻被 v-for 重建，animationend 不一定能挂上；
+     * setTimeout 按已知时长（700ms）清理更稳。
+     */
+    flashChanged (ids) {
+      if (!ids || !ids.length) return
+      const next = new Set(this.flashIds)
+      ids.forEach(id => next.add(id))
+      this.flashIds = Array.from(next)
+      setTimeout(() => {
+        const left = this.flashIds.filter(id => !ids.includes(id))
+        this.flashIds = left
+      }, 760)
+    },
+
+    initSocket () {      this.socket = createShopSocket({
         onStatus: state => {
           this.socketState = state
         },
