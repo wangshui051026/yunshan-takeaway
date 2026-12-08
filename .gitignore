@@ -64,3 +64,6 @@ NUL
 
 # ===== 运行时截图临时目录 =====
 .shots/
+
+# ===== UI 截图临时目录（tools/ui_shot.js 生成）=====
+.ui-shots/

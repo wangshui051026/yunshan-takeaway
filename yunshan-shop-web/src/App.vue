@@ -1,6 +1,8 @@
 <template>
   <div id="app">
-    <router-view />
+    <transition name="ys-page" mode="out-in">
+      <router-view :key="$route.path" />
+    </transition>
     <ToastHost />
   </div>
 </template>

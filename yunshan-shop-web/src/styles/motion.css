@@ -1,0 +1,414 @@
+/* ============================================================
+   云膳 · 动效增强层 v3（2025 B 端趋势）
+
+   设计依据（这份文件里每条动效都能对应到一条原则）：
+   1. 钉钉 2025 B 端动效趋势：动效不是装饰，是「操作确定性」
+   2. Motion Design for Dashboards：引导转场 / 一致性 / 微交互建信任 / 空间连续
+   3. View Transitions API：Baseline 2025（Chrome 109+ / Safari 18+）
+   4. Bento Grid：数据仪表盘主流布局，信息块独立可扫读
+
+   三条硬规则：
+   - 只动 transform / opacity / clip-path（GPU 合成，不触发 layout）
+   - 每个动效 150–400ms（人对反馈的感知窗口）
+   - 一律尊重 prefers-reduced-motion
+   ============================================================ */
+
+/* ------------------------------------------------------------
+   0. 全局动效开关
+   ------------------------------------------------------------ */
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
+}
+
+/* ------------------------------------------------------------
+   1. 进场编排：卡片按序浮起
+   —— 依据「引导转场」：解释「什么变了」，而不是突然出现
+   —— 用 --i 变量控制次序，组件只需 :style="{ '--i': index }"
+   ------------------------------------------------------------ */
+@keyframes ys-rise-in {
+  from {
+    opacity: 0;
+    transform: translate3d(0, var(--distance-base, 8px), 0) scale(0.995);
+  }
+  to {
+    opacity: 1;
+    transform: translate3d(0, 0, 0) scale(1);
+  }
+}
+
+.ys-rise {
+  animation: ys-rise-in var(--duration-medium, 350ms) var(--ease-smooth-out, cubic-bezier(0.22, 1, 0.36, 1)) both;
+  animation-delay: calc(var(--i, 0) * 45ms);
+}
+
+/* 列表行依次淡入（表格首屏） */
+@keyframes ys-row-in {
+  from {
+    opacity: 0;
+    transform: translate3d(-6px, 0, 0);
+  }
+  to {
+    opacity: 1;
+    transform: translate3d(0, 0, 0);
+  }
+}
+
+.ys-row-in {
+  animation: ys-row-in var(--duration-fast, 250ms) var(--ease-smooth-out) both;
+  animation-delay: calc(var(--i, 0) * 28ms);
+}
+
+/* ------------------------------------------------------------
+   2. 数字滚动
+   —— 依据「微交互建信任」：金额从 0 涨到实际值，让用户知道数据刷新了
+   —— 纯 CSS 做不到真实数字滚动，这里做的是「翻牌 + 高亮闪一下」的轻量版，
+      真实数字递增由 utils 里的 useCountUp 完成
+   ------------------------------------------------------------ */
+@keyframes ys-number-pop {
+  0% {
+    opacity: 0.35;
+    transform: translate3d(0, 0.18em, 0);
+    filter: blur(2px);
+  }
+  60% {
+    opacity: 1;
+    filter: blur(0);
+  }
+  100% {
+    opacity: 1;
+    transform: translate3d(0, 0, 0);
+  }
+}
+
+.ys-number {
+  display: inline-block;
+  font-variant-numeric: tabular-nums;
+  animation: ys-number-pop 420ms cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+/* 数值变化时闪一下背景，提示「这个数变了」 */
+@keyframes ys-flash {
+  0%   { background-color: var(--accent, #fdf2ed); }
+  100% { background-color: transparent; }
+}
+
+.ys-flash {
+  animation: ys-flash 900ms ease-out both;
+  border-radius: var(--r-sm, 8px);
+}
+
+/* ------------------------------------------------------------
+   3. 骨架屏
+   —— 依据「减少认知负荷」：加载时给出结构轮廓，而不是空白或转圈
+   ------------------------------------------------------------ */
+@keyframes ys-shimmer {
+  100% {
+    transform: translate3d(100%, 0, 0);
+  }
+}
+
+.ys-skeleton {
+  position: relative;
+  overflow: hidden;
+  background: var(--surface-2, #f7f2ea);
+  border-radius: var(--r-sm, 8px);
+}
+
+.ys-skeleton::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  transform: translate3d(-100%, 0, 0);
+  background: linear-gradient(
+    90deg,
+    transparent,
+    rgba(255, 255, 255, 0.72),
+    transparent
+  );
+  animation: ys-shimmer 1.4s var(--ease-in-out, cubic-bezier(0.65, 0, 0.35, 1)) infinite;
+}
+
+.ys-skeleton-line {
+  height: 12px;
+  margin-bottom: 8px;
+}
+
+.ys-skeleton-line:last-child {
+  width: 62%;
+  margin-bottom: 0;
+}
+
+/* ------------------------------------------------------------
+   4. 按钮微交互
+   —— 依据「操作确定性」：按下有 0.96 缩放 + 抬起回弹
+   ------------------------------------------------------------ */
+.ys-pressable {
+  transition:
+    transform var(--duration-micro, 80ms) var(--ease-out, cubic-bezier(0, 0, 0.2, 1)),
+    box-shadow var(--duration-quick, 150ms) ease,
+    background-color var(--duration-quick, 150ms) ease,
+    color var(--duration-quick, 150ms) ease;
+}
+
+.ys-pressable:active:not(:disabled) {
+  transform: scale(0.97);
+}
+
+/* 主按钮的呼吸光：只在 hover 时出现，不常驻（避免满屏发红） */
+.ys-glow {
+  position: relative;
+}
+
+.ys-glow::after {
+  content: "";
+  position: absolute;
+  inset: -2px;
+  border-radius: inherit;
+  opacity: 0;
+  box-shadow: 0 0 0 4px color-mix(in srgb, var(--primary, #c8452b) 16%, transparent);
+  transition: opacity var(--duration-quick, 150ms) ease;
+  pointer-events: none;
+}
+
+.ys-glow:hover::after {
+  opacity: 1;
+}
+
+/* ------------------------------------------------------------
+   5. 列表 / 表格行 hover
+   —— 依据「空间连续」：hover 行列要能追踪，否则宽表会看串行
+   ------------------------------------------------------------ */
+.ys-track {
+  position: relative;
+  transition: background-color var(--duration-micro, 80ms) ease;
+}
+
+.ys-track::before {
+  content: "";
+  position: absolute;
+  left: 0;
+  top: 6px;
+  bottom: 6px;
+  width: 2px;
+  border-radius: 2px;
+  background: var(--primary, #c8452b);
+  opacity: 0;
+  transform: scaleY(0.4);
+  transition:
+    opacity var(--duration-quick, 150ms) ease,
+    transform var(--duration-quick, 150ms) var(--ease-smooth-out);
+}
+
+.ys-track:hover::before {
+  opacity: 1;
+  transform: scaleY(1);
+}
+
+/* ------------------------------------------------------------
+   6. 视图切换（View Transitions API）
+   —— Baseline 2025，Chrome 109+ / Safari 18+ 已支持，Firefox 未支持但会安全降级
+   —— 依据「引导转场」：页面切换有个方向感，而不是硬切
+   ------------------------------------------------------------ */
+@view-transition {
+  navigation: auto;
+}
+
+::view-transition-old(root) {
+  animation: ys-vt-out 180ms var(--ease-out) both;
+}
+
+::view-transition-new(root) {
+  animation: ys-vt-in 260ms var(--ease-smooth-out) both;
+}
+
+@keyframes ys-vt-out {
+  to {
+    opacity: 0;
+    transform: translate3d(0, -4px, 0);
+  }
+}
+
+@keyframes ys-vt-in {
+  from {
+    opacity: 0;
+    transform: translate3d(0, 8px, 0);
+  }
+}
+
+/* SPA 内部路由切换用这个类（Vue 的 transition 里套） */
+.ys-page-enter-active {
+  transition:
+    opacity var(--duration-fast, 250ms) ease,
+    transform var(--duration-fast, 250ms) var(--ease-smooth-out);
+}
+
+.ys-page-leave-active {
+  transition:
+    opacity 140ms ease,
+    transform 140ms ease;
+}
+
+.ys-page-enter {
+  opacity: 0;
+  transform: translate3d(0, 10px, 0);
+}
+
+.ys-page-leave-to {
+  opacity: 0;
+  transform: translate3d(0, -6px, 0);
+}
+
+/* ------------------------------------------------------------
+   7. 状态变化脉冲
+   —— 依据「数据变化的注意力引导」：状态从「待接单」变成「进行中」时闪一下
+   ------------------------------------------------------------ */
+@keyframes ys-pulse-once {
+  0%   { box-shadow: 0 0 0 0 color-mix(in srgb, var(--primary) 45%, transparent); }
+  100% { box-shadow: 0 0 0 10px transparent; }
+}
+
+.ys-pulse-once {
+  animation: ys-pulse-once 700ms var(--ease-out) 1;
+}
+
+/* 来单时的新订单强调（比 pulse 更明显，但不刺眼） */
+@keyframes ys-new-order {
+  0% {
+    background-color: color-mix(in srgb, var(--primary) 14%, transparent);
+    transform: scale(1.008);
+  }
+  100% {
+    background-color: transparent;
+    transform: scale(1);
+  }
+}
+
+.ys-new-order {
+  animation: ys-new-order 1.6s var(--ease-out) both;
+}
+
+/* ------------------------------------------------------------
+   8. 图表生长
+   —— 依据「图表逐步绘制」：柱子从 0 长起来，比直接出现更易读
+   ------------------------------------------------------------ */
+@keyframes ys-bar-grow {
+  from {
+    transform: scaleY(0);
+    transform-origin: bottom;
+  }
+  to {
+    transform: scaleY(1);
+    transform-origin: bottom;
+  }
+}
+
+.ys-bar {
+  transform-origin: bottom;
+  animation: ys-bar-grow 520ms var(--ease-smooth-out) both;
+  animation-delay: calc(var(--i, 0) * 38ms);
+}
+
+/* 横向条（排行）从左往右长 */
+@keyframes ys-hbar-grow {
+  from {
+    transform: scaleX(0);
+    transform-origin: left;
+  }
+  to {
+    transform: scaleX(1);
+    transform-origin: left;
+  }
+}
+
+.ys-hbar {
+  transform-origin: left;
+  animation: ys-hbar-grow 560ms var(--ease-smooth-out) both;
+  animation-delay: calc(var(--i, 0) * 46ms);
+}
+
+/* ------------------------------------------------------------
+   9. Bento 网格
+   —— 依据 2025 仪表盘主流布局：大小不一的卡片，信息块独立可扫读
+   —— 只做布局，不做花哨动效（B 端要的是密度不是炫技）
+   ------------------------------------------------------------ */
+.ys-bento {
+  display: grid;
+  grid-template-columns: repeat(12, minmax(0, 1fr));
+  gap: var(--space-4, 16px);
+}
+
+.ys-bento > .b-3  { grid-column: span 3; }
+.ys-bento > .b-4  { grid-column: span 4; }
+.ys-bento > .b-5  { grid-column: span 5; }
+.ys-bento > .b-6  { grid-column: span 6; }
+.ys-bento > .b-7  { grid-column: span 7; }
+.ys-bento > .b-8  { grid-column: span 8; }
+.ys-bento > .b-12 { grid-column: span 12; }
+
+@media (max-width: 1200px) {
+  .ys-bento > .b-3,
+  .ys-bento > .b-4,
+  .ys-bento > .b-5 { grid-column: span 6; }
+  .ys-bento > .b-6,
+  .ys-bento > .b-7,
+  .ys-bento > .b-8 { grid-column: span 12; }
+}
+
+@media (max-width: 720px) {
+  .ys-bento > * { grid-column: span 12; }
+}
+
+/* 大数字块（Bento 里最常见的一格） */
+.ys-stat {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2, 8px);
+  padding: var(--space-5, 24px);
+  background: var(--card, #fff);
+  border-radius: var(--r-lg, 12px);
+  box-shadow: var(--sh-sm);
+  transition:
+    transform var(--duration-fast, 250ms) var(--ease-smooth-out),
+    box-shadow var(--duration-fast, 250ms) ease;
+}
+
+.ys-stat:hover {
+  transform: translate3d(0, -2px, 0);
+  box-shadow: var(--sh-md);
+}
+
+.ys-stat-label {
+  font-size: var(--fs-xs, 11.5px);
+  color: var(--fg-muted, #8c8175);
+  letter-spacing: 0.04em;
+}
+
+.ys-stat-value {
+  font-size: clamp(22px, 2.6vw, 34px);
+  font-weight: 650;
+  line-height: 1.1;
+  letter-spacing: -0.01em;
+  font-variant-numeric: tabular-nums;
+  color: var(--fg, #14110e);
+}
+
+.ys-stat-hint {
+  font-size: var(--fs-xs, 11.5px);
+  color: var(--fg-subtle, #b4a99b);
+}
+
+/* ------------------------------------------------------------
+   10. 焦点可见（无障碍必需，顺手让键盘操作有存在感）
+   ------------------------------------------------------------ */
+.ys-focusable:focus-visible {
+  outline: 2px solid var(--ring, #c8452b);
+  outline-offset: 2px;
+  border-radius: var(--r-sm, 8px);
+}

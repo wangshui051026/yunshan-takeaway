@@ -95,6 +95,71 @@
                 <groupId>org.springframework.boot</groupId>
                 <artifactId>spring-boot-maven-plugin</artifactId>
             </plugin>
+
+            <!--
+                覆盖率统计（JaCoCo）。
+
+                为什么配它：W8 / W10 两次「本地全绿但 CI 挂 / 代码零覆盖」的教训说明，
+                光看「122 例通过」不足以判断覆盖是否充分。需要有一个可量化的数字，
+                并且让它成为构建的一部分，而不是靠人手动去算。
+
+                用法：
+                    mvn -o test jacoco:report      # 报告在 target/site/jacoco/index.html
+                    mvn -o verify                  # 跑测试 + 检查覆盖率门槛
+
+                门槛设置思路：不追求高数字，只拦「明显没测」的情况。
+                行覆盖 < 50% 说明大量代码根本没被跑到，这个项目不该低于它。
+            -->
+            <plugin>
+                <groupId>org.jacoco</groupId>
+                <artifactId>jacoco-maven-plugin</artifactId>
+                <version>0.8.11</version>
+                <configuration>
+                    <!-- Lombok 生成的 getter/setter 不该计入分母 -->
+                    <excludes>
+                        <exclude>**/entity/**</exclude>
+                        <exclude>**/dto/**</exclude>
+                        <exclude>**/vo/**</exclude>
+                        <exclude>**/config/**</exclude>
+                    </excludes>
+                </configuration>
+                <executions>
+                    <execution>
+                        <id>prepare-agent</id>
+                        <goals>
+                            <goal>prepare-agent</goal>
+                        </goals>
+                    </execution>
+                    <execution>
+                        <id>report</id>
+                        <phase>test</phase>
+                        <goals>
+                            <goal>report</goal>
+                        </goals>
+                    </execution>
+                    <execution>
+                        <id>check-coverage</id>
+                        <phase>verify</phase>
+                        <goals>
+                            <goal>check</goal>
+                        </goals>
+                        <configuration>
+                            <rules>
+                                <rule>
+                                    <element>BUNDLE</element>
+                                    <limits>
+                                        <limit>
+                                            <counter>LINE</counter>
+                                            <value>COVEREDRATIO</value>
+                                            <minimum>0.50</minimum>
+                                        </limit>
+                                    </limits>
+                                </rule>
+                            </rules>
+                        </configuration>
+                    </execution>
+                </executions>
+            </plugin>
         </plugins>
     </build>
 </project>
