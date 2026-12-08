@@ -59,16 +59,19 @@ public class SetmealManageService {
     private final CategoryMapper categoryMapper;
     private final DishStatsMapper dishStatsMapper;
     private final ShoppingCartMapper shoppingCartMapper;
+    private final com.yunshan.user.service.DishQueryService dishQueryService;
 
     public SetmealManageService(SetmealMapper setmealMapper, SetmealDishMapper setmealDishMapper,
                                 DishMapper dishMapper, CategoryMapper categoryMapper,
-                                DishStatsMapper dishStatsMapper, ShoppingCartMapper shoppingCartMapper) {
+                                DishStatsMapper dishStatsMapper, ShoppingCartMapper shoppingCartMapper,
+                                com.yunshan.user.service.DishQueryService dishQueryService) {
         this.setmealMapper = setmealMapper;
         this.setmealDishMapper = setmealDishMapper;
         this.dishMapper = dishMapper;
         this.categoryMapper = categoryMapper;
         this.dishStatsMapper = dishStatsMapper;
         this.shoppingCartMapper = shoppingCartMapper;
+        this.dishQueryService = dishQueryService;
     }
 
     /** 列表：按分类 + 关键字过滤，分类聚在前。 */
@@ -135,6 +138,7 @@ public class SetmealManageService {
         replaceItems(setmeal.getId(), items);
         log.info("新增套餐 id={} name={} price={} items={}", setmeal.getId(), setmeal.getName(),
                 setmeal.getPrice(), items.size());
+        evictMenu();
         return detail(setmeal.getId());
     }
 
@@ -161,6 +165,7 @@ public class SetmealManageService {
         // 内含菜品全量替换（DTO 里 @NotEmpty，所以这里一定是完整的一份）
         replaceItems(id, items);
         log.info("编辑套餐 id={} name={} items={}", id, setmeal.getName(), items.size());
+        evictMenu();
         return detail(id);
     }
 
@@ -174,6 +179,7 @@ public class SetmealManageService {
         setmeal.setStatus(status);
         setmealMapper.updateById(setmeal);
         log.info("套餐 {} → {}", id, status == 1 ? "起售" : "停售");
+        evictMenu();
         return detail(id);
     }
 
@@ -191,6 +197,7 @@ public class SetmealManageService {
         int cleared = shoppingCartMapper.delete(
                 new LambdaQueryWrapper<ShoppingCart>().eq(ShoppingCart::getSetmealId, id));
         log.info("删除套餐 id={} name={}，清理购物车 {} 行", id, setmeal.getName(), cleared);
+        evictMenu();
     }
 
     // ---------------- 内部 ----------------
@@ -402,4 +409,22 @@ public class SetmealManageService {
         String trimmed = value.trim();
         return trimmed.isEmpty() ? null : trimmed;
     }
+
+    /**
+     * 让顾客端菜单缓存立刻失效。
+     *
+     * <p>菜品的任何写操作（新增/编辑/上下架/删除）都会改变菜单内容，
+     * 而菜单有 60 秒缓存兜底。不主动失效的话，商家改完一道菜要等一分钟
+     * 才在顾客端看到 —— 演示时这一分钟最难熬。直接调 DishQueryService
+     * 而不是自己拼 Redis 键：键的定义只能有一处，否则改名就漏。
+     */
+    private void evictMenu() {
+        try {
+            dishQueryService.evictMenuCache();
+        } catch (Exception e) {
+            // 失效失败不能影响写操作本身 —— 最多等 TTL 自然过期
+            log.warn("菜单缓存失效失败，等 TTL 自然过期：{}", e.getMessage());
+        }
+    }
+
 }

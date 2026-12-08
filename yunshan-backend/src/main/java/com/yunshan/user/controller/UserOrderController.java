@@ -2,6 +2,7 @@ package com.yunshan.user.controller;
 
 import com.yunshan.common.interceptor.AuthInterceptor;
 import com.yunshan.common.result.Result;
+import com.yunshan.common.vo.CursorPage;
 import com.yunshan.user.dto.OrderSubmitDTO;
 import com.yunshan.user.dto.PayDTO;
 import com.yunshan.user.entity.Order;
@@ -57,10 +58,41 @@ public class UserOrderController {
         return Result.ok(userOrderService.cancel(userId, id));
     }
 
+    /**
+     * 我的订单（游标分页）。
+     *
+     * @param status 支持单个（{@code status=2}）或逗号分隔多个（{@code status=3,4}）。
+     *               小程序「进行中」要同时看已接单与派送中，单值表达不了；
+     *               让后端一次查完，比前端发两次请求再合并更正确（合并会打乱游标顺序）。
+     */
     @GetMapping("/list")
-    public Result<List<Order>> list(@RequestAttribute(AuthInterceptor.ATTR_USER_ID) Long userId,
-                                    @RequestParam(required = false) Integer status) {
-        return Result.ok(userOrderService.list(userId, status));
+    public Result<CursorPage<Order>> list(@RequestAttribute(AuthInterceptor.ATTR_USER_ID) Long userId,
+                                          @RequestParam(required = false) String status,
+                                          @RequestParam(required = false) String cursor,
+                                          @RequestParam(required = false) Integer size) {
+        java.util.List<Integer> statuses = parseStatusList(status);
+        return Result.ok(userOrderService.list(userId, statuses, cursor, size));
+    }
+
+    /** "3,4" → [3, 4]；空/非法值一律当「不筛」。 */
+    private java.util.List<Integer> parseStatusList(String status) {
+        if (status == null || status.trim().isEmpty()) {
+            return java.util.Collections.emptyList();
+        }
+        java.util.List<Integer> list = new java.util.ArrayList<>();
+        for (String part : status.split(",")) {
+            String t = part.trim();
+            if (t.isEmpty()) {
+                continue;
+            }
+            try {
+                list.add(Integer.parseInt(t));
+            } catch (NumberFormatException e) {
+                throw new com.yunshan.common.exception.BusinessException(
+                        com.yunshan.common.result.ErrorCode.PARAM_ERROR, "订单状态参数不合法");
+            }
+        }
+        return list;
     }
 
     @GetMapping("/{id}")

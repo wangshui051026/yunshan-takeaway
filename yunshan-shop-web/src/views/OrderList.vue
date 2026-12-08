@@ -411,9 +411,13 @@ export default {
       } else {
         this.loading = true
       }
-      return listOrders(null)
-        .then(data => {
-          const next = data || []
+      // 商家工作台是「实时看板」，只需要最近的一批订单，不需要无限翻页 ——
+      // 找历史单该去后台的「订单监控」（那边有完整分页与关键字搜索）。
+      // 取 50 条足够覆盖当天所有待处理单，还比原来硬编码的 200 条更省。
+      return listOrders({ size: 50 })
+        .then(page => {
+          // 后端已改成游标分页：{items, nextCursor, hasMore}
+          const next = (page && page.items) || []
           // 轮询时如果订单集合与状态都没变，跳过重新渲染（10 秒一次，避免无意义 diff）
           const signature = next.map(o => o.id + ':' + o.status + ':' + o.amount).join('|')
           if (signature !== this.lastSignature) {

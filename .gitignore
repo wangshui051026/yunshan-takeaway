@@ -58,3 +58,6 @@ NUL
 
 # ===== 小程序预览临时产物（tools/mp_preview.py 生成，可再生）=====
 .mp-preview/
+
+# ===== 运行时截图临时目录 =====
+.shots/

@@ -1,6 +1,9 @@
 package com.yunshan.shop.controller;
 
+import com.yunshan.common.exception.BusinessException;
+import com.yunshan.common.result.ErrorCode;
 import com.yunshan.common.result.Result;
+import com.yunshan.common.vo.CursorPage;
 import com.yunshan.shop.service.ShopOrderService;
 import com.yunshan.user.entity.Order;
 import org.springframework.web.bind.annotation.GetMapping;
@@ -26,9 +29,37 @@ public class ShopOrderController {
         this.shopOrderService = shopOrderService;
     }
 
+    /**
+     * 订单列表（游标分页）。
+     *
+     * @param status 支持单个或逗号分隔多个（{@code status=3,4}）——
+     *               商家最常看的是「进行中」，那是 3+4 两个状态。
+     */
     @GetMapping("/list")
-    public Result<List<Order>> list(@RequestParam(required = false) Integer status) {
-        return Result.ok(shopOrderService.list(status));
+    public Result<CursorPage<Order>> list(@RequestParam(required = false) String status,
+                                          @RequestParam(required = false) String cursor,
+                                          @RequestParam(required = false) Integer size) {
+        return Result.ok(shopOrderService.list(parseStatusList(status), cursor, size));
+    }
+
+    /** "3,4" → [3, 4]；空/非法值一律当「不筛」。 */
+    private java.util.List<Integer> parseStatusList(String status) {
+        if (status == null || status.trim().isEmpty()) {
+            return java.util.Collections.emptyList();
+        }
+        java.util.List<Integer> list = new java.util.ArrayList<>();
+        for (String part : status.split(",")) {
+            String t = part.trim();
+            if (t.isEmpty()) {
+                continue;
+            }
+            try {
+                list.add(Integer.parseInt(t));
+            } catch (NumberFormatException e) {
+                throw new BusinessException(ErrorCode.PARAM_ERROR, "订单状态参数不合法");
+            }
+        }
+        return list;
     }
 
     @GetMapping("/{id}")

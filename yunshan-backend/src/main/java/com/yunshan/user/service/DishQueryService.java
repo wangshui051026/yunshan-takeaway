@@ -1,6 +1,7 @@
 package com.yunshan.user.service;
 
 import com.baomidou.mybatisplus.core.conditions.query.LambdaQueryWrapper;
+import com.yunshan.common.cache.CacheAsideReader;
 import com.yunshan.common.exception.BusinessException;
 import com.yunshan.common.result.ErrorCode;
 import com.yunshan.shop.entity.Category;
@@ -12,6 +13,7 @@ import com.yunshan.shop.service.FlavorService;
 import com.yunshan.user.dto.DishRatingDTO;
 import com.yunshan.user.vo.DishVO;
 import com.yunshan.user.vo.MenuCategoryVO;
+import com.yunshan.user.vo.MenuSnapshot;
 import com.yunshan.user.vo.SetmealVO;
 import org.springframework.stereotype.Service;
 
@@ -34,24 +36,66 @@ public class DishQueryService {
 
     private static final int CATEGORY_TYPE_DISH = 1;
 
+    /** 菜单缓存键。顾客端所有用户看到的是同一份菜单，所以不带 userId。 */
+    public static final String MENU_CACHE_KEY = "yunshan:menu:all";
+
+    /**
+     * 菜单缓存 60 秒。
+     *
+     * <p>为什么是 60 秒而不是更长：商家改完菜品要「立刻」在顾客菜单上看到，
+     * 演示时改一道菜停售再刷新小程序，不能等 10 分钟。60 秒是「省掉绝大多数
+     * 重复查询」和「改动能及时生效」之间的折中 —— 而且商家侧的写操作会主动
+     * 失效这个键（见 {@link #evictMenuCache()}），TTL 只是兜底。
+     */
+    private static final java.time.Duration MENU_TTL = java.time.Duration.ofSeconds(60);
+
     private final CategoryMapper categoryMapper;
     private final DishMapper dishMapper;
     private final ReviewService reviewService;
     private final FlavorService flavorService;
     private final SetmealQueryService setmealQueryService;
+    private final CacheAsideReader cacheAsideReader;
 
     public DishQueryService(CategoryMapper categoryMapper, DishMapper dishMapper,
                             ReviewService reviewService, FlavorService flavorService,
-                            SetmealQueryService setmealQueryService) {
+                            SetmealQueryService setmealQueryService,
+                            CacheAsideReader cacheAsideReader) {
         this.categoryMapper = categoryMapper;
         this.dishMapper = dishMapper;
         this.reviewService = reviewService;
         this.flavorService = flavorService;
         this.setmealQueryService = setmealQueryService;
+        this.cacheAsideReader = cacheAsideReader;
     }
 
-    /** 菜单：仅返回启用分类、起售菜品与起售套餐，按 sort 升序。 */
-    public List<MenuCategoryVO> menu() {
+    /**
+     * 菜单（带 60 秒缓存）。
+     *
+     * <p>原来每次请求都做「查分类 + 查菜品 + 评分聚合 + 口味分组 + 查套餐」五件事，
+     * 21 道菜时无感，菜品上百就会明显拖慢首屏。菜单是典型的读多写少、且所有用户
+     * 看到同一份的数据，最适合做缓存。
+     *
+     * <p>返回类型是 List，Jackson 反序列化需要具体类型，所以用一个包装类承载
+     * （直接 {@code List<MenuCategoryVO>.class} 在运行时拿不到泛型）。实际取用时
+     * 用 TypeReference 也能做，但包装类对调试更友好，缓存里存的内容一眼能看懂。
+     */
+    public java.util.List<MenuCategoryVO> menu() {
+        MenuSnapshot snapshot = cacheAsideReader.get(
+                MENU_CACHE_KEY, MENU_TTL, MenuSnapshot.class, this::buildMenuSnapshot);
+        return snapshot == null ? java.util.Collections.emptyList() : snapshot.getCategories();
+    }
+
+    /** 商家改完菜品/套餐后调用，让顾客下次进菜单立刻看到新数据。 */
+    public void evictMenuCache() {
+        cacheAsideReader.evict(MENU_CACHE_KEY);
+    }
+
+    private MenuSnapshot buildMenuSnapshot() {
+        return new MenuSnapshot(buildMenu());
+    }
+
+    /** 真正干活的方法：查分类 + 查菜品 + 评分聚合 + 口味分组 + 查套餐。 */
+    private List<MenuCategoryVO> buildMenu() {
         List<Category> categories = categoryMapper.selectList(
                 new LambdaQueryWrapper<Category>()
                         .eq(Category::getStatus, 1)

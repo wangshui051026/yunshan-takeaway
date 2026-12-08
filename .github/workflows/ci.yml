@@ -1,0 +1,81 @@
+name: CI
+
+# 为什么只跑后端测试：
+# 三个端的构建成本差太多 —— 后端 119 个用例 40 秒；两个 Vue 前端要 npm install
+# 好几分钟，而它们的正确性主要靠人工看页面（这个项目的 UI 变化很频繁，
+# 快照测试反而会天天红）。所以 CI 只守住「后端逻辑不许退化」这条线。
+#
+# 需要真实 MySQL + Redis：测试用的是真实数据库，不 mock MyBatis，
+# 这样才能测出 CAS 并发、唯一索引、逻辑删除这些只有真库才有的行为。
+
+on:
+  push:
+    branches: [ master ]
+  pull_request:
+    branches: [ master ]
+  workflow_dispatch:
+
+jobs:
+  backend-test:
+    runs-on: ubuntu-latest
+
+    services:
+      mysql:
+        image: mysql:8.0
+        env:
+          MYSQL_ROOT_PASSWORD: '123456'
+          MYSQL_DATABASE: yunshan
+        ports:
+          - 3306:3306
+        options: >-
+          --health-cmd="mysqladmin ping -h 127.0.0.1 -uroot -p123456"
+          --health-interval=10s
+          --health-timeout=5s
+          --health-retries=10
+          --character-set-server=utf8mb4
+          --collation-server=utf8mb4_0900_ai_ci
+
+      redis:
+        image: redis:5
+        ports:
+          - 6379:6379
+
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Set up JDK 8
+        uses: actions/setup-java@v4
+        with:
+          java-version: '8'
+          distribution: 'temurin'
+          cache: maven
+
+      - name: Build schema + demo data
+        run: |
+          # schema.sql 自带 DROP DATABASE IF EXISTS，所以先建库
+          mysql -h 127.0.0.1 -uroot -p123456 --default-character-set=utf8mb4 \
+            < yunshan-backend/src/main/resources/db/schema.sql
+          mysql -h 127.0.0.1 -uroot -p123456 --default-character-set=utf8mb4 yunshan \
+            < yunshan-backend/src/main/resources/db/demo_data.sql
+
+      - name: Run tests
+        working-directory: yunshan-backend
+        # 三件事：
+        # 1) 覆盖上传目录 —— application.yml 里写死了本机 D:/ 路径，CI 上没有，
+        #    上传测试会找不到目录（不影响本用例，但日志里一堆 warn 很难看）
+        # 2) --tests 跑全部，-B 让日志线性输出（方便看失败点）
+        # 3) sms.require-issue=false 与 application-dev 保持一致，否则
+        #    测试要先取验证码才能登录
+        run: |
+          mkdir -p "$RUNNER_TEMP/uploads"
+          mvn -B test \
+            -Dyunshan.image.upload-dir="$RUNNER_TEMP/uploads" \
+            -Dyunshan.sms.require-issue=false
+
+      - name: Upload test reports
+        if: failure()
+        uses: actions/upload-artifact@v4
+        with:
+          name: surefire-reports
+          path: yunshan-backend/target/surefire-reports/
+          retention-days: 7

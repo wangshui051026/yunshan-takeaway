@@ -55,11 +55,13 @@ public class DishManageService {
     private final ShoppingCartMapper shoppingCartMapper;
     private final FlavorService flavorService;
     private final ObjectMapper objectMapper;
+    private final com.yunshan.user.service.DishQueryService dishQueryService;
 
     public DishManageService(DishMapper dishMapper, CategoryMapper categoryMapper,
                             DishFlavorMapper dishFlavorMapper, DishStatsMapper dishStatsMapper,
                             ShoppingCartMapper shoppingCartMapper, FlavorService flavorService,
-                            ObjectMapper objectMapper) {
+                            ObjectMapper objectMapper,
+                            com.yunshan.user.service.DishQueryService dishQueryService) {
         this.dishMapper = dishMapper;
         this.categoryMapper = categoryMapper;
         this.dishFlavorMapper = dishFlavorMapper;
@@ -67,6 +69,7 @@ public class DishManageService {
         this.shoppingCartMapper = shoppingCartMapper;
         this.flavorService = flavorService;
         this.objectMapper = objectMapper;
+        this.dishQueryService = dishQueryService;
     }
 
     /** 列表：按分类名 + 关键字过滤，按 分类排序 → 菜品排序 → id 排。 */
@@ -121,6 +124,7 @@ public class DishManageService {
 
         saveFlavors(dish.getId(), dto.getFlavors());
         log.info("新增菜品 id={} name={} price={}", dish.getId(), dish.getName(), dish.getPrice());
+        evictMenu();
         return detail(dish.getId());
     }
 
@@ -148,6 +152,7 @@ public class DishManageService {
             saveFlavors(id, dto.getFlavors());
         }
         log.info("编辑菜品 id={} name={}", id, dish.getName());
+        evictMenu();
         return detail(id);
     }
 
@@ -161,6 +166,8 @@ public class DishManageService {
         dish.setStatus(status);
         dishMapper.updateById(dish);
         log.info("菜品 {} → {}", id, status == 1 ? "起售" : "停售");
+        // 停售/起售必须立刻反映到顾客菜单，不能等 60 秒 TTL
+        evictMenu();
         return detail(id);
     }
 
@@ -180,6 +187,7 @@ public class DishManageService {
         int cleared = shoppingCartMapper.delete(
                 new LambdaQueryWrapper<ShoppingCart>().eq(ShoppingCart::getDishId, id));
         log.info("删除菜品 id={} name={}，清理购物车 {} 行", id, dish.getName(), cleared);
+        evictMenu();
     }
 
     // ---------------- 内部 ----------------
@@ -288,4 +296,22 @@ public class DishManageService {
         String trimmed = value.trim();
         return trimmed.isEmpty() ? null : trimmed;
     }
+
+    /**
+     * 让顾客端菜单缓存立刻失效。
+     *
+     * <p>菜品的任何写操作（新增/编辑/上下架/删除）都会改变菜单内容，
+     * 而菜单有 60 秒缓存兜底。不主动失效的话，商家改完一道菜要等一分钟
+     * 才在顾客端看到 —— 演示时这一分钟最难熬。直接调 DishQueryService
+     * 而不是自己拼 Redis 键：键的定义只能有一处，否则改名就漏。
+     */
+    private void evictMenu() {
+        try {
+            dishQueryService.evictMenuCache();
+        } catch (Exception e) {
+            // 失效失败不能影响写操作本身 —— 最多等 TTL 自然过期
+            log.warn("菜单缓存失效失败，等 TTL 自然过期：{}", e.getMessage());
+        }
+    }
+
 }

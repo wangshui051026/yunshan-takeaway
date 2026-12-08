@@ -20,6 +20,8 @@ import com.yunshan.user.dto.OrderSubmitDTO;
 import com.yunshan.user.entity.AddressBook;
 import com.yunshan.user.entity.Order;
 import com.yunshan.user.entity.OrderDetail;
+import com.yunshan.common.util.CursorUtils;
+import com.yunshan.common.vo.CursorPage;
 import com.yunshan.user.mapper.OrderDetailMapper;
 import com.yunshan.user.mapper.OrderMapper;
 import com.yunshan.user.vo.OrderSubmitVO;
@@ -37,8 +39,7 @@ import java.math.BigDecimal;
 import java.time.LocalDateTime;
 import java.time.format.DateTimeFormatter;
 import java.util.ArrayList;
-import java.util.LinkedHashMap;
-import java.util.List;
+import java.util.LinkedHashMap;import java.util.List;
 import java.util.Map;
 import java.util.concurrent.ThreadLocalRandom;
 
@@ -257,16 +258,52 @@ public class UserOrderService {
                 order.getAmount(), OrderStatus.PENDING_ACCEPT, false);
     }
 
-    public List<Order> list(Long userId, Integer status) {
-        LambdaQueryWrapper<Order> query = new LambdaQueryWrapper<Order>()
-                .eq(Order::getUserId, userId)
-                .orderByDesc(Order::getOrderTime)
-                // 上限 200 条：前端当前只做列表展示，分页留到 W3
-                .last("LIMIT 200");
-        if (status != null) {
-            query.eq(Order::getStatus, status);
+    /**
+     * 我的订单（游标分页）。
+     *
+     * <p>原来这里是 {@code LIMIT 200} 硬上限 —— 订单超过 200 笔后，
+     * 更早的订单在前端<b>静默消失</b>，不报错、就是看不到。这是最危险的一类缺陷：
+     * 用户会以为系统丢了数据，而日志里什么都没有。
+     *
+     * <p>改成游标分页后：不设总量上限，但每次只取一页，翻多少有多少。
+     *
+     * @param statuses 状态集合（可空）。小程序「进行中」要同时看 3 已接单和 4 派送中，
+     *                 单个 status 参数表达不了；用集合比让前端发两次请求再合并更正确
+     *                 —— 合并会打乱游标顺序。
+     * @param cursor   上一页返回的 nextCursor；首次不传
+     */
+    public CursorPage<Order> list(Long userId, java.util.Collection<Integer> statuses,
+                                 String cursor, Integer size) {
+        int pageSize = CursorUtils.normalizeSize(size);
+        CursorUtils.Cursor c = CursorUtils.decode(cursor);
+
+        LambdaQueryWrapper<Order> query = new LambdaQueryWrapper<Order>().eq(Order::getUserId, userId);
+        if (statuses != null && !statuses.isEmpty()) {
+            query.in(Order::getStatus, statuses);
         }
-        return orderMapper.selectList(query);
+        if (c != null) {
+            // 严格「早于」游标点；同一毫秒内靠 id 兜住顺序，避免重复或漏单
+            query.and(w -> w
+                    .lt(Order::getOrderTime, c.asTimestamp())
+                    .or(w2 -> w2.eq(Order::getOrderTime, c.asTimestamp()).lt(Order::getId, c.getId())));
+        }
+        // 多取一条用来判断「还有没有下一页」，比额外 count(*) 便宜
+        query.orderByDesc(Order::getOrderTime).orderByDesc(Order::getId)
+                .last("LIMIT " + (pageSize + 1));
+
+        List<Order> rows = orderMapper.selectList(query);
+        boolean hasMore = rows.size() > pageSize;
+        if (hasMore) {
+            rows = rows.subList(0, pageSize);
+        }
+        String next = null;
+        if (hasMore && !rows.isEmpty()) {
+            Order last = rows.get(rows.size() - 1);
+            next = CursorUtils.encode(
+                    last.getOrderTime().atZone(java.time.ZoneId.systemDefault()).toInstant().toEpochMilli(),
+                    last.getId());
+        }
+        return new CursorPage<>(rows, next, hasMore);
     }
 
     /**

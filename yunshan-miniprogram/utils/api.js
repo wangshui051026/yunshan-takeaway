@@ -96,8 +96,19 @@ export function cancelOrder (orderId) {
   return request('/user/order/' + orderId + '/cancel', { method: 'POST' })
 }
 
-export function getOrders (status) {
-  const query = status ? ('?status=' + status) : ''
+/**
+ * 我的订单（游标分页）。
+ *
+ * 原来的 `/order/list` 一次性返回最多 200 条，第 201 笔之后的老订单会静默消失。
+ * 现在返回 `{items, nextCursor, hasMore}`：首次不传 cursor，之后把上一页的
+ * nextCursor 原样带回来 —— 前端不要解析游标内容。
+ */
+export function getOrders (status, cursor, size) {
+  const parts = []
+  if (status) parts.push('status=' + status)
+  if (cursor) parts.push('cursor=' + encodeURIComponent(cursor))
+  if (size) parts.push('size=' + size)
+  const query = parts.length ? ('?' + parts.join('&')) : ''
   return request('/user/order/list' + query)
 }
 

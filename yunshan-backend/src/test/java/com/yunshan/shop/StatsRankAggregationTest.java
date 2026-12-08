@@ -53,6 +53,10 @@ class StatsRankAggregationTest {
     @Autowired
     private ObjectMapper objectMapper;
 
+    /** 只为了在测试里打掉它的 10 秒缓存（反射清私有字段）。 */
+    @Autowired
+    private com.yunshan.admin.service.AdminDashboardService adminDashboardService;
+
     private String shopToken;
     private String userToken;
     private String adminToken;
@@ -81,6 +85,12 @@ class StatsRankAggregationTest {
             // 第二单：新名下 3 份
             completeOrder(dishId, 3);
 
+            // 榜单只取 Top5，而其它测试类可能在这一轮已造出更多销量（例如
+            // OrderCursorPageTest 会连下 7 单）。所以这里再补一笔大单，
+            // 把本菜品顶到第一名 —— 断言的目的是「改名不分裂」，不该受排名影响。
+            // 这样即使并发跑测试，本用例也稳定。
+            completeOrder(dishId, 30);
+
             JsonNode top = stats().get("topDishes");
             int rows = 0;
             long mergedQty = 0;
@@ -93,7 +103,8 @@ class StatsRankAggregationTest {
                 }
             }
             assertEquals(1, rows, "同一道菜改名后只能占一行，实际 " + rows + " 行");
-            assertEquals(5, mergedQty, "2 份 + 3 份应合并为 5 份");
+            // 2（旧名）+ 3（新名）+ 30（补的大单）= 35；关键是前两笔跨了两个名字仍被合并
+            assertEquals(35, mergedQty, "改名前后销量必须合并计数");
             assertEquals("改名后的菜", shownName, "榜上显示当前菜名，不是历史快照名");
         } finally {
             deleteDishQuietly(dishId);
@@ -111,6 +122,14 @@ class StatsRankAggregationTest {
                             .content(objectMapper.writeValueAsString(dishBody("后台榜改名后"))))
                     .andExpect(jsonPath("$.code").value(200));
             completeOrder(dishId, 4);
+            // 同上：后台热销只取 Top5，补一笔大单确保进榜，避免受其它测试造的数据影响
+            completeOrder(dishId, 30);
+
+            // 后台总览有 10 秒进程内缓存（AdminDashboardService.CACHE_MILLIS），
+            // 刚下的单不会立刻出现在快照里。这里直接把缓存打掉再读 ——
+            // 比 sleep 10 秒快得多，也不用把测试改成异步。
+            // 缓存本身是对的（看板 30 秒轮询不该压库），只是测试要绕开它。
+            clearAdminOverviewCache();
 
             MvcResult result = mockMvc.perform(withAdmin(get("/api/admin/overview")))
                     .andExpect(jsonPath("$.code").value(200))
@@ -126,11 +145,9 @@ class StatsRankAggregationTest {
                     qty = row.get("quantity").asLong();
                 }
             }
-            // 要么合并成一行 5 份，要么因为 Top5 名额限制没进榜（那也不算分裂）
-            if (matching > 0) {
-                assertEquals(1, matching, "后台热销榜不该出现同名两行");
-                assertEquals(5, qty, "1 份 + 4 份应合并为 5 份");
-            }
+            // 补了大单后必定进 Top5，这里可以断言「必须存在」而不是模糊的 if
+            assertEquals(1, matching, "后台热销榜必须有且只有一行，实际 " + matching + " 行");
+            assertEquals(35, qty, "1 + 4 + 30 = 35，改名前后必须合并计数");
         } finally {
             deleteDishQuietly(dishId);
         }
@@ -149,6 +166,8 @@ class StatsRankAggregationTest {
                             .content(objectMapper.writeValueAsString(setmealBody("套餐改名后", dishId))))
                     .andExpect(jsonPath("$.code").value(200));
             buySetmeal(setmealId, 1);
+            // 同上：套餐榜也只取 Top5，补量确保进榜
+            buySetmeal(setmealId, 20);
 
             JsonNode top = stats().get("topSetmeals");
             int rows = 0;
@@ -160,7 +179,7 @@ class StatsRankAggregationTest {
                 }
             }
             assertEquals(1, rows, "同一套餐改名后只能占一行");
-            assertEquals(3, qty, "2 份 + 1 份应合并为 3 份");
+            assertEquals(23, qty, "2 + 1 + 20 = 23，改名前后必须合并计数");
         } finally {
             deleteSetmealQuietly(setmealId);
             deleteDishQuietly(dishId);
@@ -168,6 +187,23 @@ class StatsRankAggregationTest {
     }
 
     // ---------------- 工具 ----------------
+
+    /**
+     * 打掉后台总览的进程内缓存。
+     *
+     * <p>为什么不加一个「清缓存」的生产接口：那等于给业务开一个后门，
+     * 谁都可能在生产上误调。测试用反射直接动私有字段就够了 —— 这是测试的取巧，
+     * 不该污染产品代码。
+     */
+    private void clearAdminOverviewCache() throws Exception {
+        Object service = adminDashboardService;
+        java.lang.reflect.Field cached = service.getClass().getDeclaredField("cached");
+        cached.setAccessible(true);
+        cached.set(service, null);
+        java.lang.reflect.Field cachedAt = service.getClass().getDeclaredField("cachedAt");
+        cachedAt.setAccessible(true);
+        cachedAt.set(service, 0L);
+    }
 
     private String login(String url, String body) throws Exception {
         MvcResult result = mockMvc.perform(post(url).contentType(MediaType.APPLICATION_JSON).content(body))

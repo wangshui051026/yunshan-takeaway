@@ -4,6 +4,8 @@ import com.baomidou.mybatisplus.core.conditions.query.LambdaQueryWrapper;
 import com.yunshan.common.constant.OrderStatus;
 import com.yunshan.common.exception.BusinessException;
 import com.yunshan.common.result.ErrorCode;
+import com.yunshan.common.util.CursorUtils;
+import com.yunshan.common.vo.CursorPage;
 import com.yunshan.user.entity.Order;
 import com.yunshan.user.entity.OrderDetail;
 import com.yunshan.user.mapper.OrderDetailMapper;
@@ -32,14 +34,43 @@ public class ShopOrderService {
         this.orderDetailMapper = orderDetailMapper;
     }
 
-    public List<Order> list(Integer status) {
-        LambdaQueryWrapper<Order> query = new LambdaQueryWrapper<Order>()
-                .orderByDesc(Order::getOrderTime)
-                .last("LIMIT 200");
-        if (status != null) {
-            query.eq(Order::getStatus, status);
+    /**
+     * 订单列表（游标分页）。
+     *
+     * <p>与用户端同一套游标逻辑：原来 {@code LIMIT 200} 会让老订单静默消失，
+     * 商家找两周前的单会以为系统丢数据。
+     *
+     * @param statuses 状态集合（可空）——商家「进行中」是 3+4 两个状态
+     */
+    public CursorPage<Order> list(java.util.Collection<Integer> statuses, String cursor, Integer size) {
+        int pageSize = CursorUtils.normalizeSize(size);
+        CursorUtils.Cursor c = CursorUtils.decode(cursor);
+
+        LambdaQueryWrapper<Order> query = new LambdaQueryWrapper<>();
+        if (statuses != null && !statuses.isEmpty()) {
+            query.in(Order::getStatus, statuses);
         }
-        return orderMapper.selectList(query);
+        if (c != null) {
+            query.and(w -> w
+                    .lt(Order::getOrderTime, c.asTimestamp())
+                    .or(w2 -> w2.eq(Order::getOrderTime, c.asTimestamp()).lt(Order::getId, c.getId())));
+        }
+        query.orderByDesc(Order::getOrderTime).orderByDesc(Order::getId)
+                .last("LIMIT " + (pageSize + 1));
+
+        List<Order> rows = orderMapper.selectList(query);
+        boolean hasMore = rows.size() > pageSize;
+        if (hasMore) {
+            rows = rows.subList(0, pageSize);
+        }
+        String next = null;
+        if (hasMore && !rows.isEmpty()) {
+            Order last = rows.get(rows.size() - 1);
+            next = CursorUtils.encode(
+                    last.getOrderTime().atZone(java.time.ZoneId.systemDefault()).toInstant().toEpochMilli(),
+                    last.getId());
+        }
+        return new CursorPage<>(rows, next, hasMore);
     }
 
     public Map<String, Object> detail(Long orderId) {
