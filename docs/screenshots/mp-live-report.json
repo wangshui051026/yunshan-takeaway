@@ -1,0 +1,109 @@
+[
+  {
+    "name": "连接自动化端口 9421",
+    "ok": true
+  },
+  {
+    "name": "启动落在登录页 pages/login/login",
+    "ok": true,
+    "detail": "pages/login/login"
+  },
+  {
+    "name": "登录页 data 有手机号/验证码字段",
+    "ok": true,
+    "detail": "keys=phone,code,loading,counting,seconds,__webviewId__"
+  },
+  {
+    "name": "点了获取验证码",
+    "ok": true
+  },
+  {
+    "name": "点了登录按钮",
+    "ok": true
+  },
+  {
+    "name": "登录成功进入菜单页 pages/menu/menu",
+    "ok": true,
+    "detail": "pages/menu/menu"
+  },
+  {
+    "name": "菜单页有 categories 且非空",
+    "ok": true,
+    "detail": "len=7"
+  },
+  {
+    "name": "菜单页有门店信息 shop.distanceKm",
+    "ok": true,
+    "detail": "{\"shopName\":\"云膳小馆（科技园店）\",\"address\":\"广东省深圳市南山区科技园南路 8 号\",\"latitude\":22.540501,\"longitude\":113.934457,\"distanceKm\":1.2,\"de"
+  },
+  {
+    "name": "当前分类有菜品/套餐混排",
+    "ok": true,
+    "detail": "items=4"
+  },
+  {
+    "name": "切换分类后 activeIndex 变化",
+    "ok": true,
+    "detail": "activeIndex=1"
+  },
+  {
+    "name": "「选规格」能进菜品详情 pages/dish/dish",
+    "ok": true,
+    "detail": "pages/dish/dish"
+  },
+  {
+    "name": "菜品详情有 flavorGroups（口味分组，dish.js 的读法）",
+    "ok": true,
+    "detail": "flavorGroups=[{\"name\":\"辣度\",\"values\":[\"不辣\",\"微辣\",\"中辣\",\"重辣\"],\"required\":true}]"
+  },
+  {
+    "name": "口味分组带 name 与可选项",
+    "ok": true,
+    "detail": "{\"name\":\"辣度\",\"values\":[\"不辣\",\"微辣\",\"中辣\",\"重辣\"],\"required\":true}"
+  },
+  {
+    "name": "点「＋」加购后购物车数字变正",
+    "ok": true,
+    "detail": "cart={\"totalNumber\":1,\"totalAmountText\":\"26.00\"}"
+  },
+  {
+    "name": "购物车金额能算成两位小数",
+    "ok": true,
+    "detail": "totalAmountText=26.00"
+  },
+  {
+    "name": "切到购物车 tab",
+    "ok": true,
+    "detail": "pages/cart/cart"
+  },
+  {
+    "name": "购物车页有 items",
+    "ok": true,
+    "detail": "len=1"
+  },
+  {
+    "name": "购物车页有默认地址（下单前置）",
+    "ok": true,
+    "detail": "{\"id\":1,\"consignee\":\"李小雨\",\"phone\":\"13800138000\",\"label\":\"公司\",\"fullAddress\":\"广东省深圳市南山区科技园南路 8 号 3 栋 5"
+  },
+  {
+    "name": "切到订单 tab",
+    "ok": true,
+    "detail": "pages/orders/orders"
+  },
+  {
+    "name": "订单页有列表数据",
+    "ok": true,
+    "detail": "len=6"
+  },
+  {
+    "name": "订单卡片能进详情 pages/order/order",
+    "ok": true,
+    "detail": "pages/order/order"
+  },
+  {
+    "name": "地址页能打开 pages/address/address",
+    "ok": true,
+    "detail": "pages/address/address"
+  }
+]

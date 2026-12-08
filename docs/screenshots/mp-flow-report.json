@@ -1,0 +1,122 @@
+[
+  {
+    "name": "模拟器里已有登录 token",
+    "ok": true,
+    "detail": ""
+  },
+  {
+    "name": "回到菜单页",
+    "ok": true,
+    "detail": "pages/menu/menu"
+  },
+  {
+    "name": "加购后购物车数字 > 0",
+    "ok": true,
+    "detail": "{\"totalNumber\":1,\"totalAmountText\":\"26.00\"}"
+  },
+  {
+    "name": "购物车有 items",
+    "ok": true,
+    "detail": "len=1"
+  },
+  {
+    "name": "购物车有收货地址",
+    "ok": true,
+    "detail": "{\"id\":1,\"consignee\":\"李小雨\",\"phone\":\"13800138000\",\"label\":\"公司\",\"fullAddress\":\"广东省深"
+  },
+  {
+    "name": "点了提交订单",
+    "ok": true
+  },
+  {
+    "name": "提交后自动跳到订单详情 pages/order/order",
+    "ok": true,
+    "detail": "pages/order/order"
+  },
+  {
+    "name": "后端真的产生了新订单",
+    "ok": true,
+    "detail": "id=16"
+  },
+  {
+    "name": "详情页 order.id 与新单一致",
+    "ok": true,
+    "detail": "page=16 api=16"
+  },
+  {
+    "name": "新单初始状态是待付款（canPay=true）",
+    "ok": true,
+    "detail": "canPay=true"
+  },
+  {
+    "name": "详情页有明细与流程记录",
+    "ok": true,
+    "detail": "details=1 steps=4"
+  },
+  {
+    "name": "点了立即支付",
+    "ok": true
+  },
+  {
+    "name": "支付后后端状态是 2（待接单）",
+    "ok": true,
+    "detail": "status=2 statusText=待接单"
+  },
+  {
+    "name": "商家登录",
+    "ok": true
+  },
+  {
+    "name": "商家接单",
+    "ok": true,
+    "detail": "msg=已接单"
+  },
+  {
+    "name": "商家派送",
+    "ok": true,
+    "detail": "msg=已开始派送"
+  },
+  {
+    "name": "商家完成",
+    "ok": true,
+    "detail": "msg=订单已完成"
+  },
+  {
+    "name": "订单已完成（status=5）",
+    "ok": true,
+    "detail": "status=5"
+  },
+  {
+    "name": "已完成订单 reviewable=true（评价入口该出现）",
+    "ok": true,
+    "detail": "reviewable=true"
+  },
+  {
+    "name": "重新进入订单详情",
+    "ok": true,
+    "detail": "pages/order/order"
+  },
+  {
+    "name": "页面刷新后显示已完成且可评价",
+    "ok": true,
+    "detail": "reviewable=true statusText=已完成"
+  },
+  {
+    "name": "点得到评价入口",
+    "ok": true
+  },
+  {
+    "name": "进入评价页 pages/review/review",
+    "ok": true,
+    "detail": "pages/review/review"
+  },
+  {
+    "name": "点了提交评价",
+    "ok": true
+  },
+  {
+    "name": "后端 reviewed=true（评价真的落库了）",
+    "ok": true,
+    "detail": "reviewed=true"
+  }
+]

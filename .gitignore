@@ -59,5 +59,8 @@ NUL
 # ===== 小程序预览临时产物（tools/mp_preview.py 生成，可再生）=====
 .mp-preview/
 
+# ===== 自动化 SDK 装在这里（miniprogram-automator，npm install 生成）=====
+.mp-auto/
+
 # ===== 运行时截图临时目录 =====
 .shots/
