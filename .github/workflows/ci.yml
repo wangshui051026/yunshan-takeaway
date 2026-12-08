@@ -1,12 +1,14 @@
 name: CI
 
 # 为什么只跑后端测试：
-# 三个端的构建成本差太多 —— 后端 119 个用例 40 秒；两个 Vue 前端要 npm install
-# 好几分钟，而它们的正确性主要靠人工看页面（这个项目的 UI 变化很频繁，
+# 三个端的构建成本差太多 —— 后端 119 个用例 45 秒；两个 Vue 前端要 npm install
+# 好几分钟，而它们的正确性主要靠人工看页面（这个项目 UI 变化很频繁，
 # 快照测试反而会天天红）。所以 CI 只守住「后端逻辑不许退化」这条线。
 #
-# 需要真实 MySQL + Redis：测试用的是真实数据库，不 mock MyBatis，
-# 这样才能测出 CAS 并发、唯一索引、逻辑删除这些只有真库才有的行为。
+# 为什么不用 services: 而自己 docker run：
+# GitHub 的 services 容器在 Initialize containers 阶段起不来（实测两次都卡在这里，
+# 且拿不到日志）。自己起容器能立刻 docker logs 定位问题，也方便加健康检查循环。
+# 代价是多了几行脚本，换来的是「失败了知道为什么」。
 
 on:
   push:
@@ -19,28 +21,35 @@ jobs:
   backend-test:
     runs-on: ubuntu-latest
 
-    services:
-      mysql:
-        image: mysql:8.0
-        env:
-          MYSQL_ROOT_PASSWORD: '123456'
-          MYSQL_DATABASE: yunshan
-        ports:
-          - 3306:3306
-        # 只传 server 参数，不自定义 health-cmd —— GitHub 把 options 当参数列表解析，
-        # 嵌套引号的 health-cmd 会让容器初始化直接失败（实测卡在 Initialize containers）。
-        # 就绪检测改到步骤里用循环等，更可控也更容易排查。
-        options: >-
-          --character-set-server=utf8mb4
-          --collation-server=utf8mb4_0900_ai_ci
-
-      redis:
-        image: redis:5
-        ports:
-          - 6379:6379
-
     steps:
       - uses: actions/checkout@v4
+
+      - name: Start MySQL
+        run: |
+          docker run -d --name mysql \
+            -e MYSQL_ROOT_PASSWORD=123456 \
+            -e MYSQL_DATABASE=yunshan \
+            -p 3306:3306 \
+            mysql:8.0 \
+            --character-set-server=utf8mb4 \
+            --collation-server=utf8mb4_0900_ai_ci
+
+      - name: Start Redis
+        run: docker run -d --name redis -p 6379:6379 redis:5
+
+      - name: Wait for MySQL
+        run: |
+          # 最多等 150 秒。轮询而不是固定 sleep：固定 sleep 要么慢要么偶尔不够。
+          for i in $(seq 1 50); do
+            if mysqladmin ping -h 127.0.0.1 -uroot -p123456 --silent 2>/dev/null; then
+              echo "MySQL ready after $((i*3))s"
+              exit 0
+            fi
+            sleep 3
+          done
+          echo "=== MySQL 未就绪，容器日志 ==="
+          docker logs mysql 2>&1 | tail -40
+          exit 1
 
       - name: Set up JDK 8
         uses: actions/setup-java@v4
@@ -49,41 +58,35 @@ jobs:
           distribution: 'temurin'
           cache: maven
 
-      - name: Wait for MySQL
-        run: |
-          # MySQL 容器起来后还要几十秒初始化。硬等一个固定 sleep 要么慢要么偶尔不够，
-          # 所以轮询 —— 最多 120 秒，每 3 秒试一次。
-          for i in $(seq 1 40); do
-            if mysqladmin ping -h 127.0.0.1 -uroot -p123456 --silent 2>/dev/null; then
-              echo "MySQL ready after ${i}x3s"
-              exit 0
-            fi
-            sleep 3
-          done
-          echo "MySQL 未就绪，打印容器日志："
-          docker logs $(docker ps -qf "ancestor=mysql:8.0") 2>&1 | tail -30
-          exit 1
-
       - name: Build schema + demo data
         run: |
           mysql -h 127.0.0.1 -uroot -p123456 --default-character-set=utf8mb4 \
             < yunshan-backend/src/main/resources/db/schema.sql
           mysql -h 127.0.0.1 -uroot -p123456 --default-character-set=utf8mb4 yunshan \
             < yunshan-backend/src/main/resources/db/demo_data.sql
+          # 立刻验证：种子数据灌进去了（11 道菜、2 个套餐、15 笔单）
+          mysql -h 127.0.0.1 -uroot -p123456 --default-character-set=utf8mb4 yunshan \
+            -e "SELECT COUNT(*) AS dishes FROM dish; SELECT COUNT(*) AS orders FROM orders;"
 
       - name: Run tests
         working-directory: yunshan-backend
         # 三件事：
-        # 1) 覆盖上传目录 —— application.yml 里写死了本机 D:/ 路径，CI 上没有，
-        #    上传测试会找不到目录（不影响本用例，但日志里一堆 warn 很难看）
-        # 2) --tests 跑全部，-B 让日志线性输出（方便看失败点）
-        # 3) sms.require-issue=false 与 application-dev 保持一致，否则
-        #    测试要先取验证码才能登录
+        # 1) 覆盖上传目录 —— application.yml 里写死了本机 D:/ 路径，CI 上没有
+        # 2) -B 让日志线性输出（方便看失败点）
+        # 3) sms.require-issue=false 与 application-dev 保持一致，否则要先取验证码
         run: |
           mkdir -p "$RUNNER_TEMP/uploads"
           mvn -B test \
             -Dyunshan.image.upload-dir="$RUNNER_TEMP/uploads" \
             -Dyunshan.sms.require-issue=false
+
+      - name: Show container logs on failure
+        if: failure()
+        run: |
+          echo "=== MySQL ==="
+          docker logs mysql 2>&1 | tail -40
+          echo "=== Redis ==="
+          docker logs redis 2>&1 | tail -20
 
       - name: Upload test reports
         if: failure()
