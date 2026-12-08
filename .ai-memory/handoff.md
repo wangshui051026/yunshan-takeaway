@@ -399,3 +399,70 @@ scripts\reset-demo-data.cmd
 - `orders.idempotency_key`、`payment_record.order_id`、`payment_record.pay_no` 均为唯一索引；空串会互相冲突，代码里已把空串转 null。
 - 并发支付时第二个线程可能因 RR 快照读不到已提交流水而抛"支付失败"，属预期（前端表现=重试即可），测试只断言不产生第二条流水。
 - 沙箱禁 `sc.exe` / `reg.exe` / `WMIC.exe`，查服务用 `netstat` / `tasklist`。
+
+---
+
+# W9（2026-12-08）· 小程序三层走查
+
+## 一句话
+
+待办 1（真机走查）从「卡在扫码」推到「三层全绿」：
+**数据链路 49 项 + 模拟器实拍 22 项 + 下单闭环 25 项，全部 PASS。**
+
+## 关键突破：扫码这一关怎么过
+
+之前卡了两周的根因不是配置，是**微信开发者工具没登录**：
+`islogin: false` 时 `cli.bat open` 报 `code 10 需要重新登录`，
+`cli.bat auto` 报 `APPID_ERROR`。扫码是硬门槛，只能人来做。
+
+通了之后链路是：
+
+```bash
+cli.bat login --port 40785 --qr-format image --qr-output D:\\xxx\\wx_qr.png  # 人扫
+cli.bat auto --project ...\yunshan-miniprogram --auto-port 9421            # 开自动化
+cd .mp-auto && npm install miniprogram-automator --cache ../.npm-cache     # 一次性
+node tools/mp_live_walk.js && node tools/mp_order_flow.js                  # 跑
+```
+
+## 三个待确认项的答案（转接文档坑 #12 可以划掉）
+
+1. **tabBar 底色**：实拍是 `#faf7f2` 米白，**不是默认灰**。
+2. **rpx 换算**：289×625 视口下排版正常，圆角/间距/字号层级都对。
+3. **图片域名白名单**：`urlCheck: false` 生效，后端图片全部显示。
+
+## 6 个「不读页面代码就写测试」的翻车（都值得记）
+
+| 想当然 | 实际 |
+|---|---|
+| 下单传 `{addressId, remark}` | 要 `{addressBookId, items:[...], amount, idempotencyKey, clearCart}` |
+| 订单列表一定有 `nextCursor` | `hasMore=false` 时字段整个不存在（Jackson non_null） |
+| 订单详情是扁平 `{status, amount, items}` | 是 `{order, details, statusText}` 嵌套 |
+| `page.screenshot()` | 0.13.0 在 `mp.screenshot()`，Page 上没有 |
+| 详情 data 有 `flavors` | 是 `flavorGroups`（dish.js 做的映射） |
+| 跳转后还能 `page.callMethod('load')` | 实例已失效，要 `mp.reLaunch` 重挂载 |
+
+**通用教训：断言必须从页面代码抄，不能从「一般应该长这样」推。
+这跟 W8 那条「本地全绿不等于代码正确」是同一件事的两面。**
+
+## 环境层的两个坑
+
+1. **别给 git 配全局代理**。W9 中途配了 `http.https://github.com.proxy=127.0.0.1:7897`
+   （Clash Verge），当时好用；Clash 一退出，git 立刻 `Could not connect to server`，
+   比原来的抖动更糟。正确做法是按次用：
+   `git -c http.curloptResolve="github.com:443:140.82.114.4" push`
+2. **二维码文件扩展名是假的**。`--qr-output xxx.png` 写出来是 JPEG，
+   读图工具报格式不符，改后缀 `.jpg`。
+3. **CLI 起的 IDE 窗口不可见且全黑**。`visible=False`，`ShowWindow` 能拉出来
+   但渲染仍黑（GPU），用 `--disable-gpu` 起，或只走自动化端口不看界面。
+
+## 没验的（模拟器不等于真机）
+
+真机 DPR 字体观感、`scroll-view` 手势惯性、低端机滚动性能、
+iPhone 安全区适配（`env(safe-area-inset-bottom)`）、真机域名校验。
+
+## 数字
+
+- 新增工具 3 个：`mp_e2e_probe.py`（49 项）、`mp_live_walk.js`（22 项）、
+  `mp_order_flow.js`（25 项）
+- 新增真模拟器截图 18 张（`mp-live-*` 11 张 + `mp-flow-*` 7 张）
+- 后端 120 例仍全绿，CI 绿
