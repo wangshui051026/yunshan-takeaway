@@ -27,11 +27,10 @@ jobs:
           MYSQL_DATABASE: yunshan
         ports:
           - 3306:3306
+        # 只传 server 参数，不自定义 health-cmd —— GitHub 把 options 当参数列表解析，
+        # 嵌套引号的 health-cmd 会让容器初始化直接失败（实测卡在 Initialize containers）。
+        # 就绪检测改到步骤里用循环等，更可控也更容易排查。
         options: >-
-          --health-cmd="mysqladmin ping -h 127.0.0.1 -uroot -p123456"
-          --health-interval=10s
-          --health-timeout=5s
-          --health-retries=10
           --character-set-server=utf8mb4
           --collation-server=utf8mb4_0900_ai_ci
 
@@ -50,9 +49,23 @@ jobs:
           distribution: 'temurin'
           cache: maven
 
+      - name: Wait for MySQL
+        run: |
+          # MySQL 容器起来后还要几十秒初始化。硬等一个固定 sleep 要么慢要么偶尔不够，
+          # 所以轮询 —— 最多 120 秒，每 3 秒试一次。
+          for i in $(seq 1 40); do
+            if mysqladmin ping -h 127.0.0.1 -uroot -p123456 --silent 2>/dev/null; then
+              echo "MySQL ready after ${i}x3s"
+              exit 0
+            fi
+            sleep 3
+          done
+          echo "MySQL 未就绪，打印容器日志："
+          docker logs $(docker ps -qf "ancestor=mysql:8.0") 2>&1 | tail -30
+          exit 1
+
       - name: Build schema + demo data
         run: |
-          # schema.sql 自带 DROP DATABASE IF EXISTS，所以先建库
           mysql -h 127.0.0.1 -uroot -p123456 --default-character-set=utf8mb4 \
             < yunshan-backend/src/main/resources/db/schema.sql
           mysql -h 127.0.0.1 -uroot -p123456 --default-character-set=utf8mb4 yunshan \
