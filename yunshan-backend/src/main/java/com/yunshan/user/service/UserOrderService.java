@@ -59,6 +59,15 @@ public class UserOrderService {
     private static final Logger log = LoggerFactory.getLogger(UserOrderService.class);
     private static final DateTimeFormatter NUMBER_TS = DateTimeFormatter.ofPattern("yyyyMMddHHmmss");
 
+    /**
+     * 订单号撞号后的最多重试次数。
+     *
+     * 订单号 = 秒级时间戳 + 4 位随机数，同一秒内只有 10000 种取值。
+     * 并发场景下（CI 一秒钟能下 59 单）撞号不是小概率事件，必须有重试兜底。
+     * 3 次重试后仍撞的概率 < (n/10000)^3，n 在百级时约 1e-6，足够。
+     */
+    private static final int NUMBER_RETRY = 3;
+
     private final OrderMapper orderMapper;
     private final OrderDetailMapper orderDetailMapper;
     private final AddressService addressService;
@@ -140,17 +149,12 @@ public class UserOrderService {
         order.setOrderTime(LocalDateTime.now());
         order.setIdempotencyKey(idemKey);
 
-        try {
-            orderMapper.insert(order);
-        } catch (DuplicateKeyException e) {
-            // 并发下同一幂等键同时插入，后到者回读已有订单
-            Order existing = findByIdempotencyKey(idemKey);
-            if (existing != null) {
-                assertOwner(existing, userId);
-                return new OrderSubmitVO(existing.getId(), existing.getNumber(),
-                        existing.getAmount(), existing.getStatus(), true);
-            }
-            throw new BusinessException(ErrorCode.BUSINESS_ERROR, "订单提交失败，请重试");
+        InsertResult inserted = insertOrderWithNumberRetry(order, idemKey, userId);
+        if (inserted.idempotentHit) {
+            // 幂等命中：原单已经存在（含明细），不重复插明细、不清购物车
+            Order existing = inserted.order;
+            return new OrderSubmitVO(existing.getId(), existing.getNumber(),
+                    existing.getAmount(), existing.getStatus(), true);
         }
 
         for (OrderDetail detail : details) {
@@ -428,9 +432,69 @@ public class UserOrderService {
         }
     }
 
+    /**
+     * 插入订单，撞号自动换号重试。
+     *
+     * <p>为什么必须区分冲突来源：{@code orders} 上有两个唯一索引 ——
+     * {@code uk_orders_number}（订单号）和 {@code uk_orders_idem}（幂等键）。
+     * 原来的写法 catch 到 DuplicateKeyException 就去按幂等键回读，
+     * 但「订单号撞了」时幂等键是新的，回读必然为空，于是把撞号
+     * 误报成「订单提交失败，请重试」——真实原因被永久藏起来了。
+     *
+     * <p>具体表现：CI 一秒钟跑出 59 单，4 位随机数必然撞；
+     * 本地跑得慢，一秒几单，所以这个 bug 只在 CI 出现。
+     *
+     * <p>修法：先判断是不是幂等键冲突（回读命中就返回已有订单），
+     * 否则认定是订单号撞了，换号重试，最多 {@link #NUMBER_RETRY} 次。
+     *
+     * @return 已落库的订单；若是重复提交则返回原单（affected=false 的语义由调用方处理）
+     */
+    private InsertResult insertOrderWithNumberRetry(Order order, String idemKey, Long userId) {
+        for (int attempt = 0; attempt <= NUMBER_RETRY; attempt++) {
+            try {
+                orderMapper.insert(order);
+                return new InsertResult(order, false);
+            } catch (DuplicateKeyException e) {
+                // 先按幂等键回读：命中的话这是重复提交，直接返回原单
+                Order existing = findByIdempotencyKey(idemKey);
+                if (existing != null) {
+                    assertOwner(existing, userId);
+                    return new InsertResult(existing, true);
+                }
+
+                // 不是幂等冲突 → 订单号撞了，换一个再试
+                if (attempt < NUMBER_RETRY) {
+                    String retryNumber = generateOrderNumber();
+                    log.warn("订单号撞号 number={} 第 {} 次重试，换号 {}",
+                            order.getNumber(), attempt + 1, retryNumber);
+                    order.setNumber(retryNumber);
+                    continue;
+                }
+                log.error("订单号连续 {} 次撞号，放弃。number={}", NUMBER_RETRY, order.getNumber());
+                throw new BusinessException(ErrorCode.BUSINESS_ERROR, "订单提交失败，请重试");
+            }
+        }
+        // 循环必然在上面 return 或 throw，这里只为编译器
+        throw new BusinessException(ErrorCode.BUSINESS_ERROR, "订单提交失败，请重试");
+    }
+
+    /** 插入结果：订单本体 + 是否命中幂等（命中时不重复插明细、不清购物车）。 */
+    private static final class InsertResult {
+        final Order order;
+        final boolean idempotentHit;
+
+        InsertResult(Order order, boolean idempotentHit) {
+            this.order = order;
+            this.idempotentHit = idempotentHit;
+        }
+    }
+
     private String generateOrderNumber() {
+        // 秒级时间戳 + 6 位随机数：同秒 100 万种取值，比原来的 1 万种安全两个数量级。
+        // 注意：这不是唯一性保证（唯一性靠 uk_orders_number + 上面的重试），
+        // 只是把碰撞概率压到重试几乎不会触发的程度。
         return "YS" + LocalDateTime.now().format(NUMBER_TS)
-                + String.format("%04d", ThreadLocalRandom.current().nextInt(10000));
+                + String.format("%06d", ThreadLocalRandom.current().nextInt(1000000));
     }
 
     private String trimToNull(String value) {
