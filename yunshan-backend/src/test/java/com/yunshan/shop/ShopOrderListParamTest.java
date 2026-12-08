@@ -92,20 +92,43 @@ class ShopOrderListParamTest {
     }
 
     @Test
-    @DisplayName("size 超上限被钳制到 50，不是报错也不是照单全收")
+    @DisplayName("size 超上限时被钳制到 MAX_PAGE_SIZE，不是报错也不是照单全收")
     void oversizedShouldBeClamped() throws Exception {
         String token = shopToken();
-        MvcResult result = mockMvc.perform(get("/api/shop/order/list?size=9999")
+        int max = com.yunshan.common.util.CursorUtils.MAX_PAGE_SIZE;
+
+        // 先按上限取一次，拿基准
+        MvcResult base = mockMvc.perform(get("/api/shop/order/list?size=" + max)
                         .header("Authorization", "Bearer " + token))
                 .andExpect(jsonPath("$.code").value(200))
                 .andReturn();
-        // 返回条数不可能超过 50；演示数据总量也不到 50，所以只断言「不炸 + 是数组」
-        String body = result.getResponse().getContentAsString();
-        Object items = JsonPath.read(body, "$.data.items");
+        int baseCount = ((java.util.List<?>) JsonPath.read(
+                base.getResponse().getContentAsString(), "$.data.items")).size();
+
+        // 再要一个远超上限的值，返回条数不能超过上限
+        MvcResult big = mockMvc.perform(get("/api/shop/order/list?size=99999")
+                        .header("Authorization", "Bearer " + token))
+                .andExpect(jsonPath("$.code").value(200))
+                .andReturn();
+        java.util.List<?> bigItems = JsonPath.read(
+                big.getResponse().getContentAsString(), "$.data.items");
+
         org.junit.jupiter.api.Assertions.assertTrue(
-                items instanceof java.util.List, "items 应该是数组");
-        org.junit.jupiter.api.Assertions.assertTrue(
-                ((java.util.List<?>) items).size() <= 50, "size 应被钳制到 50");
+                bigItems.size() <= max,
+                "size=99999 应被钳制到 " + max + "，实际返回 " + bigItems.size() + " 条");
+
+        // 关键对照：如果库里订单数已经超过上限，那么 size=max 与 size=99999
+        // 必须返回同样多的条数 —— 这才证明「钳制生效」而不只是「数据不够多」。
+        if (baseCount == max) {
+            org.junit.jupiter.api.Assertions.assertEquals(
+                    max, bigItems.size(),
+                    "库里订单已超过上限时，两次请求都应返回 " + max + " 条");
+        } else {
+            // 数据不足上限，两次都返回全部，比较不出钳制 —— 只验上界已足够
+            org.junit.jupiter.api.Assertions.assertTrue(
+                    baseCount < max,
+                    "基准条数应小于上限，否则应走上面那个分支");
+        }
     }
 
     private String shopToken() throws Exception {

@@ -102,7 +102,8 @@ jwt:
 **现象**：`/user/order/list` 早期一次性返回最多 200 条，第 201 笔之后静默消失；
 且无分页参数限制，可被构造大 `size` 拉爆内存。
 
-**修法**：改游标分页，`size` 上限 50（`CursorUtils` 里硬编码钳制）。
+**修法**：改游标分页，`size` 上限 100（`CursorUtils.MAX_PAGE_SIZE`，
+`normalizeSize()` 用 `Math.min` 钳制；不传或小于 1 时用默认值 20）。
 
 **验证**：`OrderCursorPageTest` 6 例，含超大 `size` 被钳制的断言。
 
