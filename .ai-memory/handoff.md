@@ -466,3 +466,86 @@ iPhone 安全区适配（`env(safe-area-inset-bottom)`）、真机域名校验�
   `mp_order_flow.js`（25 项）
 - 新增真模拟器截图 18 张（`mp-live-*` 11 张 + `mp-flow-*` 7 张）
 - 后端 120 例仍全绿，CI 绿
+
+---
+
+# W10（2026-12-08）· 订单号同秒碰撞（CI 抓到的第二个环境差 bug）
+
+## 怎么发现的
+
+W9 把文档推上去后，CI 在 `bac3af5` **挂了一次**：
+
+```
+DishReviewWriteTest.multipleItemsAndDefaultContent:188
+  -> completeOrder:355 -> submitOrder:348
+  JSON path "$.code" expected:<200> but was:<600>
+```
+
+600 是「订单提交失败，请重试」。**本地 122 例全绿，怎么跑都不出。**
+
+同一个提交 `26f42af` 重跑 CI 又绿了 —— 典型的概率性 bug。
+这正是 W8 那条教训的复现：**本地全绿 ≠ 代码正确**。
+
+## 根因（不在评价逻辑，在订单号）
+
+```java
+// 修前
+return "YS" + now.format("yyyyMMddHHmmss") + String.format("%04d", random.nextInt(10000));
+```
+
+同一秒只有 **10000 种取值**。CI 机器快、用例密集，
+日志里**一秒钟下了 59 单** —— 按生日问题算，碰撞是必然。
+本地跑得慢，一秒几单，撞不上。
+
+第二个问题更致命：catch 块**只按 idempotencyKey 回读**。
+撞号时幂等键是新的，回读必然为空，于是：
+
+```java
+throw new BusinessException(ERROR, "订单提交失败，请重试");  // ← 真实原因被藏起来
+```
+
+用户看到的是「请重试」，日志里看不到「订单号重复」。这个信息损失让排查多花了一轮。
+
+## 修法三处
+
+1. **随机数 4 位 → 6 位**：同秒取值 1 万 → 100 万（降两个数量级，不是保证）
+2. **区分冲突来源**：先按幂等键回读，命中走幂等返回；否则认定撞号，换号重试最多 3 次
+3. **撞号打 warn 带原号和新号**，不再静默吞成通用错误
+
+```java
+private InsertResult insertOrderWithNumberRetry(Order order, String idemKey, Long userId) {
+    for (int attempt = 0; attempt <= NUMBER_RETRY; attempt++) {
+        try {
+            orderMapper.insert(order);
+            return new InsertResult(order, false);
+        } catch (DuplicateKeyException e) {
+            Order existing = findByIdempotencyKey(idemKey);
+            if (existing != null) { ... return new InsertResult(existing, true); }
+            if (attempt < NUMBER_RETRY) { order.setNumber(generateOrderNumber()); continue; }
+            throw new BusinessException(...);
+        }
+    }
+}
+```
+
+## 新增测试（这是原有盲区，之前零覆盖）
+
+`OrderNumberUniqueTest` 两例：
+
+1. **16 线程并发 320 单** —— 修前稳定 3 单失败，修后全通过。
+   注意第一版写的是「串行下 200 单」，本地要跑 6 秒，一秒内只落几单，**撞不上**。
+   必须并发才能压进同一秒。
+2. **同幂等键连提 4 次** —— 返回原单，明细只有 1 条（防重构改坏幂等路径）。
+
+## 数字
+
+- 全量 **122 例绿**（原 120 + 新增 2）
+- CI 三次连续绿：`fe30daa` / `26f42af` / `7436efc`
+- 之前那个「本地永远复现不了」的坑，现在有了本地可复现的回归测试
+
+## 教训（和 W8 那条并列）
+
+> **概率性 bug 必须用并发的测试才能抓住。**
+> 串行跑 200 次看着很努力，实际把压力摊到了 6 秒里，
+> 每秒钟只剩几单 —— 恰好躲开了要测的那个条件。
+> 「测试跑得多」不等于「测到了」，跟「本地全绿不等于代码正确」是同一件事。
