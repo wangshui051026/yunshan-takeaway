@@ -46,22 +46,16 @@ public class ShopOrderService {
         int pageSize = CursorUtils.normalizeSize(size);
         CursorUtils.Cursor c = CursorUtils.decode(cursor);
 
-        LambdaQueryWrapper<Order> query = new LambdaQueryWrapper<>();
-        if (statuses != null && !statuses.isEmpty()) {
-            query.in(Order::getStatus, statuses);
-        }
-        if (c != null) {
-            query.and(w -> w
-                    .lt(Order::getOrderTime, c.asTimestamp())
-                    .or(w2 -> w2.eq(Order::getOrderTime, c.asTimestamp()).lt(Order::getId, c.getId())));
-        }
-        query.orderByDesc(Order::getOrderTime).orderByDesc(Order::getId)
-                .last("LIMIT " + (pageSize + 1));
+        // 与用户端同样的手写 SQL（理由见 OrderMapper.selectByCursor 的注释）
+        List<Order> rows = orderMapper.selectByCursorForShop(
+                statuses,
+                c == null ? null : c.asTimestamp(),
+                c == null ? null : c.getId(),
+                pageSize + 1);
 
-        List<Order> rows = orderMapper.selectList(query);
         boolean hasMore = rows.size() > pageSize;
         if (hasMore) {
-            rows = rows.subList(0, pageSize);
+            rows = new java.util.ArrayList<>(rows.subList(0, pageSize));
         }
         String next = null;
         if (hasMore && !rows.isEmpty()) {

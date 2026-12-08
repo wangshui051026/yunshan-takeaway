@@ -53,4 +53,56 @@ public interface OrderMapper extends BaseMapper<Order> {
     /** 超时（未支付）订单 id 列表，供定时任务逐单处理。 */
     @Select("SELECT id FROM orders WHERE status = 1 AND order_time < DATE_SUB(NOW(), INTERVAL #{minutes} MINUTE)")
     List<Long> selectTimeoutUnpaidIds(@Param("minutes") int minutes);
+
+    /**
+     * 用户订单的游标分页（手写 SQL）。
+     *
+     * <p><b>为什么不用 LambdaQueryWrapper 拼</b>：`orders.order_time` 是秒精度的 datetime，
+     * 而「游标比较」需要 {@code (order_time < T) OR (order_time = T AND id < I)} 这样的
+     * 嵌套括号。用 wrapper 的 {@code and(w -> w.lt(..).or(..))} 时括号层级容易出问题 ——
+     * 实测在 CI 上出现同秒记录重复/漏读，本地因为数据时间戳恰好不同而偶发通过。
+     * 手写 SQL 把括号写死，一眼能看懂，也便于加 EXPLAIN 验证走索引。
+     *
+     * <p>索引建议：{@code (user_id, order_time, id)} 覆盖这个查询的过滤与排序。
+     *
+     * @param cursorTime 上一页最后一条的 order_time（秒精度）；为 null 表示第一页
+     * @param cursorId   上一页最后一条的 id；与 cursorTime 配对
+     */
+    @Select("<script>"
+            + "SELECT * FROM orders WHERE user_id = #{userId} "
+            + "<if test='statuses != null and statuses.size() > 0'>"
+            + "AND status IN "
+            + "<foreach collection='statuses' item='s' open='(' separator=',' close=')'>#{s}</foreach> "
+            + "</if>"
+            + "<if test='cursorTime != null'>"
+            + "AND (order_time &lt; #{cursorTime} OR (order_time = #{cursorTime} AND id &lt; #{cursorId})) "
+            + "</if>"
+            + "ORDER BY order_time DESC, id DESC LIMIT #{limit}"
+            + "</script>")
+    List<Order> selectByCursor(@Param("userId") Long userId,
+                               @Param("statuses") java.util.Collection<Integer> statuses,
+                               @Param("cursorTime") java.sql.Timestamp cursorTime,
+                               @Param("cursorId") Long cursorId,
+                               @Param("limit") int limit);
+
+    /**
+     * 商家订单的游标分页（条件与用户端一致，只是不带 user_id 过滤）。
+     *
+     * <p>索引建议：{@code (status, order_time, id)}。
+     */
+    @Select("<script>"
+            + "SELECT * FROM orders WHERE 1 = 1 "
+            + "<if test='statuses != null and statuses.size() > 0'>"
+            + "AND status IN "
+            + "<foreach collection='statuses' item='s' open='(' separator=',' close=')'>#{s}</foreach> "
+            + "</if>"
+            + "<if test='cursorTime != null'>"
+            + "AND (order_time &lt; #{cursorTime} OR (order_time = #{cursorTime} AND id &lt; #{cursorId})) "
+            + "</if>"
+            + "ORDER BY order_time DESC, id DESC LIMIT #{limit}"
+            + "</script>")
+    List<Order> selectByCursorForShop(@Param("statuses") java.util.Collection<Integer> statuses,
+                                      @Param("cursorTime") java.sql.Timestamp cursorTime,
+                                      @Param("cursorId") Long cursorId,
+                                      @Param("limit") int limit);
 }

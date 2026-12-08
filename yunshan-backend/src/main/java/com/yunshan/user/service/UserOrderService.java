@@ -277,24 +277,17 @@ public class UserOrderService {
         int pageSize = CursorUtils.normalizeSize(size);
         CursorUtils.Cursor c = CursorUtils.decode(cursor);
 
-        LambdaQueryWrapper<Order> query = new LambdaQueryWrapper<Order>().eq(Order::getUserId, userId);
-        if (statuses != null && !statuses.isEmpty()) {
-            query.in(Order::getStatus, statuses);
-        }
-        if (c != null) {
-            // 严格「早于」游标点；同一毫秒内靠 id 兜住顺序，避免重复或漏单
-            query.and(w -> w
-                    .lt(Order::getOrderTime, c.asTimestamp())
-                    .or(w2 -> w2.eq(Order::getOrderTime, c.asTimestamp()).lt(Order::getId, c.getId())));
-        }
-        // 多取一条用来判断「还有没有下一页」，比额外 count(*) 便宜
-        query.orderByDesc(Order::getOrderTime).orderByDesc(Order::getId)
-                .last("LIMIT " + (pageSize + 1));
+        // 手写 SQL（不是 wrapper）：游标比较需要明确的括号层级，
+        // wrapper 的 and/or 嵌套在秒精度时间列上曾导致同秒记录重复（CI 实测）。
+        List<Order> rows = orderMapper.selectByCursor(
+                userId, statuses,
+                c == null ? null : c.asTimestamp(),
+                c == null ? null : c.getId(),
+                pageSize + 1);
 
-        List<Order> rows = orderMapper.selectList(query);
         boolean hasMore = rows.size() > pageSize;
         if (hasMore) {
-            rows = rows.subList(0, pageSize);
+            rows = new ArrayList<>(rows.subList(0, pageSize));
         }
         String next = null;
         if (hasMore && !rows.isEmpty()) {
