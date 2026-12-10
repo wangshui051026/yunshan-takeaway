@@ -274,13 +274,37 @@ public class UserOrderService {
 
             rows = orderMapper.paySuccess(orderId, method);
         } catch (DuplicateKeyException e) {
-            // 并发重复支付：唯一索引挡住了第二条流水，回读已成功的记录
-            PaymentRecord paid = paymentRecordService.findByOrderId(orderId);
+            // 并发重复支付：唯一索引挡住了第二条流水。
+            //
+            // 这里必须重试几次再判定失败，原因是事务可见性：
+            // 撞索引说明「另一笔支付正在写」，但那一刻它可能<还没提交>，
+            // 所以立即回读会读不到（RR 隔离下更明显）—— 直接把这种时序
+            // 当成「支付失败」是错的，用户会看到「失败」但其实第一次已成功。
+            //
+            // 重试 3 次、每次 40ms：正常提交在毫秒级完成，3 次足够覆盖；
+            // 真读不到才是异常情况。
+            PaymentRecord paid = null;
+            for (int attempt = 0; attempt < 3 && paid == null; attempt++) {
+                paid = paymentRecordService.findByOrderId(orderId);
+                if (paid == null) {
+                    try {
+                        Thread.sleep(40L);
+                    } catch (InterruptedException ie) {
+                        Thread.currentThread().interrupt();
+                        break;
+                    }
+                }
+            }
             if (paid != null) {
                 return new PayVO(orderId, order.getNumber(), paid.getPayNo(), paid.getTradeNo(),
                         paid.getAmount(), OrderStatus.PENDING_ACCEPT, true);
             }
-            throw new BusinessException(ErrorCode.BUSINESS_ERROR, "支付失败，请重试");
+            // 回读仍为空：说明订单本身已经不在「可支付」状态（超时取消等），
+            // 给出比「请重试」更能指导用户的话术
+            log.warn("支付撞唯一索引但回读不到流水 orderId={} 当前状态={}",
+                    orderId, orderMapper.selectById(orderId) == null ? "已删除" : "见状态");
+            throw new BusinessException(ErrorCode.BUSINESS_ERROR,
+                    "这笔订单正在被处理（可能已支付成功），请刷新订单页确认，不要重复支付");
         }
 
         if (rows != 1) {
