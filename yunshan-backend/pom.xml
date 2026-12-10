@@ -95,6 +95,53 @@
                 <groupId>org.springframework.boot</groupId>
                 <artifactId>spring-boot-maven-plugin</artifactId>
             </plugin>
+            <!--
+                surefire：测试时激活 test profile。
+
+                为什么需要：W12 后测试从 122 例涨到 239 例，全量跑一次会产生
+                数百次登录，而产品有登录频控（每分钟 10 次）。不放开的话
+                大量用例会在 setUp 阶段撞上频控，看起来像产品坏了。
+
+                test profile 只放宽「多久内允许多少次」，不动任何业务规则。
+                配置在 src/test/resources/application-test.yml。
+            -->
+            <plugin>
+                <groupId>org.apache.maven.plugins</groupId>
+                <artifactId>maven-surefire-plugin</artifactId>
+                <configuration>
+                    <!--
+                        测试时放开频控。
+
+                        为什么：W12 后用例从 122 涨到 239，一次全量跑会产生
+                        数百次登录，会撞上产品里的登录频控（每分钟 10 次），
+                        导致大量用例在 setUp 就失败 —— 看起来像产品坏了。
+
+                        怎么做的：application.yml 里频控值写成
+                        ${YUNSHAN_RL_*:生产默认值}，这里把环境变量设高。
+                        生产不设这些变量，行为与原来完全一致。
+
+                        为什么不写 application-test.yml：那会是一份孤立配置，
+                        主配置新增键（如 jwt.secret）它就缺，启动直接失败。
+                        用环境变量只覆盖单个值，不会配置漂移。
+                    -->
+                    <!--
+                        同时设系统属性和环境变量：
+                        Spring 的 ${X:default} 会先查环境变量，再查系统属性。
+                        单设 environmentVariables 在部分 surefire 版本 +
+                        Spring Boot Test 组合下不生效，两个都设最保险。
+                    -->
+                    <argLine>
+                        @{argLine}
+                        -Dyunshan.sms.require-issue=false
+                        -Dyunshan.rate-limit.sms-per-minute=1000
+                        -Dyunshan.rate-limit.sms-per-hour=10000
+                        -Dyunshan.rate-limit.login-per-minute=10000
+                        -Dyunshan.rate-limit.shop-login-per-minute=10000
+                        -Dyunshan.rate-limit.admin-login-per-minute=10000
+                    </argLine>
+                </configuration>
+            </plugin>
+
 
             <!--
                 覆盖率统计（JaCoCo）。

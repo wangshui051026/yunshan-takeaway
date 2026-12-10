@@ -1,0 +1,95 @@
+<view class="page">
+  <!-- 积分卡：余额 + 等级进度 -->
+  <view class="points-card">
+    <view class="pc-top">
+      <view class="pc-left">
+        <text class="pc-label">我的积分</text>
+        <text class="pc-balance">{{account.balance || 0}}</text>
+        <text class="pc-hint">100 积分抵 1 元</text>
+      </view>
+      <view class="pc-level">
+        <text class="pc-level-icon">{{account.levelIcon || '🌱'}}</text>
+        <text class="pc-level-name">{{account.levelName || '青铜'}}</text>
+      </view>
+    </view>
+
+    <!-- 升级进度：让用户知道「再吃几单能升级」 -->
+    <view class="pc-progress" wx:if="{{account.nextLevelName}}">
+      <view class="pc-bar">
+        <view class="pc-bar-fill" style="width: {{account.progressPercent || 0}}%"></view>
+      </view>
+      <view class="pc-progress-text">
+        <text>再攒 {{account.pointsToNext || 0}} 分升 {{account.nextLevelName}}</text>
+        <text class="pc-rate" wx:if="{{account.discountRate < 1}}">
+          当前享 {{account.discountText}} 折扣
+        </text>
+      </view>
+    </view>
+    <view class="pc-progress" wx:else>
+      <text class="pc-max">已经是最高等级，享 {{account.discountText}} 折扣</text>
+    </view>
+  </view>
+
+  <!-- 兑换 -->
+  <view class="section" wx:if="{{options.length}}">
+    <view class="sec-head">
+      <text class="sec-title">积分兑换</text>
+      <text class="sec-sub">换券最划算</text>
+    </view>
+    <view class="redeem-list">
+      <view
+        wx:for="{{options}}"
+        wx:key="id"
+        class="redeem-item {{account.balance < item.points ? 'is-lack' : ''}}"
+      >
+        <view class="rd-left">
+          <text class="rd-name">{{item.name}}</text>
+          <text class="rd-desc">{{item.description}}</text>
+        </view>
+        <view class="rd-right">
+          <text class="rd-cost">{{item.points}} 分</text>
+          <view
+            wx:if="{{account.balance >= item.points}}"
+            class="rd-btn"
+            data-id="{{item.id}}"
+            catchtap="onRedeem"
+          >兑换</view>
+          <view wx:else class="rd-btn is-disabled">积分不足</view>
+        </view>
+      </view>
+    </view>
+  </view>
+
+  <!-- 流水 -->
+  <view class="section">
+    <view class="sec-head">
+      <text class="sec-title">积分明细</text>
+    </view>
+
+    <view wx:if="{{logsLoading}}" class="sk-list">
+      <view wx:for="{{[1,2,3]}}" wx:key="*this" class="sk-row"></view>
+    </view>
+
+    <view wx:elif="{{logs.length === 0}}" class="empty">
+      <text class="empty-title">还没有积分记录</text>
+      <text class="empty-sub">下单消费就能攒积分</text>
+    </view>
+
+    <view wx:else class="log-list">
+      <view wx:for="{{logs}}" wx:key="id" class="log-item">
+        <view class="log-left">
+          <text class="log-type">{{item.typeText}}</text>
+          <text class="log-time">{{item.timeText}}</text>
+        </view>
+        <view class="log-right">
+          <text class="log-delta {{item.changeAmount > 0 ? 'is-plus' : 'is-minus'}}">
+            {{item.changeAmount > 0 ? '+' : ''}}{{item.changeAmount}}
+          </text>
+          <text class="log-after">余 {{item.balanceAfter}}</text>
+        </view>
+      </view>
+    </view>
+  </view>
+
+  <view class="bottom-space"></view>
+</view>

@@ -1,0 +1,159 @@
+<view class="page">
+  <!-- 顶部：我的券数量一目了然 -->
+  <view class="hero">
+    <view class="hero-left">
+      <text class="hero-label">我的优惠券</text>
+      <view class="hero-num-row">
+        <text class="hero-num">{{ stats.available }}</text>
+        <text class="hero-unit">张可用</text>
+      </view>
+      <text class="hero-sub" wx:if="{{stats.expiringSoon > 0}}">
+        有 {{stats.expiringSoon}} 张 3 天内过期，别浪费
+      </text>
+      <text class="hero-sub" wx:else>领了记得用，过期就没了</text>
+    </view>
+    <view class="hero-deco"></view>
+  </view>
+
+  <!-- 分段：可领 / 我的 -->
+  <view class="tabs">
+    <view
+      class="tab {{tab === 'center' ? 'is-on' : ''}}"
+      data-tab="center"
+      bindtap="onTab"
+    >领券中心</view>
+    <view
+      class="tab {{tab === 'mine' ? 'is-on' : ''}}"
+      data-tab="mine"
+      bindtap="onTab"
+    >我的券</view>
+  </view>
+
+  <!-- ========== 领券中心 ========== -->
+  <block wx:if="{{tab === 'center'}}">
+    <view wx:if="{{loading}}" class="skeleton-list">
+      <view wx:for="{{[1,2,3]}}" wx:key="*this" class="sk-card"></view>
+    </view>
+
+    <view wx:elif="{{center.length === 0}}" class="empty">
+      <text class="empty-title">暂时没有可领的券</text>
+      <text class="empty-sub">过段时间再来看看</text>
+    </view>
+
+    <view wx:else class="coupon-list">
+      <view
+        wx:for="{{center}}"
+        wx:key="id"
+        class="coupon {{item.received ? 'is-received' : ''}}"
+      >
+        <!-- 面额区 -->
+        <view class="cp-face cp-face-{{item.type}}">
+          <block wx:if="{{item.type === 2}}">
+            <text class="cp-num">{{item.rateText}}</text>
+            <text class="cp-sym">折</text>
+          </block>
+          <block wx:else>
+            <text class="cp-sym">¥</text>
+            <text class="cp-num">{{item.discountText}}</text>
+          </block>
+          <text class="cp-cond">{{item.condText}}</text>
+        </view>
+
+        <!-- 信息区 -->
+        <view class="cp-body">
+          <text class="cp-name">{{item.name}}</text>
+          <text class="cp-desc">{{item.description || '全店通用'}}</text>
+          <view class="cp-meta">
+            <text>领后 {{item.validDays}} 天有效</text>
+            <text wx:if="{{item.totalCount > 0}}" class="cp-stock">
+              剩 {{item.remainCount}} 张
+            </text>
+          </view>
+        </view>
+
+        <!-- 领取按钮 -->
+        <view class="cp-action">
+          <view
+            wx:if="{{item.received}}"
+            class="btn-received"
+          >已领{{item.receivedCount > 1 ? ' ' + item.receivedCount + ' 张' : ''}}</view>
+          <view
+            wx:elif="{{item.soldOut}}"
+            class="btn-soldout"
+          >已抢完</view>
+          <view
+            wx:else
+            class="btn-receive"
+            data-id="{{item.id}}"
+            catchtap="onReceive"
+          >立即领</view>
+        </view>
+      </view>
+    </view>
+  </block>
+
+  <!-- ========== 我的券 ========== -->
+  <block wx:else>
+    <view class="filter">
+      <view
+        wx:for="{{filters}}"
+        wx:key="value"
+        class="filter-chip {{mineStatus === item.value ? 'is-on' : ''}}"
+        data-status="{{item.value}}"
+        bindtap="onFilter"
+      >{{item.label}}</view>
+    </view>
+
+    <view wx:if="{{mineLoading}}" class="skeleton-list">
+      <view wx:for="{{[1,2]}}" wx:key="*this" class="sk-card"></view>
+    </view>
+
+    <view wx:elif="{{mine.length === 0}}" class="empty">
+      <text class="empty-title">{{emptyMineText}}</text>
+      <text class="empty-sub" wx:if="{{mineStatus === 1}}">去领券中心看看</text>
+    </view>
+
+    <view wx:else class="coupon-list">
+      <view
+        wx:for="{{mine}}"
+        wx:key="id"
+        class="coupon {{item.status !== 1 ? 'is-dim' : ''}}"
+      >
+        <view class="cp-face cp-face-{{item.type}}">
+          <block wx:if="{{item.type === 2}}">
+            <text class="cp-num">{{item.rateText}}</text>
+            <text class="cp-sym">折</text>
+          </block>
+          <block wx:else>
+            <text class="cp-sym">¥</text>
+            <text class="cp-num">{{item.discountText}}</text>
+          </block>
+          <text class="cp-cond">{{item.condText}}</text>
+        </view>
+
+        <view class="cp-body">
+          <text class="cp-name">{{item.name}}</text>
+          <text class="cp-desc">{{item.scopeText}}</text>
+          <view class="cp-meta">
+            <text wx:if="{{item.status === 1}}" class="{{item.expireSoon ? 'is-warn' : ''}}">
+              {{item.expireText}}
+            </text>
+            <text wx:elif="{{item.status === 2}}">已使用</text>
+            <text wx:else>已过期</text>
+          </view>
+        </view>
+
+        <view class="cp-action">
+          <view
+            wx:if="{{item.status === 1}}"
+            class="btn-use"
+            bindtap="goMenu"
+          >去使用</view>
+          <view wx:else class="stamp">{{item.status === 2 ? '已用' : '过期'}}</view>
+        </view>
+      </view>
+    </view>
+  </block>
+
+  <view class="bottom-space"></view>
+</view>

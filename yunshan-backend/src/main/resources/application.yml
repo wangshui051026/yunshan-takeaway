@@ -45,11 +45,17 @@ yunshan:
     expire-minutes: 720
   # 限流阈值：改这里就能调，不用改代码（线上保持严格）
   rate-limit:
-    sms-per-minute: 1
-    sms-per-hour: 5
-    login-per-minute: 10
-    shop-login-per-minute: 8
-    admin-login-per-minute: 5
+    # 频控阈值。用环境变量包一层，是为了测试可以放开（测试会跑数百次登录），
+    # 而生产保持严格。默认值就是生产值 —— 不设环境变量时行为与原来完全一致。
+    #
+    # 为什么不给测试单独写 application-test.yml：
+    #   那会变成一份孤立的配置，主配置里新增的键（如 jwt.secret）它就缺，
+    #   启动直接失败。用环境变量覆盖单个值，能避免这种「配置漂移」。
+    sms-per-minute: ${YUNSHAN_RL_SMS_MIN:1}
+    sms-per-hour: ${YUNSHAN_RL_SMS_HOUR:5}
+    login-per-minute: ${YUNSHAN_RL_LOGIN_MIN:10}
+    shop-login-per-minute: ${YUNSHAN_RL_SHOP_LOGIN_MIN:8}
+    admin-login-per-minute: ${YUNSHAN_RL_ADMIN_LOGIN_MIN:5}
   image:
     upload-dir: D:/xxxxxxxxxxxxxxxxxx/yunshan-takeaway/uploads
     base-url: /images

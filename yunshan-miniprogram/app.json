@@ -9,7 +9,10 @@
     "pages/review/review",
     "pages/login/login",
     "pages/address/address",
-    "pages/address/edit"
+    "pages/address/edit",
+    "pages/coupon/coupon",
+    "pages/points/points",
+    "pages/favorite/favorite"
   ],
   "window": {
     "navigationBarBackgroundColor": "#faf7f2",

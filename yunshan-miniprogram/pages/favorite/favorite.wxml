@@ -1,0 +1,86 @@
+<view class="page">
+  <!-- 分段 -->
+  <view class="tabs">
+    <view class="tab {{tab === 'favorite' ? 'is-on' : ''}}" data-tab="favorite" bindtap="onTab">
+      我的收藏
+      <text wx:if="{{favorites.length}}" class="tab-count">{{favorites.length}}</text>
+    </view>
+    <view class="tab {{tab === 'history' ? 'is-on' : ''}}" data-tab="history" bindtap="onTab">
+      最近浏览
+    </view>
+  </view>
+
+  <!-- 收藏 -->
+  <block wx:if="{{tab === 'favorite'}}">
+    <view wx:if="{{loading}}" class="sk-list">
+      <view wx:for="{{[1,2,3]}}" wx:key="*this" class="sk-row"></view>
+    </view>
+
+    <view wx:elif="{{favorites.length === 0}}" class="empty">
+      <text class="empty-title">还没有收藏</text>
+      <text class="empty-sub">在菜品详情页点「收藏」，下次点餐更快</text>
+      <view class="empty-btn" bindtap="goMenu">去点餐</view>
+    </view>
+
+    <view wx:else class="item-list">
+      <view
+        wx:for="{{favorites}}"
+        wx:key="id"
+        class="item {{item.onSale ? '' : 'is-off'}}"
+      >
+        <view class="item-main" data-type="{{item.targetType}}" data-id="{{item.targetId}}" bindtap="openItem">
+          <image wx:if="{{item.image}}" class="thumb" src="{{item.image}}" mode="aspectFill" lazy-load />
+          <view wx:else class="thumb thumb-fallback">{{item.name[0]}}</view>
+          <view class="item-info">
+            <view class="item-title-row">
+              <text class="item-name">{{item.name}}</text>
+              <text class="item-type">{{item.typeText}}</text>
+            </view>
+            <text class="item-price">¥{{item.priceText}}</text>
+            <text wx:if="{{!item.onSale}}" class="item-off-tag">已下架</text>
+          </view>
+        </view>
+        <view class="item-ops">
+          <view class="op-btn" data-item="{{item}}" catchtap="onUnfavorite">取消收藏</view>
+        </view>
+      </view>
+    </view>
+  </block>
+
+  <!-- 浏览历史 -->
+  <block wx:else>
+    <view wx:if="{{history.length === 0}}" class="empty">
+      <text class="empty-title">没有浏览记录</text>
+      <text class="empty-sub">看过的菜会自动出现在这里</text>
+    </view>
+
+    <block wx:else>
+      <view class="sec-bar">
+        <text class="sec-hint">{{history.length}} 条记录</text>
+        <text class="sec-action" bindtap="onClearHistory">清空</text>
+      </view>
+      <view class="item-list">
+        <view
+          wx:for="{{history}}"
+          wx:key="id"
+          class="item"
+          data-type="{{item.targetType}}"
+          data-id="{{item.targetId}}"
+          bindtap="openItem"
+        >
+          <view class="item-main">
+            <image wx:if="{{item.image}}" class="thumb" src="{{item.image}}" mode="aspectFill" lazy-load />
+            <view wx:else class="thumb thumb-fallback">{{item.name[0]}}</view>
+            <view class="item-info">
+              <text class="item-name">{{item.name}}</text>
+              <text class="item-price">¥{{item.priceText}}</text>
+              <text class="item-time">{{item.timeText}}</text>
+            </view>
+          </view>
+        </view>
+      </view>
+    </block>
+  </block>
+
+  <view class="bottom-space"></view>
+</view>

@@ -22,6 +22,7 @@ import java.util.Set;
 import java.util.UUID;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertNotNull;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
@@ -38,13 +39,30 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 @AutoConfigureMockMvc
 class FullLoopE2ETest {
 
+    /**
+     * 全部 33 张表：16 张基础表 + W12 的 17 张扩展表。
+     *
+     * <p>扩展表也要列在这里，原因：这个用例的价值是「建表脚本跑完之后
+     * 该有的东西都在」。如果只断言基础 16 张，扩展表漏建了也发现不了，
+     * 直到某个业务用例莫名其妙报「表不存在」。
+     */
     private static final List<String> EXPECTED_TABLES = Arrays.asList(
+            // 基础 16 张
             "user", "address_book", "shopping_cart",
             "employee", "category", "dish", "dish_flavor", "setmeal", "setmeal_dish", "shop_config",
             "orders", "order_detail",
             "payment_record",
             "admin", "operation_log",
-            "dish_review");
+            "dish_review",
+            // W12 扩展 17 张
+            "coupon_template", "coupon", "coupon_use_record",
+            "user_points", "user_points_log", "member_level_rule",
+            "dish_stock", "stock_soldout_record",
+            "rider", "rider_location", "delivery_task",
+            "reservation",
+            "user_favorite", "user_browse_history",
+            "notification",
+            "refund_record", "daily_reconciliation");
 
     @Autowired
     private MockMvc mockMvc;
@@ -69,16 +87,26 @@ class FullLoopE2ETest {
         for (String name : actual) {
             actualSet.add(name.toLowerCase());
         }
-        assertEquals(16, actualSet.size(), "表数量应为 16，实际 " + actualSet);
+        assertEquals(EXPECTED_TABLES.size(), actualSet.size(),
+                "表数量应为 " + EXPECTED_TABLES.size() + "，实际 " + actualSet.size() + "：" + actualSet);
         for (String expected : EXPECTED_TABLES) {
             assertTrue(actualSet.contains(expected), "缺少表: " + expected);
         }
 
+        // 金额列必须是 DECIMAL，不能是 FLOAT/DOUBLE（0.1+0.2 ≠ 0.3）。
+        //
+        // 这里不再断言「固定有几个金额列」—— W12 新增了 refund_record.amount
+        // 与 reservation.amount，数量会随业务演进变化，写死数字只会让
+        // 每次加表都要改测试。真正要守的是「只要是金额列，就必须是 decimal」。
         List<String> moneyColumns = jdbcTemplate.queryForList(
                 "SELECT CONCAT(table_name, '.', column_name, ':', column_type) "
                         + "FROM information_schema.columns WHERE table_schema = DATABASE() "
                         + "AND column_name IN ('amount', 'price')", String.class);
-        assertEquals(7, moneyColumns.size(), "金额列应有 7 个，实际 " + moneyColumns);
+        assertFalse(moneyColumns.isEmpty(), "应该至少有一个金额列");
+        for (String col : moneyColumns) {
+            assertTrue(col.contains(":decimal("),
+                    "金额列必须用 DECIMAL 而不是浮点类型，实际：" + col);
+        }
         for (String column : moneyColumns) {
             assertTrue(column.endsWith("decimal(10,2)"), "金额列必须是 DECIMAL(10,2)：" + column);
         }

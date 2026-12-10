@@ -1,0 +1,321 @@
+/* 优惠券页 */
+.page {
+  min-height: 100vh;
+  background: #faf7f2;
+  padding-bottom: 32rpx;
+}
+
+/* ---------- 顶部 ---------- */
+.hero {
+  position: relative;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 44rpx 40rpx 40rpx;
+  background: linear-gradient(160deg, #241f1a 0%, #2d1f18 60%, #3a2318 100%);
+  overflow: hidden;
+}
+
+.hero-deco {
+  position: absolute;
+  right: -60rpx;
+  top: -60rpx;
+  width: 260rpx;
+  height: 260rpx;
+  border-radius: 50%;
+  background: radial-gradient(circle, rgba(200, 69, 43, 0.42), transparent 68%);
+}
+
+.hero-left { position: relative; z-index: 1; }
+
+.hero-label {
+  display: block;
+  font-size: 22rpx;
+  letter-spacing: 3rpx;
+  color: rgba(255, 255, 255, 0.5);
+  text-transform: uppercase;
+}
+
+.hero-num-row {
+  display: flex;
+  align-items: baseline;
+  gap: 10rpx;
+  margin-top: 12rpx;
+}
+
+.hero-num {
+  font-size: 68rpx;
+  font-weight: 600;
+  color: #dc6248;
+  line-height: 1;
+  font-variant-numeric: tabular-nums;
+}
+
+.hero-unit {
+  font-size: 24rpx;
+  color: rgba(255, 255, 255, 0.62);
+}
+
+.hero-sub {
+  display: block;
+  margin-top: 14rpx;
+  font-size: 23rpx;
+  color: rgba(255, 255, 255, 0.5);
+}
+
+/* ---------- 分段 ---------- */
+.tabs {
+  display: flex;
+  gap: 8rpx;
+  margin: 24rpx 32rpx 8rpx;
+  padding: 6rpx;
+  background: #f3ede4;
+  border-radius: 999rpx;
+}
+
+.tab {
+  flex: 1;
+  text-align: center;
+  padding: 16rpx 0;
+  font-size: 26rpx;
+  color: #6e6459;
+  border-radius: 999rpx;
+  transition: background-color 150ms ease, color 150ms ease;
+}
+
+.tab.is-on {
+  background: #fff;
+  color: #241f1a;
+  font-weight: 600;
+  box-shadow: 0 1rpx 3rpx rgba(20, 17, 14, 0.08);
+}
+
+/* ---------- 筛选 ---------- */
+.filter {
+  display: flex;
+  gap: 12rpx;
+  padding: 16rpx 32rpx 8rpx;
+}
+
+.filter-chip {
+  padding: 10rpx 26rpx;
+  border-radius: 999rpx;
+  background: #fff;
+  font-size: 24rpx;
+  color: #6e6459;
+  box-shadow: 0 1rpx 2rpx rgba(20, 17, 14, 0.05);
+}
+
+.filter-chip.is-on {
+  background: #c8452b;
+  color: #fff;
+  font-weight: 600;
+}
+
+/* ---------- 券卡 ---------- */
+.coupon-list {
+  padding: 16rpx 32rpx 0;
+}
+
+.coupon {
+  display: flex;
+  align-items: stretch;
+  margin-bottom: 20rpx;
+  background: #fff;
+  border-radius: 20rpx;
+  box-shadow: 0 4rpx 16rpx -8rpx rgba(20, 17, 14, 0.16);
+  overflow: hidden;
+  position: relative;
+}
+
+/* 券的「撕口」：用两个半圆凹口模拟纸质券，比纯矩形有辨识度 */
+.coupon::before,
+.coupon::after {
+  content: '';
+  position: absolute;
+  left: 188rpx;
+  width: 24rpx;
+  height: 24rpx;
+  border-radius: 50%;
+  background: #faf7f2;
+  z-index: 2;
+}
+
+.coupon::before { top: -12rpx; }
+.coupon::after { bottom: -12rpx; }
+
+.coupon.is-dim { opacity: 0.6; }
+
+/* 面额区 */
+.cp-face {
+  width: 200rpx;
+  flex-shrink: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  padding: 28rpx 12rpx;
+  background: linear-gradient(150deg, #fdf2ed, #fff);
+  border-right: 2rpx dashed #e8ded0;
+}
+
+.cp-face-2 {
+  background: linear-gradient(150deg, #eef4fb, #fff);
+}
+
+.cp-face-3 {
+  background: linear-gradient(150deg, #e8f4ef, #fff);
+}
+
+.cp-num {
+  font-size: 52rpx;
+  font-weight: 600;
+  color: #b03a22;
+  line-height: 1;
+  font-variant-numeric: tabular-nums;
+}
+
+.cp-face-2 .cp-num { color: #24486d; }
+.cp-face-3 .cp-num { color: #17624a; }
+
+.cp-sym {
+  font-size: 22rpx;
+  color: #8c8175;
+  align-self: center;
+}
+
+.cp-cond {
+  margin-top: 10rpx;
+  font-size: 20rpx;
+  color: #8c8175;
+  text-align: center;
+}
+
+/* 信息区 */
+.cp-body {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  gap: 8rpx;
+  padding: 26rpx 24rpx;
+}
+
+.cp-name {
+  font-size: 28rpx;
+  font-weight: 600;
+  color: #241f1a;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.cp-desc {
+  font-size: 22rpx;
+  color: #8c8175;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.cp-meta {
+  display: flex;
+  gap: 16rpx;
+  font-size: 20rpx;
+  color: #b4a99b;
+}
+
+.cp-stock { color: #9a5b0b; }
+.is-warn { color: #9a5b0b; font-weight: 600; }
+
+/* 操作区 */
+.cp-action {
+  display: flex;
+  align-items: center;
+  padding-right: 24rpx;
+  flex-shrink: 0;
+}
+
+.btn-receive {
+  padding: 14rpx 28rpx;
+  border-radius: 999rpx;
+  background: linear-gradient(135deg, #c8452b, #dc6248);
+  color: #fff;
+  font-size: 24rpx;
+  font-weight: 600;
+  box-shadow: 0 6rpx 16rpx -8rpx rgba(176, 58, 34, 0.6);
+}
+
+.btn-received,
+.btn-soldout {
+  padding: 14rpx 24rpx;
+  border-radius: 999rpx;
+  background: #f1ece4;
+  color: #8c8175;
+  font-size: 22rpx;
+}
+
+.btn-use {
+  padding: 14rpx 28rpx;
+  border-radius: 999rpx;
+  border: 2rpx solid #c8452b;
+  color: #c8452b;
+  font-size: 24rpx;
+  font-weight: 600;
+}
+
+.stamp {
+  padding: 10rpx 20rpx;
+  border: 2rpx solid #d8cab6;
+  border-radius: 8rpx;
+  color: #b4a99b;
+  font-size: 22rpx;
+  transform: rotate(-12deg);
+}
+
+/* ---------- 骨架 / 空态 ---------- */
+.skeleton-list { padding: 16rpx 32rpx; }
+
+.sk-card {
+  height: 180rpx;
+  margin-bottom: 20rpx;
+  border-radius: 20rpx;
+  background: #f3ede4;
+  position: relative;
+  overflow: hidden;
+}
+
+.sk-card::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(90deg, transparent, rgba(255, 255, 255, 0.7), transparent);
+  animation: shimmer 1.4s infinite;
+}
+
+@keyframes shimmer {
+  0% { transform: translateX(-100%); }
+  100% { transform: translateX(100%); }
+}
+
+.empty {
+  padding: 120rpx 40rpx;
+  text-align: center;
+}
+
+.empty-title {
+  display: block;
+  font-size: 28rpx;
+  font-weight: 600;
+  color: #3a332c;
+}
+
+.empty-sub {
+  display: block;
+  margin-top: 12rpx;
+  font-size: 24rpx;
+  color: #8c8175;
+}
+
+.bottom-space { height: 40rpx; }

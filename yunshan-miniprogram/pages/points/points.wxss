@@ -1,0 +1,302 @@
+/* 积分页 */
+.page {
+  min-height: 100vh;
+  background: #faf7f2;
+  padding-bottom: 40rpx;
+}
+
+/* ---------- 积分卡 ---------- */
+.points-card {
+  margin: 28rpx 32rpx;
+  padding: 40rpx;
+  border-radius: 28rpx;
+  background: linear-gradient(150deg, #241f1a 0%, #33231a 58%, #45291b 100%);
+  box-shadow: 0 16rpx 40rpx -20rpx rgba(20, 17, 14, 0.6);
+  position: relative;
+  overflow: hidden;
+}
+
+.points-card::after {
+  content: '';
+  position: absolute;
+  right: -50rpx;
+  top: -50rpx;
+  width: 220rpx;
+  height: 220rpx;
+  border-radius: 50%;
+  background: radial-gradient(circle, rgba(200, 69, 43, 0.4), transparent 68%);
+}
+
+.pc-top {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  position: relative;
+  z-index: 1;
+}
+
+.pc-label {
+  display: block;
+  font-size: 22rpx;
+  letter-spacing: 2rpx;
+  color: rgba(255, 255, 255, 0.5);
+}
+
+.pc-balance {
+  display: block;
+  margin-top: 10rpx;
+  font-size: 72rpx;
+  font-weight: 600;
+  color: #dc6248;
+  line-height: 1;
+  font-variant-numeric: tabular-nums;
+}
+
+.pc-hint {
+  display: block;
+  margin-top: 8rpx;
+  font-size: 21rpx;
+  color: rgba(255, 255, 255, 0.42);
+}
+
+.pc-level {
+  display: flex;
+  align-items: center;
+  gap: 8rpx;
+  padding: 8rpx 20rpx;
+  border-radius: 999rpx;
+  background: rgba(255, 255, 255, 0.1);
+}
+
+.pc-level-icon { font-size: 26rpx; }
+
+.pc-level-name {
+  font-size: 23rpx;
+  color: rgba(255, 255, 255, 0.86);
+  font-weight: 600;
+}
+
+/* 升级进度 */
+.pc-progress {
+  margin-top: 30rpx;
+  position: relative;
+  z-index: 1;
+}
+
+.pc-bar {
+  height: 6rpx;
+  border-radius: 999rpx;
+  background: rgba(255, 255, 255, 0.14);
+  overflow: hidden;
+}
+
+.pc-bar-fill {
+  height: 100%;
+  border-radius: 999rpx;
+  background: linear-gradient(90deg, #c8452b, #e07a56);
+  transition: width 400ms cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.pc-progress-text {
+  display: flex;
+  justify-content: space-between;
+  margin-top: 12rpx;
+  font-size: 21rpx;
+  color: rgba(255, 255, 255, 0.5);
+}
+
+.pc-rate { color: #dc6248; font-weight: 600; }
+
+.pc-max {
+  font-size: 21rpx;
+  color: rgba(255, 255, 255, 0.5);
+}
+
+/* ---------- 区块 ---------- */
+.section {
+  margin: 28rpx 32rpx 0;
+}
+
+.sec-head {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  margin-bottom: 18rpx;
+}
+
+.sec-title {
+  font-size: 28rpx;
+  font-weight: 650;
+  color: #241f1a;
+}
+
+.sec-sub {
+  font-size: 21rpx;
+  color: #8c8175;
+}
+
+/* ---------- 兑换 ---------- */
+.redeem-list {
+  background: #fff;
+  border-radius: 20rpx;
+  overflow: hidden;
+  box-shadow: 0 4rpx 14rpx -8rpx rgba(20, 17, 14, 0.14);
+}
+
+.redeem-item {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 20rpx;
+  padding: 26rpx 28rpx;
+  border-bottom: 2rpx solid #f0e8dc;
+}
+
+.redeem-item:last-child { border-bottom: 0; }
+.redeem-item.is-lack { opacity: 0.5; }
+
+.rd-left { flex: 1; min-width: 0; }
+
+.rd-name {
+  display: block;
+  font-size: 26rpx;
+  font-weight: 600;
+  color: #241f1a;
+}
+
+.rd-desc {
+  display: block;
+  margin-top: 6rpx;
+  font-size: 21rpx;
+  color: #8c8175;
+}
+
+.rd-right {
+  display: flex;
+  align-items: center;
+  gap: 16rpx;
+  flex-shrink: 0;
+}
+
+.rd-cost {
+  font-size: 24rpx;
+  font-weight: 600;
+  color: #b03a22;
+  font-variant-numeric: tabular-nums;
+}
+
+.rd-btn {
+  padding: 12rpx 26rpx;
+  border-radius: 999rpx;
+  background: linear-gradient(135deg, #c8452b, #dc6248);
+  color: #fff;
+  font-size: 23rpx;
+  font-weight: 600;
+}
+
+.rd-btn.is-disabled {
+  background: #f1ece4;
+  color: #b4a99b;
+}
+
+/* ---------- 流水 ---------- */
+.log-list {
+  background: #fff;
+  border-radius: 20rpx;
+  overflow: hidden;
+  box-shadow: 0 4rpx 14rpx -8rpx rgba(20, 17, 14, 0.14);
+}
+
+.log-item {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 20rpx;
+  padding: 24rpx 28rpx;
+  border-bottom: 2rpx solid #f0e8dc;
+}
+
+.log-item:last-child { border-bottom: 0; }
+
+.log-left { flex: 1; min-width: 0; }
+
+.log-type {
+  display: block;
+  font-size: 25rpx;
+  color: #3a332c;
+}
+
+.log-time {
+  display: block;
+  margin-top: 5rpx;
+  font-size: 20rpx;
+  color: #b4a99b;
+}
+
+.log-right {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  gap: 4rpx;
+  flex-shrink: 0;
+}
+
+.log-delta {
+  font-size: 28rpx;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+}
+
+.log-delta.is-plus { color: #1e7a5a; }
+.log-delta.is-minus { color: #a32d20; }
+
+.log-after {
+  font-size: 20rpx;
+  color: #b4a99b;
+  font-variant-numeric: tabular-nums;
+}
+
+/* ---------- 骨架 / 空态 ---------- */
+.sk-list {
+  background: #fff;
+  border-radius: 20rpx;
+  overflow: hidden;
+}
+
+.sk-row {
+  height: 96rpx;
+  border-bottom: 2rpx solid #f0e8dc;
+  background: linear-gradient(90deg, #f7f2ea, #fdfbf8, #f7f2ea);
+  background-size: 200% 100%;
+  animation: skmove 1.4s infinite;
+}
+
+.sk-row:last-child { border-bottom: 0; }
+
+@keyframes skmove {
+  0% { background-position: 0% 0; }
+  100% { background-position: 200% 0; }
+}
+
+.empty {
+  padding: 80rpx 40rpx;
+  text-align: center;
+  background: #fff;
+  border-radius: 20rpx;
+}
+
+.empty-title {
+  display: block;
+  font-size: 26rpx;
+  font-weight: 600;
+  color: #3a332c;
+}
+
+.empty-sub {
+  display: block;
+  margin-top: 10rpx;
+  font-size: 22rpx;
+  color: #8c8175;
+}
+
+.bottom-space { height: 40rpx; }

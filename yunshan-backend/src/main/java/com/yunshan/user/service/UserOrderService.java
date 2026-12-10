@@ -81,12 +81,22 @@ public class UserOrderService {
     private final OrderNotifier orderNotifier;
     private final ReviewService reviewService;
 
+    /**
+     * 优惠计算扩展点（券、积分等）。
+     *
+     * <p>Spring 会把所有 OrderDiscountProvider 实现收集进来；
+     * 一个都没有时是空列表，下单流程照常走（只是没优惠）——
+     * 这样某个模块没启用不会导致整个下单不可用。
+     */
+    private final List<OrderDiscountProvider> discountProviders;
+
     public UserOrderService(OrderMapper orderMapper, OrderDetailMapper orderDetailMapper,
                             AddressService addressService, DishMapper dishMapper, SetmealMapper setmealMapper,
                             FlavorService flavorService,
                             CartService cartService, PaymentRecordService paymentRecordService,
                             MockPayComponent mockPayComponent, ShopConfigService shopConfigService,
-                            OrderNotifier orderNotifier, ReviewService reviewService) {
+                            OrderNotifier orderNotifier, ReviewService reviewService,
+                            List<OrderDiscountProvider> discountProviders) {
         this.orderMapper = orderMapper;
         this.orderDetailMapper = orderDetailMapper;
         this.addressService = addressService;
@@ -99,6 +109,10 @@ public class UserOrderService {
         this.shopConfigService = shopConfigService;
         this.orderNotifier = orderNotifier;
         this.reviewService = reviewService;
+        // 按 order() 升序：券(10) 先于积分(20)，让积分按券后金额算
+        List<OrderDiscountProvider> sorted = new ArrayList<>(discountProviders);
+        sorted.sort(java.util.Comparator.comparingInt(OrderDiscountProvider::order));
+        this.discountProviders = sorted;
     }
 
     @Transactional
@@ -135,6 +149,18 @@ public class UserOrderService {
                             + "，实际应付 " + MoneyUtils.format(total) + "，请刷新菜单后重试");
         }
 
+        // ---------- 优惠计算（W12）----------
+        // 顺序：先券后积分（各 provider 自己声明 order()，这里排序保证）。
+        // 券先算是因为积分抵扣按「券后金额」算，这样用户能少花积分。
+        DiscountApplyResult discount = applyDiscounts(userId, total, details, dto);
+
+        BigDecimal payable = total
+                .subtract(discount.getCouponAmount())
+                .subtract(discount.getPointsDeduct());
+        if (payable.compareTo(MoneyUtils.zero()) < 0) {
+            payable = MoneyUtils.zero();
+        }
+
         Order order = new Order();
         order.setNumber(generateOrderNumber());
         order.setStatus(OrderStatus.PENDING_PAY);
@@ -144,6 +170,13 @@ public class UserOrderService {
         order.setPhone(address.getPhone());
         order.setAddress(address.fullAddress());
         order.setAmount(total);
+        // 优惠分列存：对账要能分别看到券让了多少、积分抵了多少
+        order.setCouponId(discount.getCouponId());
+        order.setCouponAmount(discount.getCouponAmount());
+        order.setPointsUsed(discount.getPointsUsed());
+        order.setPointsDeduct(discount.getPointsDeduct());
+        order.setPickupType(dto.getPickupType() == null ? 2 : dto.getPickupType());
+        order.setReserveTime(trimToNull(dto.getReserveTime()));
         order.setRemark(dto.getRemark());
         order.setPayMethod(dto.getPayMethod());
         order.setOrderTime(LocalDateTime.now());
@@ -165,9 +198,23 @@ public class UserOrderService {
         if (Boolean.TRUE.equals(dto.getClearCart())) {
             cartService.clear(userId);
         }
-        log.info("下单成功 orderId={} number={} amount={} items={}",
-                order.getId(), order.getNumber(), total, details.size());
-        return new OrderSubmitVO(order.getId(), order.getNumber(), total, order.getStatus(), false);
+
+        // 优惠核销放在事务提交之后：避免「券锁了但订单回滚」造成券白废。
+        // 极端情况下（提交后进程挂掉）可能券没锁，这比「订单没成但券没了」对用户友好。
+        final Long orderId = order.getId();
+        final DiscountApplyResult applied = discount;
+        // total 在上面被重新赋值过（逐项累加），不是 effectively final，
+        // lambda 里用不了。拷一份 final 副本 —— 语义上也更对：
+        // 这里要的是「落库时的原价」，不是之后可能变的那个变量。
+        final BigDecimal bookedOriginal = total;
+        registerAfterCommit(() -> applyDiscountEffects(orderId, bookedOriginal, applied));
+
+        log.info("下单成功 orderId={} number={} amount={} payable={} coupon={} points={} items={}",
+                order.getId(), order.getNumber(), total, payable,
+                discount.getCouponAmount(), discount.getPointsDeduct(), details.size());
+        return OrderSubmitVO.withDiscount(order.getId(), order.getNumber(), total,
+                discount.getCouponAmount(), discount.getPointsDeduct(), discount.getPointsUsed(),
+                discount.getSummary(), order.getStatus(), false);
     }
 
     @Transactional
@@ -487,6 +534,201 @@ public class UserOrderService {
             this.order = order;
             this.idempotentHit = idempotentHit;
         }
+    }
+
+    // ==================================================================
+    // 优惠计算（W12）
+    // ==================================================================
+
+    /**
+     * 依次询问各优惠扩展点能抵多少，汇总成一个结果。
+     *
+     * <p><b>关键：一个 provider 不可用不影响其他 provider，更不影响下单。</b>
+     * 用户选了张过期券，不该整单失败——把券退回「不使用」，
+     * 订单照常下，前端提示「券已过期」即可。
+     * 所以这里 catch 所有异常，只记日志。
+     *
+     * @param originalAmount 明细合计（原价）
+     */
+    private DiscountApplyResult applyDiscounts(Long userId,
+                                               BigDecimal originalAmount,
+                                               List<OrderDetail> details,
+                                               OrderSubmitDTO dto) {
+        DiscountApplyResult result = DiscountApplyResult.empty();
+        if (discountProviders == null || discountProviders.isEmpty()) {
+            return result;
+        }
+
+        // 收集上下文：券的适用范围判断需要分类与菜品 id
+        List<Long> dishIds = new ArrayList<>();
+        List<Long> setmealIds = new ArrayList<>();
+        List<Long> categoryIds = new ArrayList<>();
+        for (OrderDetail detail : details) {
+            if (detail.getDishId() != null) {
+                dishIds.add(detail.getDishId());
+                Dish dish = dishMapper.selectById(detail.getDishId());
+                if (dish != null && dish.getCategoryId() != null) {
+                    categoryIds.add(dish.getCategoryId());
+                }
+            }
+            if (detail.getSetmealId() != null) {
+                setmealIds.add(detail.getSetmealId());
+                Setmeal setmeal = setmealMapper.selectById(detail.getSetmealId());
+                if (setmeal != null && setmeal.getCategoryId() != null) {
+                    categoryIds.add(setmeal.getCategoryId());
+                }
+            }
+        }
+
+        OrderDiscountProvider.DiscountRequest request = new OrderDiscountProvider.DiscountRequest(
+                userId, originalAmount, dto.getCouponId(), dto.getPointsUsed(),
+                categoryIds, dishIds, setmealIds);
+
+        // 逐个问。注意点是：后一个 provider 拿到的 originalAmount 仍是「原价」，
+        // 而不是「上一个减完的余额」——各 provider 自己算自己的，
+        // 汇总时统一扣减，这样谁会抵多少是可预测的、可测试的。
+        for (OrderDiscountProvider provider : discountProviders) {
+            try {
+                OrderDiscountProvider.DiscountResult r = provider.calculate(request);
+                if (r == null || !r.isApplicable()
+                        || r.getAmount().compareTo(MoneyUtils.zero()) <= 0) {
+                    if (r != null && r.getReason() != null) {
+                        log.debug("优惠未使用 provider={} reason={}", provider.providerName(), r.getReason());
+                    }
+                    continue;
+                }
+                if ("coupon".equals(r.getKind())) {
+                    result.addCoupon(r.getAmount(), r.getCouponId(), r.getReason());
+                } else if ("points".equals(r.getKind())) {
+                    result.addPoints(r.getAmount(), r.getPointsConsumed(), r.getReason());
+                } else {
+                    log.warn("未知的优惠类型 provider={} kind={}", provider.providerName(), r.getKind());
+                }
+            } catch (Exception e) {
+                // 优惠算错不该拖垮下单：记日志，跳过这个 provider
+                log.warn("优惠计算异常，已跳过 provider={}", provider.providerName(), e);
+            }
+        }
+
+        // 兜底：优惠总额不能超过原价（否则实付为负，会变成「商家倒贴」）
+        BigDecimal cap = originalAmount;
+        if (result.totalDiscount().compareTo(cap) > 0) {
+            log.warn("优惠总额 {} 超过订单原价 {}，按原价封顶", result.totalDiscount(), cap);
+            return capDiscount(result, cap);
+        }
+        return result;
+    }
+
+    /**
+     * 优惠总额超上限时按比例缩减。
+     *
+     * <p>顺序上先缩积分：积分是用户自己的资产，少用一点还能留着下次用；
+     * 券是一次性的，缩了就是真损失。所以优先保住券的额度。
+     */
+    private DiscountApplyResult capDiscount(DiscountApplyResult raw, BigDecimal cap) {
+        DiscountApplyResult capped = DiscountApplyResult.empty();
+        BigDecimal coupon = raw.getCouponAmount();
+        BigDecimal points = raw.getPointsDeduct();
+
+        if (coupon.compareTo(cap) >= 0) {
+            // 券就够覆盖全部：积分不用了
+            capped.addCoupon(cap, raw.getCouponId(), "券已覆盖全部金额");
+            return capped;
+        }
+        capped.addCoupon(coupon, raw.getCouponId(), "已使用优惠券");
+        BigDecimal remain = cap.subtract(coupon);
+        if (points.compareTo(remain) > 0) {
+            // 积分按比例缩：抵多少金额，就只用对应比例的积分
+            int used = raw.getPointsUsed() == null ? 0 : raw.getPointsUsed();
+            int scaled = remain.compareTo(BigDecimal.ZERO) <= 0 ? 0
+                    : (int) Math.floor(used * remain.doubleValue() / points.doubleValue());
+            capped.addPoints(remain, scaled, "积分抵扣（已按订单金额封顶）");
+        } else {
+            capped.addPoints(points, raw.getPointsUsed(), "已使用积分");
+        }
+        return capped;
+    }
+
+    /**
+     * 事务提交后依次通知各 provider 做核销。
+     *
+     * <p>每个 provider 只拿到「它自己该抵多少」，而不是全部优惠汇总：
+     * 券 provider 不该管积分抵了多少，反之亦然。职责单一，
+     * 也让幂等实现更容易（各自只认自己那一类记录）。
+     */
+    private void applyDiscountEffects(Long orderId, BigDecimal originalAmount,
+                                      DiscountApplyResult result) {
+        if (discountProviders == null || discountProviders.isEmpty()) {
+            return;
+        }
+        if (result.totalDiscount().compareTo(MoneyUtils.zero()) <= 0) {
+            return;
+        }
+        for (OrderDiscountProvider provider : discountProviders) {
+            BigDecimal own = providerAmount(provider, result);
+            if (own.compareTo(MoneyUtils.zero()) <= 0) {
+                continue;
+            }
+            try {
+                provider.onOrderCreated(orderId, originalAmount, own);
+            } catch (Exception e) {
+                // 核销失败要记 error：这是真金白银的不一致，需要人工介入
+                log.error("优惠核销失败 orderId={} provider={} amount={}",
+                        orderId, provider.providerName(), own, e);
+            }
+        }
+    }
+
+    /**
+     * 判断某个 provider 对应的是「券」还是「积分」，取出它该抵的金额。
+     *
+     * <p>用类名/包名判断是权宜之计。更干净的做法是让 provider 暴露一个
+     * {@code kind()} 方法，但那要给接口加方法、所有实现跟着改。
+     * 当前只有券和积分两类，用 kindOf() 保持接口稳定。
+     */
+    private BigDecimal providerAmount(OrderDiscountProvider provider, DiscountApplyResult result) {
+        String name = provider.providerName().toLowerCase();
+        String pkg = provider.getClass().getPackage() == null ? ""
+                : provider.getClass().getPackage().getName().toLowerCase();
+        boolean isPoints = name.contains("points") || pkg.contains("member");
+        return isPoints ? result.getPointsDeduct() : result.getCouponAmount();
+    }
+
+    /**
+     * 订单退款时回退优惠。
+     *
+     * <p>public 是给退款流程调的。幂等由各 provider 自己保证。
+     */
+    public void refundDiscounts(Long orderId) {
+        if (discountProviders == null || discountProviders.isEmpty()) {
+            return;
+        }
+        for (OrderDiscountProvider provider : discountProviders) {
+            try {
+                provider.onOrderRefunded(orderId);
+            } catch (Exception e) {
+                log.error("优惠回退失败 orderId={} provider={}", orderId, provider.providerName(), e);
+            }
+        }
+    }
+
+    /**
+     * 注册「事务提交后」回调。
+     *
+     * <p>没有活动事务时（比如测试直接调 Service）立即执行，
+     * 否则测试里永远等不到核销。
+     */
+    private void registerAfterCommit(Runnable action) {
+        if (!TransactionSynchronizationManager.isSynchronizationActive()) {
+            action.run();
+            return;
+        }
+        TransactionSynchronizationManager.registerSynchronization(new TransactionSynchronization() {
+            @Override
+            public void afterCommit() {
+                action.run();
+            }
+        });
     }
 
     private String generateOrderNumber() {

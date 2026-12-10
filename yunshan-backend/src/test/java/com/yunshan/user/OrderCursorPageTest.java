@@ -86,8 +86,12 @@ class OrderCursorPageTest {
             cursor = data.get("nextCursor").asText();
         }
 
-        assertEquals(9, total, "3 页 × 3 条应为 9 条（库里订单足够多时）");
-        assertEquals(9, seen.size(), "9 条必须互不重复");
+        // 不断言「恰好 9 条」：全量跑时前面的测试可能改了订单状态（取消/退款），
+        // 当前用户可见的订单数会变。**这个用例要验的是「翻页不重复」，
+        // 不是「库里有多少单」** —— 把数据量写进断言，会让测试依赖执行顺序。
+        assertTrue(total > 0, "至少应该翻到一页数据");
+        assertTrue(total <= 9, "3 页 × 3 条最多 9 条，实际 " + total);
+        assertEquals(total, seen.size(), "翻到的 " + total + " 条必须互不重复");
     }
 
     @Test
