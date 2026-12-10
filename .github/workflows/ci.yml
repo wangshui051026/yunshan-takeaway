@@ -62,11 +62,17 @@ jobs:
         run: |
           mysql -h 127.0.0.1 -uroot -p123456 --default-character-set=utf8mb4 \
             < yunshan-backend/src/main/resources/db/schema.sql
+          # W12 扩展表（16 → 33）。漏掉这一步的话，扩展模块的用例会以
+          # 「Table doesn't exist」整批失败 —— 本地 reset 脚本也做同样的事。
+          mysql -h 127.0.0.1 -uroot -p123456 --default-character-set=utf8mb4 yunshan \
+            < yunshan-backend/src/main/resources/db/schema-extension.sql
           mysql -h 127.0.0.1 -uroot -p123456 --default-character-set=utf8mb4 yunshan \
             < yunshan-backend/src/main/resources/db/demo_data.sql
-          # 立刻验证：种子数据灌进去了（11 道菜、2 个套餐、15 笔单）
+          # 立刻验证：种子数据与扩展表都在
           mysql -h 127.0.0.1 -uroot -p123456 --default-character-set=utf8mb4 yunshan \
             -e "SELECT COUNT(*) AS dishes FROM dish; SELECT COUNT(*) AS orders FROM orders;"
+          mysql -h 127.0.0.1 -uroot -p123456 --default-character-set=utf8mb4 yunshan \
+            -e "SELECT COUNT(*) AS tables_total FROM information_schema.tables WHERE table_schema='yunshan';"
 
       - name: Run tests
         working-directory: yunshan-backend
