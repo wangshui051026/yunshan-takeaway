@@ -184,17 +184,17 @@ export function getPointsLogs (limit) {
  * 前端不自己算 —— 规则会变（比如以后改成 30%），前端算就会漏改。
  */
 export function getMaxUsablePoints (amount) {
-  return request('/user/points/max-usable?amount=' + amount)
+  return request('/user/points/usable?orderAmount=' + amount)
 }
 
 /** 积分兑换选项。 */
 export function getRedeemOptions () {
-  return request('/user/points/redeem-options')
+  return request('/user/points/redeem/options')
 }
 
 /** 执行兑换。 */
 export function redeemPoints (optionId) {
-  return request('/user/points/redeem/' + optionId, { method: 'POST' })
+  return request('/user/points/redeem', { method: 'POST', data: { optionId } })
 }
 
 /* ---------- 收藏与浏览（W12） ---------- */

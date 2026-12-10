@@ -10,12 +10,12 @@
         </div>
         <div class="ys-stat b-3">
           <span class="ys-stat-label">在线骑手</span>
-          <span class="ys-stat-value">{{ overview.onlineRiders || 0 }}<span class="unit">/{{ overview.totalRiders || 0 }}</span></span>
+          <span class="ys-stat-value">{{ overview.riderOnline || 0 }}<span class="unit">/{{ overview.riderTotal || 0 }}</span></span>
           <span class="ys-stat-hint">空闲可接单</span>
         </div>
         <div class="ys-stat b-3">
           <span class="ys-stat-label">今日送达</span>
-          <span class="ys-stat-value">{{ overview.todayDelivered || 0 }}</span>
+          <span class="ys-stat-value">{{ overview.todayDone || 0 }}</span>
           <span class="ys-stat-hint">单</span>
         </div>
         <div class="ys-stat b-3">

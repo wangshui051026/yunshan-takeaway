@@ -27,9 +27,7 @@
         <div class="ys-stat b-3">
           <span class="ys-stat-label">收款总额</span>
           <span class="ys-stat-value">¥{{ money(summary.grossAmount || 0) }}</span>
-          <span class="ys-stat-hint" :class="deltaClass(summary.grossDelta)">
-            {{ deltaText(summary.grossDelta) }} 较上期
-          </span>
+          <span class="ys-stat-hint">{{ summary.growthText || '—' }}</span>
         </div>
         <div class="ys-stat b-3">
           <span class="ys-stat-label">退款金额</span>
@@ -126,11 +124,11 @@
           <ul v-else class="share-list">
             <li v-for="(p, i) in payments" :key="p.method" class="share-row">
               <span class="share-dot" :class="'tone-' + (i % 4)"></span>
-              <span class="share-name">{{ p.methodName }}</span>
+              <span class="share-name">{{ p.payMethodText }}</span>
               <span class="share-bar">
                 <span class="share-fill ys-hbar" :class="'tone-' + (i % 4)" :style="{ width: p.percent + '%' }"></span>
               </span>
-              <span class="share-num tnum">{{ p.count }} 笔</span>
+              <span class="share-num tnum">{{ p.orderCount }} 笔</span>
               <span class="share-pct tnum">{{ p.percent }}%</span>
             </li>
           </ul>
@@ -147,9 +145,9 @@
             <p class="empty-title">没有销售数据</p>
           </div>
           <ul v-else class="share-list">
-            <li v-for="(c, i) in categories" :key="c.name" class="share-row">
+            <li v-for="(c, i) in categories" :key="c.categoryName" class="share-row">
               <span class="share-dot" :class="'tone-' + (i % 5)"></span>
-              <span class="share-name">{{ c.name }}</span>
+              <span class="share-name">{{ c.categoryName }}</span>
               <span class="share-bar">
                 <span class="share-fill ys-hbar" :class="'tone-' + (i % 5)" :style="{ width: c.percent + '%' }"></span>
               </span>
@@ -243,7 +241,7 @@
             <span class="wd-bar-wrap">
               <span class="wd-bar ys-hbar" :style="{ height: wdHeight(w) + '%' }"></span>
             </span>
-            <span class="wd-label">{{ w.weekdayName }}</span>
+            <span class="wd-label">{{ w.weekdayText }}</span>
             <span class="wd-val tnum">¥{{ money(w.avgAmount || 0) }}</span>
           </div>
         </div>
@@ -563,9 +561,13 @@ export default {
 
 .chart {
   width: 100%;
-  height: 180px;
+  /* 高度必须与 viewBox 的比例一致，否则 preserveAspectRatio=none 会把柱子
+     拉伸到超出容器（验收时出现过：柱顶被卡片裁掉）。
+     这里去掉固定 height，让 SVG 按 viewBox 的 640:180 比例自适应。 */
+  height: auto;
+  aspect-ratio: 640 / 180;
   display: block;
-  overflow: visible;
+  overflow: hidden;
 }
 
 .grid {

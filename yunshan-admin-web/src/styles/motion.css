@@ -222,6 +222,74 @@
 }
 
 /* ------------------------------------------------------------
+   7. Bento 统计网格
+   —— 依据 2025 仪表盘主流布局：大小不一的卡片，信息块独立可扫读
+   —— 实际使用：StockManage / DeliveryManage / FinanceReport 的顶部指标区
+
+   为什么现在才加回来：W11 精简动效层时，这几个类没人用就删了；
+   W12 新增的三个页面又用上了。补回来时把「设置圆角/阴影/悬停」一起写全，
+   否则卡片会退化成裸文字堆叠（验收时真的出现了这个问题）。
+   ------------------------------------------------------------ */
+.ys-bento {
+  display: grid;
+  grid-template-columns: repeat(12, minmax(0, 1fr));
+  gap: var(--space-4, 16px);
+}
+
+.ys-bento > .b-3  { grid-column: span 3; }
+.ys-bento > .b-4  { grid-column: span 4; }
+.ys-bento > .b-6  { grid-column: span 6; }
+.ys-bento > .b-12 { grid-column: span 12; }
+
+@media (max-width: 1100px) {
+  .ys-bento > .b-3,
+  .ys-bento > .b-4 { grid-column: span 6; }
+}
+
+@media (max-width: 700px) {
+  .ys-bento > * { grid-column: span 12; }
+}
+
+.ys-stat {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2, 8px);
+  padding: var(--space-5, 24px);
+  background: var(--card, #fff);
+  border-radius: var(--r-lg, 12px);
+  box-shadow: var(--sh-sm), inset 0 0 0 1px var(--line-soft);
+  transition:
+    transform 250ms cubic-bezier(0.22, 1, 0.36, 1),
+    box-shadow 250ms ease;
+}
+
+.ys-stat:hover {
+  transform: translate3d(0, -2px, 0);
+  box-shadow: var(--sh-md);
+}
+
+.ys-stat-label {
+  font-size: var(--fs-xs, 11.5px);
+  letter-spacing: 0.08em;
+  color: var(--fg-muted, #8c8175);
+}
+
+.ys-stat-value {
+  font-size: clamp(24px, 2.6vw, 34px);
+  font-weight: 650;
+  line-height: 1.1;
+  letter-spacing: -0.01em;
+  color: var(--fg, #14110e);
+  font-variant-numeric: tabular-nums;
+}
+
+.ys-stat-hint {
+  font-size: var(--fs-xs, 11.5px);
+  color: var(--fg-subtle, #b4a99b);
+}
+
+
+/* ------------------------------------------------------------
    使用清单（改代码时对一下，别让类变成死代码）
 
    类名                用在哪

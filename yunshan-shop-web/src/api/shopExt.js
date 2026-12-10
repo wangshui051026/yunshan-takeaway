@@ -129,14 +129,21 @@ export function pendingDeliveries () {
   return http.get('/shop/delivery/pending')
 }
 
-/** 全部配送任务。 */
+/**
+ * 进行中的配送任务。
+ *
+ * 后端没有 /delivery/list 这个接口 —— 配送页需要的是
+ * 「待派 + 在途」两批，分别由 /pending 与 /overview 提供；
+ * 这里把两处合起来给页面用，避免页面自己拼两个请求。
+ */
 export function listDeliveries (params) {
-  return http.get('/shop/delivery/list', { params })
+  return http.get('/shop/delivery/pending', { params })
 }
 
 /** 自动派单（挑在手单数最少的空闲骑手）。 */
 export function autoAssignDelivery (orderId) {
-  return http.post('/shop/delivery/auto-assign', null, { params: { orderId } })
+  // orderId 在路径里，不是 query：后端签名是 @PostMapping("/{orderId}/auto-assign")
+  return http.post(`/shop/delivery/${orderId}/auto-assign`)
 }
 
 /** 手动派单。 */
@@ -146,17 +153,17 @@ export function manualAssignDelivery (data) {
 
 /** 骑手取货。 */
 export function pickupDelivery (orderId) {
-  return http.post('/shop/delivery/pickup', null, { params: { orderId } })
+  return http.post(`/shop/delivery/${orderId}/pickup`)
 }
 
 /** 骑手送达。 */
 export function arriveDelivery (orderId) {
-  return http.post('/shop/delivery/arrive', null, { params: { orderId } })
+  return http.post(`/shop/delivery/${orderId}/arrive`)
 }
 
 /** 取消配送任务。 */
 export function cancelDelivery (orderId) {
-  return http.post('/shop/delivery/cancel', null, { params: { orderId } })
+  return http.post(`/shop/delivery/${orderId}/cancel`)
 }
 
 /** 某订单的配送轨迹。 */
@@ -269,9 +276,9 @@ export function listMembers (params) {
   return http.get('/shop/member/list', { params })
 }
 
-/** 某个会员的积分详情。 */
+/** 某个会员的详情（含积分与等级）。后端是 /member/{userId}，不是 /points 子路径。 */
 export function memberPointsDetail (userId) {
-  return http.get(`/shop/member/${userId}/points`)
+  return http.get(`/shop/member/${userId}`)
 }
 
 /** 等级规则。 */
