@@ -8,7 +8,7 @@
 
 ## 一、这个目录怎么用
 
-评审规范按**维度拆成 7 个文件**，不要求一次全读。
+评审规范按**维度拆成 8 个文件，共 141 项**，不要求一次全读。
 按你正在改的东西，只加载相关的那份：
 
 | 你在改什么 | 加载这个 | 检查项数 |
@@ -19,6 +19,7 @@
 | SQL / 建表 / 索引 | [`checklists/database.md`](checklists/database.md) | 12 |
 | 安全相关 | [`checklists/security.md`](checklists/security.md) | 16 |
 | 测试 | [`checklists/testing.md`](checklists/testing.md) | 14 |
+| **扩展模块**（券/积分/库存/配送/预约/财务） | [`checklists/extended.md`](checklists/extended.md) | **28** |
 | 提交前总闸 | [`checklists/release.md`](checklists/release.md) | 11 |
 
 **最终提交前，无论改了什么，都要过一遍 `release.md`。**
@@ -145,6 +146,7 @@
 | 版本 | 日期 | 变更 |
 |---|---|---|
 | v1 | 2026-12-08 | 建立 7 份清单，共 113 项 |
+| v2 | 2026-12-10 | 新增 `extended.md`（扩展模块 28 项），共 8 份 141 项。理由：W12 的六个模块失效模式集中在并发扣减/幂等/口径三类，通用清单问得不够细 |
 
 ---
 

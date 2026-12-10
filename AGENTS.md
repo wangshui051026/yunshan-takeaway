@@ -17,8 +17,8 @@
 | 后台端 | `yunshan-admin-web/` | 8082 | Vue 2.6.14 + vue-router 3 + 自建设计系统 |
 | 顾客端 | `yunshan-miniprogram/` | — | 微信原生小程序（WXML/WXSS/JS） |
 
-**规模基线**：主代码约 3.0 万行（后端 9k / 商家 8.6k / 后台 6.2k / 小程序 5.7k / SQL 0.6k），
-测试代码 5.2k 行。改动后如显著偏离，在 PR 描述里说明原因。
+**规模基线**：主代码约 5.5 万行（后端 26k / 商家 12.8k / 后台 6.8k / 小程序 7.7k / SQL 1k），
+测试代码 11.7k 行。改动后如显著偏离，在 PR 描述里说明原因。
 
 ---
 
@@ -163,6 +163,20 @@ export PATH="/d/xxxxxxxxxxxxxxxxxx/jdk8/bin:/d/xxxxxxxxxxxxxxxxxx/apache-maven-3
 | 工具脚本 | [`tools/AGENTS.md`](tools/AGENTS.md) | 走查脚本的断言原则 |
 | 工程评审 | [`review/AGENTS.md`](review/AGENTS.md) | 评审规范与检查清单 |
 
+### 后端扩展模块（W12 新增，各有独立规约）
+
+| 模块 | 规约 | 管什么 |
+|---|---|---|
+| 营销 | [`marketing/AGENTS.md`](yunshan-backend/src/main/java/com/yunshan/marketing/AGENTS.md) | 券发行/领取/核销/退款回退 |
+| 会员 | [`member/AGENTS.md`](yunshan-backend/src/main/java/com/yunshan/member/AGENTS.md) | 积分发放/抵扣/等级/兑换 |
+| 库存 | [`stock/AGENTS.md`](yunshan-backend/src/main/java/com/yunshan/stock/AGENTS.md) | 日库存/沽清/原子扣减 |
+| 配送 | [`delivery/AGENTS.md`](yunshan-backend/src/main/java/com/yunshan/delivery/AGENTS.md) | 骑手/派单/状态机/轨迹 |
+| 互动 | [`engage/AGENTS.md`](yunshan-backend/src/main/java/com/yunshan/engage/AGENTS.md) | 预约/收藏/浏览/消息 |
+| 财务 | [`finance/AGENTS.md`](yunshan-backend/src/main/java/com/yunshan/finance/AGENTS.md) | 退款/对账/报表口径 |
+
+**这六个模块的风险集中在并发扣减、幂等、口径一致三类**，
+与基础 CRUD 不同，改之前务必先读对应规约。
+
 ---
 
 ## 六、需要更多上下文时按需加载
@@ -177,6 +191,7 @@ export PATH="/d/xxxxxxxxxxxxxxxxxx/jdk8/bin:/d/xxxxxxxxxxxxxxxxxx/apache-maven-3
 | 安全扫描结果 | [`docs/security-scan/`](docs/security-scan/) |
 | 工程评审清单 | [`review/`](review/) |
 | 设计系统 token | [`docs/design-system.md`](docs/design-system.md) |
+| 扩展模块的并发/幂等规范 | [`review/checklists/extended.md`](review/checklists/extended.md) |
 
 **不要凭猜测写代码**。上面这些文档里几乎每个反直觉的设计都有记录，
 先查再问再动手。
