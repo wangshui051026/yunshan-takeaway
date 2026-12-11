@@ -30,6 +30,7 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
  */
 @SpringBootTest
 @AutoConfigureMockMvc
+@com.yunshan.testsupport.CleanExtensionTables
 class ShopStatsRefundTest {
 
     @Autowired

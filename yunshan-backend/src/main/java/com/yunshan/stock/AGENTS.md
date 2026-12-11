@@ -78,16 +78,45 @@ WHERE dish_id = ? AND stock_date = ? AND soldout <> 1
 
 ---
 
-## 四、库存与订单的边界
+## 四、与订单的接线（W14 已完成）
 
-**订单模块当前没有调用库存扣减**。这是 W12 的现状，不是遗漏：
+订单流程通过 `OrderStockProvider` 接口调用本模块，实现在
+`stock/service/OrderStockProviderImpl`。
 
-- `DishStockService.deductForOrder` 已实现且测过
-- 但要接进下单流程，需要订单模块在 `submit` 里调一次
-- 没接的原因：先保证「限量」这个功能自身正确，接线是下一步
+### 接线点
 
-**接线时要注意**：扣库存在下单事务里做（不是支付后），
-因为待付款订单也占了份额。取消/超时关闭要 `restoreForOrder` 还回去。
+| 时机 | 调用 | 位置 |
+|---|---|---|
+| 下单 | `occupy(orderId, lines)` | `UserOrderService.submit`，明细落库后、清购物车前 |
+| 顾客取消 | `release(orderId, lines)` | `UserOrderService.cancel`，CAS 之后 |
+| 超时关闭 | `release` | `OrderTimeoutTask.scan` |
+| 支付时发现超时 | `release` | `UserOrderService.pay` |
+
+**为什么扣库存在下单而不是支付后**：待付款订单也占了份额。
+如果等支付才扣，10 个顾客同时下单最后只有 1 个付钱，其余 9 个的名额
+在整个待付款期间都被虚占着，别人买不到。
+
+**为什么传 `OrderLine` 而不是纯菜品**：套餐要靠 `setmeal_dish` 展开成子菜，
+那张表只有本模块能读。订单侧不展开、原样传进来，由本模块统一处理 ——
+「套餐怎么算库存」只在一个地方有答案。
+
+### 接线时踩的两个真坑
+
+**坑 1：死锁**。320 并发下单出现 8 次 `Deadlock found`。
+所有请求都在更新同一道菜的行，MySQL 检测到锁等待环路杀事务。
+两道防线：
+- `normalize` 里按 `dishId` 升序排列再扣 —— 统一加锁顺序，环路不可能形成
+- `increaseSoldWithRetry` 死锁重试 3 次（退避 10/20/40ms）
+
+**坑 2：批量预检**。原来每题一道菜查一次库存行，接线后调用频率从
+「偶尔」变成「每单一次」，事务明显变长。改成 `ensureRowsExist`
+一次 SELECT 查全部、只给缺的插。
+
+### 不做的事
+
+- 不做「预占 + 定时释放」：那是电商秒杀的做法，外卖单量级用不上
+- 不做「库存快照回放」：`sold_count` 是累加值，取消靠 `decreaseSold` 减回去，
+  两者都有 `>= qty` 的下限保护，不会变成负数
 
 ---
 

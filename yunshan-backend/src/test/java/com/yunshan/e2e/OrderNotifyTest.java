@@ -33,6 +33,7 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
  * <p>不是 mock：这里用的是真实 HTTP + 真实 WS 握手，能验到令牌校验、事务提交后推送两件事。
  */
 @SpringBootTest(webEnvironment = SpringBootTest.WebEnvironment.RANDOM_PORT)
+@com.yunshan.testsupport.CleanExtensionTables
 class OrderNotifyTest {
 
     @LocalServerPort

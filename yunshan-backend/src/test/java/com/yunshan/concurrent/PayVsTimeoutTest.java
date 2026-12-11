@@ -44,6 +44,7 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
  * </ul>
  */
 @SpringBootTest
+@com.yunshan.testsupport.CleanExtensionTables
 class PayVsTimeoutTest {
 
     private static final Long USER_ID = 1L;

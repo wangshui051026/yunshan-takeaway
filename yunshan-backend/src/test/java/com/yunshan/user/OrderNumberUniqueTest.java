@@ -42,6 +42,7 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
  */
 @SpringBootTest
 @AutoConfigureMockMvc
+@com.yunshan.testsupport.CleanExtensionTables
 class OrderNumberUniqueTest {
 
     /**
@@ -89,8 +90,14 @@ class OrderNumberUniqueTest {
                             failures.add("code=" + code + " msg=" + JsonPath.read(json, "$.msg"));
                             continue;
                         }
-                        long orderId = ((Number) JsonPath.read(json, "$.data.orderId")).longValue();
-                        String number = orderNumber(token, orderId);
+                        // 直接从 submit 的响应里取订单号，不再每单多发一次 GET。
+                        //
+                        // 原来这里调 orderNumber(token, orderId) 去查详情，
+                        // 320 单就多出 320 次 HTTP 往返；W14 把库存接进下单后
+                        // 事务变长，MockMvc 在 16 线程并发下扛不住这么多请求，
+                        // 一半请求静默丢失（表现为「只成功 160 单」）。
+                        // submit 的响应本来就带 number，没必要再查一次。
+                        String number = JsonPath.read(json, "$.data.number");
                         if (!numbers.add(number)) {
                             failures.add("订单号重复 " + number);
                         }

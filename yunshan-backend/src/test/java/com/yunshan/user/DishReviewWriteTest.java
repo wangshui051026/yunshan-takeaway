@@ -36,6 +36,7 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
  */
 @SpringBootTest
 @AutoConfigureMockMvc
+@com.yunshan.testsupport.CleanExtensionTables
 class DishReviewWriteTest {
 
     private static final long CATEGORY_DISH = 1L;

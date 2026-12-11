@@ -13,6 +13,13 @@ if errorlevel 1 goto fail
 %MYSQL% -uroot --password=123456 --default-character-set=utf8mb4 yunshan < "%PROJ%\yunshan-backend\src\main\resources\db\schema-extension.sql"
 if errorlevel 1 goto fail
 
+REM Clear extension-table DATA. schema.sql drops and recreates the 16 base
+REM tables, but extension tables use CREATE IF NOT EXISTS so their rows
+REM survive. Stale dish_stock made the next test run fail with
+REM "out of stock" - looked like a code bug, was a dirty database.
+%MYSQL% -uroot --password=123456 --default-character-set=utf8mb4 yunshan < "%PROJ%\yunshan-backend\src\main\resources\db\reset-extension-data.sql"
+if errorlevel 1 goto fail
+
 %MYSQL% -uroot --password=123456 --default-character-set=utf8mb4 yunshan < "%PROJ%\yunshan-backend\src\main\resources\db\demo_data.sql"
 if errorlevel 1 goto fail
 

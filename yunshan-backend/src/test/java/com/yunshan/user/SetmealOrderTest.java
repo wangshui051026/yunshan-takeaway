@@ -35,6 +35,7 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
  */
 @SpringBootTest
 @AutoConfigureMockMvc
+@com.yunshan.testsupport.CleanExtensionTables
 class SetmealOrderTest {
 
     private static final long CATEGORY_SETMEAL = 7L;

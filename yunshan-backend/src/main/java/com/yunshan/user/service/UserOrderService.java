@@ -29,6 +29,7 @@ import com.yunshan.user.vo.PayVO;
 import com.yunshan.websocket.OrderNotifier;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
+import org.springframework.beans.factory.ObjectProvider;
 import org.springframework.dao.DuplicateKeyException;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -90,13 +91,36 @@ public class UserOrderService {
      */
     private final List<OrderDiscountProvider> discountProviders;
 
+    /**
+     * 库存扩展点（W14）。
+     *
+     * <p>用 Optional 包一层而不是直接注入：库存模块是本项目的可选件
+     * （纯点餐、不设库存的部署不需要它）。没有实现时降级为「不占库存」，
+     * 而不是启动失败 —— 与 discountProviders 用 List 注入是同一个理由。
+     */
+    /**
+     * 库存扩展点（延迟解析）。
+     *
+     * <p><b>为什么不在构造函数里 getIfAvailable()</b>：那样会拿到 null。
+     * 原因是被依赖的 OrderStockProviderImpl 自己也依赖 DishStockService，
+     * 而 DishStockService 又依赖若干 mapper —— 构造函数执行时整个链路
+     * 可能还没就绪。保存 ObjectProvider 引用、用时再取，
+     * 让 Spring 在真正需要时才解析，就没有这个时序问题。
+     */
+    private final ObjectProvider<OrderStockProvider> stockProviderRef;
+
+    /** 「库存扩展点未注册」只打一次日志，避免每单刷屏。 */
+    private final java.util.concurrent.atomic.AtomicBoolean stockMissingLogged
+            = new java.util.concurrent.atomic.AtomicBoolean(false);
+
     public UserOrderService(OrderMapper orderMapper, OrderDetailMapper orderDetailMapper,
                             AddressService addressService, DishMapper dishMapper, SetmealMapper setmealMapper,
                             FlavorService flavorService,
                             CartService cartService, PaymentRecordService paymentRecordService,
                             MockPayComponent mockPayComponent, ShopConfigService shopConfigService,
                             OrderNotifier orderNotifier, ReviewService reviewService,
-                            List<OrderDiscountProvider> discountProviders) {
+                            List<OrderDiscountProvider> discountProviders,
+                            ObjectProvider<OrderStockProvider> stockProviderProvider) {
         this.orderMapper = orderMapper;
         this.orderDetailMapper = orderDetailMapper;
         this.addressService = addressService;
@@ -110,6 +134,7 @@ public class UserOrderService {
         this.orderNotifier = orderNotifier;
         this.reviewService = reviewService;
         // 按 order() 升序：券(10) 先于积分(20)，让积分按券后金额算
+        this.stockProviderRef = stockProviderProvider;
         List<OrderDiscountProvider> sorted = new ArrayList<>(discountProviders);
         sorted.sort(java.util.Comparator.comparingInt(OrderDiscountProvider::order));
         this.discountProviders = sorted;
@@ -195,6 +220,12 @@ public class UserOrderService {
             orderDetailMapper.insert(detail);
         }
 
+        // ---------- 占库存（W14）----------
+        // 放在事务内、明细落库之后：占用失败就整单回滚，
+        // 不留下「点了提交但没货」的待付款订单占着购物车。
+        // 用 OrderLine 传原始明细（含套餐），套餐展开交给库存模块 —— 它才读得到 setmeal_dish。
+        occupyStock(order.getId(), details);
+
         if (Boolean.TRUE.equals(dto.getClearCart())) {
             cartService.clear(userId);
         }
@@ -246,6 +277,7 @@ public class UserOrderService {
                 && order.getOrderTime().plusMinutes(timeoutMinutes).isBefore(LocalDateTime.now())) {
             int cancelled = orderMapper.cancelUnpaid(orderId, "超时未支付，自动取消");
             if (cancelled == 1) {
+                releaseStock(orderId);   // 超时关闭也要还库存（W14）
                 log.info("支付时发现订单已超时，转已取消 orderId={}", orderId);
                 throw new BusinessException(ErrorCode.BUSINESS_ERROR, "订单已超时关闭，请重新下单");
             }
@@ -391,6 +423,9 @@ public class UserOrderService {
         if (orderMapper.cancelUnpaid(orderId, "顾客主动取消") != 1) {
             throw new BusinessException(ErrorCode.BUSINESS_ERROR, "订单状态已变化，请刷新后重试");
         }
+        // 取消成功后把库存还回去（W14）。放在 CAS 之后：
+        // 只有真正取消了才还，重复取消不会重复还
+        releaseStock(orderId);
         log.info("顾客取消订单 userId={} orderId={}", userId, orderId);
         return orderMapper.selectById(orderId);
     }
@@ -680,6 +715,90 @@ public class UserOrderService {
      * 券 provider 不该管积分抵了多少，反之亦然。职责单一，
      * 也让幂等实现更容易（各自只认自己那一类记录）。
      */
+    /**
+     * 按订单明细占库存（W14）。
+     *
+     * <p><b>为什么失败要抛异常</b>：下单是同步动作，顾客还在页面上等着。
+     * 库存不够就明确告诉他「宫保鸡丁今日仅剩 3 份」，让他改数量重下 ——
+     * 这比「下单成功然后商家打电话说没货」好得多。
+     *
+     * <p>库存模块没有部署时（stockProvider == null）直接跳过：
+     * 纯点餐场景不需要限量，不该因为缺这个组件就下不了单。
+     */
+    /**
+     * 取库存扩展点。没有实现（纯点餐部署）时返回 null，调用方跳过。
+     *
+     * <p>每次调用都 getIfAvailable 而不是缓存：这个 Bean 是无状态的，
+     * 多一次哈希查找换来「不会因为时序问题拿到 null」，值得。
+     */
+    private OrderStockProvider stockProvider() {
+        return stockProviderRef == null ? null : stockProviderRef.getIfAvailable();
+    }
+
+    private void occupyStock(Long orderId, List<OrderDetail> details) {
+        // 诊断日志：W14 接线期排查用。provider 为 null 说明库存模块没找到，
+        // 此时静默跳过会让「限量」形同虚设，所以必须能看见。
+        OrderStockProvider provider = stockProvider();
+        if (provider == null) {
+            if (stockMissingLogged.compareAndSet(false, true)) {
+                log.warn("库存扩展点未注册，限量功能不生效（纯点餐部署可忽略）");
+            }
+            return;
+        }
+        List<OrderStockProvider.OrderLine> lines = toStockLines(details);
+        if (lines.isEmpty()) {
+            return;
+        }
+        OrderStockProvider.StockOccupyResult result = provider.occupy(orderId, lines);
+        if (!result.isOk()) {
+            // 直接透传库存模块的文案：它知道是「已沽清」还是「只剩 3 份」
+            throw new BusinessException(ErrorCode.BUSINESS_ERROR, result.getMessage());
+        }
+    }
+
+    /**
+     * 释放订单占用的库存（W14）。取消、超时关闭、退款三处都要调。
+     *
+     * <p><b>为什么不抛异常</b>：这是取消链路的一环，库存回滚失败
+     * 不该让顾客取消不了订单。实现方内部已经兜住了失败。
+     */
+    public void releaseStock(Long orderId) {
+        if (stockProviderRef == null || orderId == null) {
+            return;
+        }
+        List<OrderDetail> details = orderDetailMapper.selectList(
+                new LambdaQueryWrapper<OrderDetail>().eq(OrderDetail::getOrderId, orderId));
+        List<OrderStockProvider.OrderLine> lines = toStockLines(details);
+        if (lines.isEmpty()) {
+            return;
+        }
+        stockProvider().release(orderId, lines);
+    }
+
+    /**
+     * 明细 → 库存接口的行。
+     *
+     * <p>套餐与菜品二选一，按 {@code setmealId}/{@code dishId} 哪个非空判断。
+     * 两者都空的行（理论不该出现）静默跳过：宁可少扣库存，也不要因为一条
+     * 脏明细让整单下不了。
+     */
+    private List<OrderStockProvider.OrderLine> toStockLines(List<OrderDetail> details) {
+        List<OrderStockProvider.OrderLine> lines = new ArrayList<>();
+        if (stockProvider() == null || details == null) {
+            return lines;
+        }
+        for (OrderDetail detail : details) {
+            Integer number = detail.getNumber() == null ? 1 : detail.getNumber();
+            if (detail.getSetmealId() != null) {
+                lines.add(OrderStockProvider.OrderLine.setmeal(detail.getSetmealId(), number));
+            } else if (detail.getDishId() != null) {
+                lines.add(OrderStockProvider.OrderLine.dish(detail.getDishId(), number));
+            }
+        }
+        return lines;
+    }
+
+
     private void applyDiscountEffects(Long orderId, BigDecimal originalAmount,
                                       DiscountApplyResult result) {
         if (discountProviders == null || discountProviders.isEmpty()) {

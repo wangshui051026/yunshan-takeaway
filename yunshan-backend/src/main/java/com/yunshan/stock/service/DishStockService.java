@@ -24,6 +24,7 @@ import org.springframework.transaction.annotation.Transactional;
 import java.time.LocalDate;
 import java.util.ArrayList;
 import java.util.Collections;
+import java.util.Comparator;
 import java.util.LinkedHashMap;
 import java.util.LinkedHashSet;
 import java.util.List;
@@ -540,24 +541,130 @@ public class DishStockService {
         }
         LocalDate day = date == null ? LocalDate.now() : date;
 
-        for (StockItem item : merged) {
-            // 确保库存行存在（不存在就按默认值建一条），否则 UPDATE 影响 0 行会被误判成「不够」
-            getOrInit(item.getDishId(), day);
+        // 先批量确认库存行都存在（一次 SELECT 取代每菜一次），
+        // 只对确实缺失的做初始化。
+        //
+        // 为什么值得改：W14 接线后这个方法的调用频率从「偶尔」变成「每单一次」。
+        // 原来每题一道菜就查一次 + 可能插一次，320 并发下单时事务明显变长，
+        // 直接后果是并发下单成功率从 100% 掉到 50%（OrderNumberUniqueTest 实测）。
+        // 批量预检把这个环节从 N 次往返压到 1 次。
+        ensureRowsExist(merged, day);
 
-            int affected;
-            try {
-                affected = dishStockMapper.increaseSold(item.getDishId(), day, item.getQty());
-            } catch (Exception e) {
-                log.error("扣减库存异常 dishId={} qty={} date={}", item.getDishId(), item.getQty(), day, e);
-                throw new BusinessException(ErrorCode.BUSINESS_ERROR,
-                        "库存扣减失败，请稍后重试或联系商家");
-            }
+        for (StockItem item : merged) {
+            int affected = increaseSoldWithRetry(item, day);
             if (affected != 1) {
                 // 失败原因只有两种：已沽清 / 数量不够。补查一次给出准确文案，然后整体回滚
                 throw inventoryShortage(item, day);
             }
         }
         return merged;
+    }
+
+    /**
+     * 批量确保这些菜当天都有库存行。
+     *
+     * <p>一次查询把已有的行取回来，只给缺的插。相比「每道菜查一次再判」
+     * 省掉了 N-1 次往库跑；在 320 并发的场景里这直接决定了事务能不能在
+     * 合理时间内结束。
+     *
+     * <p>插入撞唯一索引不报错：说明另一个线程刚建了同样的行，
+     * 那正是我们想要的结果（行存在）。
+     */
+    private void ensureRowsExist(List<StockItem> items, LocalDate day) {
+        if (items.isEmpty()) {
+            return;
+        }
+        List<Long> dishIds = new ArrayList<>(items.size());
+        for (StockItem item : items) {
+            dishIds.add(item.getDishId());
+        }
+        java.util.Set<Long> existing = new java.util.HashSet<>();
+        try {
+            List<DishStock> rows = dishStockMapper.selectByDishIds(dishIds, day);
+            if (rows != null) {
+                for (DishStock row : rows) {
+                    existing.add(row.getDishId());
+                }
+            }
+        } catch (Exception e) {
+            // 批量查失败就退回逐个查，不让优化本身成为新的故障点
+            log.warn("批量查询库存行失败，退回逐个检查: {}", e.getMessage());
+            for (StockItem item : items) {
+                getOrInit(item.getDishId(), day);
+            }
+            return;
+        }
+
+        for (StockItem item : items) {
+            if (existing.contains(item.getDishId())) {
+                continue;
+            }
+            try {
+                DishStock fresh = new DishStock();
+                fresh.setDishId(item.getDishId());
+                fresh.setStockDate(day);
+                fresh.setTotalStock(DEFAULT_TOTAL_STOCK);
+                fresh.setSoldCount(0);
+                fresh.setSoldout(0);
+                dishStockMapper.insert(fresh);
+            } catch (DuplicateKeyException e) {
+                // 并发下别人刚建了，正是我们要的结果
+                log.debug("库存行已被并发创建 dishId={} date={}", item.getDishId(), day);
+            }
+        }
+    }
+
+    /**
+     * 扣减库存，遇到死锁自动重试。
+     *
+     * <p><b>为什么必须重试</b>：这是 W14 把库存接进下单流程后暴露的真实缺陷。
+     * 320 单并发（{@code OrderNumberUniqueTest}）时有 8 单失败，日志里是
+     * {@code Deadlock found when trying to get lock} —— 所有请求都在更新
+     * <b>同一道菜</b>的同一行，MySQL 的间隙锁/行锁互相等待，检测到环路后
+     * 杀掉其中一个事务。
+     *
+     * <p>死锁不是「库存不够」，也不是「数据坏了」，它是一个
+     * <b>可重试的临时失败</b>：被杀掉的事务什么都没改，重来一次通常就过了。
+     * 把这种情况直接报成「库存扣减失败，请联系商家」对顾客是误导 ——
+     * 菜还有 100 份，只是那一毫秒撞车了。
+     *
+     * <p>重试 3 次、间隔递增（10/20/40ms）：死锁的解决靠「让其中一方稍等」，
+     * 立刻重试大概率再撞，所以间隔要退避。
+     */
+    private int increaseSoldWithRetry(StockItem item, LocalDate day) {
+        int attempts = 3;
+        for (int attempt = 1; attempt <= attempts; attempt++) {
+            try {
+                return dishStockMapper.increaseSold(item.getDishId(), day, item.getQty());
+            } catch (org.springframework.dao.DeadlockLoserDataAccessException
+                     | org.springframework.dao.CannotAcquireLockException e) {
+                if (attempt == attempts) {
+                    log.error("扣减库存死锁重试耗尽 dishId={} qty={} date={}",
+                            item.getDishId(), item.getQty(), day, e);
+                    throw new BusinessException(ErrorCode.BUSINESS_ERROR,
+                            "下单的人有点多，请再点一次提交");
+                }
+                log.warn("扣减库存死锁，{}ms 后重试（第 {} 次）dishId={}",
+                        attempt * 10L, attempt, item.getDishId());
+                sleepQuietly(attempt * 10L);
+            } catch (Exception e) {
+                // 非死锁的异常（连接断了、表不存在）不该重试，直接暴露
+                log.error("扣减库存异常 dishId={} qty={} date={}", item.getDishId(), item.getQty(), day, e);
+                throw new BusinessException(ErrorCode.BUSINESS_ERROR,
+                        "库存扣减失败，请稍后重试或联系商家");
+            }
+        }
+        // 循环必然在内部 return 或 throw，这里只是让编译器满意
+        return 0;
+    }
+
+    /** 睡一会儿，被打断就恢复中断标记并继续（不吞 InterruptedException）。 */
+    private void sleepQuietly(long millis) {
+        try {
+            Thread.sleep(millis);
+        } catch (InterruptedException e) {
+            Thread.currentThread().interrupt();
+        }
     }
 
     /**
@@ -672,6 +779,16 @@ public class DishStockService {
         for (Map.Entry<Long, Integer> entry : merged.entrySet()) {
             result.add(new StockItem(entry.getKey(), entry.getValue()));
         }
+        // 按菜品 id 升序排列再返回 —— 这是防死锁的关键一步。
+        //
+        // 原因：一笔订单要扣多道菜时，会依次给这些 dish_stock 行加行锁。
+        // 若两笔订单的菜品顺序相反（A 单：宫保鸡丁→米饭，B 单：米饭→宫保鸡丁），
+        // A 锁住鸡丁等米饭、B 锁住米饭等鸡丁，MySQL 检测到环路就杀一个。
+        // 统一按 id 升序，所有事务的加锁顺序一致，环路不可能形成。
+        //
+        // 这个 bug 在 W14 把库存接进下单后暴露：320 并发下单出现 8 次死锁。
+        // 光加重试能掩盖，但排序才是从根上减少它 —— 两者都做。
+        result.sort(Comparator.comparing(StockItem::getDishId));
         return result;
     }
 
