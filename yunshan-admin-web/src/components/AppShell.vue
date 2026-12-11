@@ -51,7 +51,11 @@ const ICONS = {
   orders: '<svg viewBox="0 0 20 20" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M4.5 3.5h11v13l-2.2-1.4-2.3 1.4-2.3-1.4-2.2 1.4z" stroke-linejoin="round"/><path d="M7.4 7h5.2M7.4 10.2h5.2" stroke-linecap="round"/></svg>',
   dishes: '<svg viewBox="0 0 20 20" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.5"><circle cx="10" cy="10" r="7"/><circle cx="10" cy="10" r="3.2"/></svg>',
   accounts: '<svg viewBox="0 0 20 20" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.5"><circle cx="8" cy="7" r="2.8"/><path d="M2.8 16.2c0-2.6 2.3-4.2 5.2-4.2s5.2 1.6 5.2 4.2" stroke-linecap="round"/><path d="M14.2 6.2a2.4 2.4 0 0 1 0 4.6M15.4 16.2c0-1.6-.5-2.7-1.4-3.5" stroke-linecap="round"/></svg>',
-  logs: '<svg viewBox="0 0 20 20" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.5"><rect x="3.5" y="2.8" width="13" height="14.4" rx="1.6"/><path d="M6.8 6.6h6.4M6.8 9.8h6.4M6.8 13h4" stroke-linecap="round"/></svg>'
+  logs: '<svg viewBox="0 0 20 20" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.5"><rect x="3.5" y="2.8" width="13" height="14.4" rx="1.6"/><path d="M6.8 6.6h6.4M6.8 9.8h6.4M6.8 13h4" stroke-linecap="round"/></svg>',
+  // 监控：折线 + 脉搏，表达「实时状态」
+  monitor: '<svg viewBox="0 0 20 20" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.5"><rect x="2.5" y="3.5" width="15" height="13" rx="2"/><path d="M5 12.5l2.4-3.2 2 2.2 1.8-3 1.6 2.2 1.7-1.6" stroke-linecap="round" stroke-linejoin="round"/></svg>',
+  // 会员：人头 + 星，表达「分级」
+  members: '<svg viewBox="0 0 20 20" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.5"><circle cx="8.4" cy="7.2" r="2.8"/><path d="M3.2 16.4c0-2.7 2.3-4.4 5.2-4.4s5.2 1.7 5.2 4.4" stroke-linecap="round"/><path d="M15.1 6.1l.7 1.5 1.6.2-1.2 1.1.3 1.6-1.4-.8-1.4.8.3-1.6-1.2-1.1 1.6-.2z" stroke-linejoin="round"/></svg>'
 }
 
 export default {
@@ -66,8 +70,10 @@ export default {
       role: localStorage.getItem(ROLE_KEY) || '',
       items: [
         { key: 'overview', label: '总览', icon: ICONS.overview, to: '/overview' },
+        { key: 'monitor', label: '运营监控', icon: ICONS.monitor, to: '/monitor' },
         { key: 'orders', label: '订单监控', icon: ICONS.orders, to: '/orders' },
         { key: 'dishes', label: '菜品审核', icon: ICONS.dishes, to: '/dishes' },
+        { key: 'members', label: '会员积分', icon: ICONS.members, to: '/members' },
         { key: 'accounts', label: '账号权限', icon: ICONS.accounts, to: '/accounts', superOnly: true },
         { key: 'logs', label: '操作日志', icon: ICONS.logs, to: '/logs' }
       ]

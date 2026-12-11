@@ -78,3 +78,31 @@ export function listAllSetmeals (params) {
 export function allSetmealCategories () {
   return http.get('/admin/setmeal/categories')
 }
+
+// ---------- 会员与积分（W14） ----------
+//
+// 说明：后台端整体是只读的（见 AGENTS.md 第一节），
+// 会员这里有两个写接口是**刻意的例外**：
+//   - points/adjust：运营补偿/活动赠送，落流水可追溯
+//   - levels/recalc：重算等级，只是把缓存列刷新到正确值，不改业务规则
+// 它们都改不了订单、菜品、账号这些「监管对象」，所以不破坏只读边界。
+
+/** 会员统计：总人数、本月活跃、积分总量、等级分布 */
+export function getMemberStats () {
+  return http.get('/admin/member/stats')
+}
+
+/** 手工调整积分。delta 正数加分、负数扣分；reason 会进流水 */
+export function adjustPoints (userId, delta, reason) {
+  return http.post('/admin/member/points/adjust', { userId, delta, reason })
+}
+
+/** 五档等级规则（门槛、倍率、折扣） */
+export function getMemberLevels () {
+  return http.get('/admin/member/levels')
+}
+
+/** 触发全量等级重算，返回处理人数 */
+export function recalcMemberLevels () {
+  return http.post('/admin/member/levels/recalc')
+}

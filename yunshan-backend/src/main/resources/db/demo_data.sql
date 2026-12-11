@@ -225,3 +225,64 @@ INSERT INTO `payment_record` (`order_id`, `order_number`, `pay_no`, `trade_no`, 
 (13, 'YS20261113000013', 'PAY202611130000013', 'MOCKTRADE0000000013', 26.00, 1, 1, DATE_SUB(NOW(), INTERVAL 4 DAY),  'demo-pay-idem-0013'),
 (14, 'YS20261115000014', 'PAY202611150000014', 'MOCKTRADE0000000014', 10.00, 1, 1, DATE_SUB(NOW(), INTERVAL 2 DAY),  'demo-pay-idem-0014'),
 (15, 'YS20261110000015', 'PAY202611100000015', 'MOCKTRADE0000000015', 38.00, 1, 1, DATE_SUB(NOW(), INTERVAL 7 DAY),  'demo-pay-idem-0015');
+
+-- ---------------------------------------------------------------------------
+-- 会员积分演示数据（W14）
+--
+-- 为什么需要：会员页在全新部署时是空的（4 个 KPI 全 0、5 档分布全 0），
+-- 看不出这个功能长什么样。给两个演示用户各配一档，页面立刻有对比。
+--
+-- 为什么两个人配不同档：只配一个人看不出「分档」这件事。
+-- 李小雨放在黄金档（2000/5000 之间），王大山放在白银档，
+-- 这样进度条、占比、门槛文案都能看到实际效果。
+--
+-- 为什么 total_earned 大于 balance：等级看的是「历史共获得」，
+-- 花掉的积分不应该让用户掉级。故意这样配，顺带演示这个口径。
+-- ---------------------------------------------------------------------------
+INSERT INTO user_points (user_id, balance, total_earned, level, create_time, update_time) VALUES
+  (1, 1250, 3200, 3, NOW(), NOW()),
+  (2,  480,  680, 2, NOW(), NOW())
+ON DUPLICATE KEY UPDATE balance = VALUES(balance), total_earned = VALUES(total_earned), level = VALUES(level);
+
+-- 积分流水：解释上面两个数字怎么来的。
+-- 没有流水只有余额，运营查账时看不出「这 1250 分是哪来的」。
+INSERT INTO user_points_log (user_id, order_id, type, change_amount, balance_after, remark, create_time) VALUES
+  (1, NULL, 1, 2000, 2000, '历史订单累计（切换积分功能前的存量）', NOW()),
+  (1, NULL, 1, 1200, 3200, '历史订单累计（切换积分功能前的存量）', NOW()),
+  (1, NULL, 2,  1950, 1250, '历史兑换消耗', NOW()),
+  (2, NULL, 1,  680,  680, '历史订单累计（切换积分功能前的存量）', NOW());
+
+-- ---------------------------------------------------------------------------
+-- 骑手演示数据（W14）
+--
+-- 为什么需要：配送页和运营监控的「骑手排行」在全新部署时是空的，
+-- 看不出这个功能长什么样。给三个骑手，其中两个在线一个离线，
+-- 页面上「在线 2/3」「空闲 1」这些数字才有意义。
+--
+-- total_orders 故意给不同值：排行按完成单量排，一样多就看不出排序。
+-- ---------------------------------------------------------------------------
+INSERT INTO rider (id, name, phone, status, current_orders, total_orders, rating, deleted, create_time, update_time) VALUES
+  (1, '张迅',  '13900001001', 1, 2, 186, 4.90, 0, NOW(), NOW()),
+  (2, '李捷',  '13900001002', 1, 0, 142, 4.75, 0, NOW(), NOW()),
+  (3, '王稳',  '13900001003', 3, 0,  97, 4.60, 0, NOW(), NOW())
+ON DUPLICATE KEY UPDATE name = VALUES(name), status = VALUES(status),
+  current_orders = VALUES(current_orders), total_orders = VALUES(total_orders), rating = VALUES(rating);
+
+-- ---------------------------------------------------------------------------
+-- 库存演示数据（W14）
+--
+-- 为什么需要：全新部署时 dish_stock 是空的，库存页和运营监控都显示 0，
+-- 「限量」这个功能看不出效果。给几道菜设不同状态：
+--   宫保鸡丁 30 份（正常）· 红烧肉 4 份（低于阈值 5，触发低库存预警）
+--   清炒时蔬 沽清（演示顾客端看不到）
+-- 其余菜不设行，由 getOrInit 按「不限量」懒加载 —— 这正是默认语义。
+-- ---------------------------------------------------------------------------
+INSERT INTO dish_stock (dish_id, stock_date, total_stock, sold_count, soldout, create_time, update_time)
+SELECT d.id, CURDATE(),
+       CASE d.name WHEN '宫保鸡丁' THEN 30 WHEN '红烧肉' THEN 4 ELSE 100 END,
+       CASE d.name WHEN '宫保鸡丁' THEN 8  WHEN '红烧肉' THEN 3 ELSE 2  END,
+       CASE d.name WHEN '清炒时蔬' THEN 1 ELSE 0 END,
+       NOW(), NOW()
+FROM dish d
+WHERE d.name IN ('宫保鸡丁', '红烧肉', '清炒时蔬', '麻婆豆腐', '米饭')
+ON DUPLICATE KEY UPDATE total_stock = VALUES(total_stock), sold_count = VALUES(sold_count), soldout = VALUES(soldout);

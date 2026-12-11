@@ -6,6 +6,8 @@ import AdminOrders from '../views/AdminOrders.vue'
 import AdminDishes from '../views/AdminDishes.vue'
 import Accounts from '../views/Accounts.vue'
 import Logs from '../views/Logs.vue'
+import AdminMonitor from '../views/AdminMonitor.vue'
+import AdminMembers from '../views/AdminMembers.vue'
 
 Vue.use(VueRouter)
 
@@ -16,6 +18,8 @@ const routes = [
   { path: '/orders', name: 'orders', component: AdminOrders, meta: { requiresAuth: true } },
   { path: '/dishes', name: 'dishes', component: AdminDishes, meta: { requiresAuth: true } },
   { path: '/accounts', name: 'accounts', component: Accounts, meta: { requiresAuth: true, superOnly: true } },
+  { path: '/monitor', name: 'monitor', component: AdminMonitor, meta: { requiresAuth: true } },
+  { path: '/members', name: 'members', component: AdminMembers, meta: { requiresAuth: true } },
   { path: '/logs', name: 'logs', component: Logs, meta: { requiresAuth: true } },
   { path: '*', redirect: '/overview' }
 ]
