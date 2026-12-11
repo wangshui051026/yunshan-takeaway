@@ -260,9 +260,22 @@ export function cancelReservation (id) {
 
 /* ---------- 站内消息（W12） ---------- */
 
-/** 我的消息。 */
-export function getNotifications (type) {
-  return request('/user/notification/list' + (type ? '?type=' + type : ''))
+/**
+ * 我的消息。
+ *
+ * @param {Object} [params] { type, readFlag } 都可选。
+ *   type：1 订单 / 2 优惠 / 3 系统
+ *   readFlag：false 只取未读
+ *
+ * 用对象参数而不是位置参数：原来只接 type，加 readFlag 时
+ * 按位置传容易传错（`getNotifications(false)` 会被当成 type=false）。
+ */
+export function getNotifications (params) {
+  const p = params || {}
+  const qs = []
+  if (p.type) qs.push('type=' + p.type)
+  if (p.readFlag === false) qs.push('readFlag=false')
+  return request('/user/notification/list' + (qs.length ? '?' + qs.join('&') : ''))
 }
 
 /** 未读数（角标用）。 */

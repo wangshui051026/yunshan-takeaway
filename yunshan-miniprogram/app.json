@@ -12,7 +12,8 @@
     "pages/address/edit",
     "pages/coupon/coupon",
     "pages/points/points",
-    "pages/favorite/favorite"
+    "pages/favorite/favorite",
+    "pages/notification/notification"
   ],
   "window": {
     "navigationBarBackgroundColor": "#faf7f2",

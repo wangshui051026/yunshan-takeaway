@@ -1,0 +1,270 @@
+/* 消息中心 */
+.page {
+  min-height: 100vh;
+  background: #faf7f2;
+  padding-bottom: 40rpx;
+}
+
+/* 顶部 */
+.bar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 28rpx 32rpx 12rpx;
+}
+
+.bar-left {
+  display: flex;
+  align-items: center;
+  gap: 12rpx;
+}
+
+.bar-title {
+  font-size: 36rpx;
+  font-weight: 650;
+  color: #241f1a;
+  letter-spacing: -0.01em;
+}
+
+.bar-badge {
+  min-width: 34rpx;
+  height: 34rpx;
+  line-height: 34rpx;
+  padding: 0 10rpx;
+  text-align: center;
+  border-radius: 999rpx;
+  background: #c8452b;
+  color: #fff;
+  font-size: 20rpx;
+  font-weight: 600;
+}
+
+.bar-action {
+  font-size: 25rpx;
+  color: #a32d20;
+}
+
+/* 分段 */
+.tabs {
+  display: flex;
+  gap: 8rpx;
+  margin: 0 32rpx 16rpx;
+  padding: 6rpx;
+  background: #f3ede4;
+  border-radius: 999rpx;
+}
+
+.tab {
+  flex: 1;
+  padding: 16rpx 0;
+  text-align: center;
+  font-size: 26rpx;
+  color: #6e6459;
+  border-radius: 999rpx;
+  transition: background-color 150ms ease, color 150ms ease;
+}
+
+.tab.is-on {
+  background: #fff;
+  color: #241f1a;
+  font-weight: 600;
+  box-shadow: 0 1rpx 3rpx rgba(20, 17, 14, 0.08);
+}
+
+/* 类型筛选 */
+.chips {
+  display: flex;
+  gap: 12rpx;
+  padding: 0 32rpx 18rpx;
+  white-space: nowrap;
+}
+
+.chip {
+  display: inline-flex;
+  align-items: center;
+  padding: 10rpx 24rpx;
+  border-radius: 999rpx;
+  background: #fff;
+  border: 2rpx solid #efe8dd;
+  color: #6e6459;
+  font-size: 23rpx;
+  flex-shrink: 0;
+}
+
+.chip.is-on {
+  background: #241f1a;
+  border-color: #241f1a;
+  color: #f6f1e8;
+  font-weight: 600;
+}
+
+/* 列表 */
+.list {
+  padding: 0 32rpx;
+}
+
+.item {
+  position: relative;
+  display: flex;
+  align-items: flex-start;
+  gap: 14rpx;
+  margin-bottom: 16rpx;
+  padding: 24rpx 22rpx;
+  background: #fff;
+  border-radius: 20rpx;
+  box-shadow: 0 4rpx 14rpx -8rpx rgba(20, 17, 14, 0.14);
+  transition: transform 120ms ease;
+}
+
+.item:active {
+  transform: scale(0.995);
+}
+
+/* 已读的整块降饱和，一眼能扫出哪些是新的 */
+.item.is-read {
+  background: #fdfbf8;
+  box-shadow: none;
+}
+
+.item-dot {
+  width: 14rpx;
+  height: 14rpx;
+  border-radius: 50%;
+  background: #c8452b;
+  margin-top: 12rpx;
+  flex-shrink: 0;
+}
+
+.item-body {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 8rpx;
+}
+
+.item-head {
+  display: flex;
+  align-items: center;
+  gap: 12rpx;
+}
+
+.item-type {
+  padding: 2rpx 12rpx;
+  border-radius: 999rpx;
+  font-size: 19rpx;
+  flex-shrink: 0;
+}
+
+/* 三个类型三种色，靠颜色就能区分不用读字 */
+.type-1 {
+  background: #eef4f8;
+  color: #2f5d7d;
+}
+
+.type-2 {
+  background: #fdf8ec;
+  color: #8a6420;
+}
+
+.type-3 {
+  background: #f3ede4;
+  color: #6e6459;
+}
+
+.item-time {
+  font-size: 20rpx;
+  color: #b4a99b;
+}
+
+.item-title {
+  font-size: 27rpx;
+  font-weight: 600;
+  color: #241f1a;
+  line-height: 1.4;
+}
+
+.item.is-read .item-title {
+  font-weight: 500;
+  color: #3a332c;
+}
+
+.item-content {
+  font-size: 23rpx;
+  color: #8c8175;
+  line-height: 1.55;
+  overflow: hidden;
+  display: -webkit-box;
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
+}
+
+.item-arrow {
+  flex-shrink: 0;
+  font-size: 34rpx;
+  color: #cdc3b6;
+  line-height: 1;
+  align-self: center;
+}
+
+/* 骨架 */
+.sk-list {
+  padding: 0 32rpx;
+}
+
+.sk-row {
+  height: 148rpx;
+  margin-bottom: 16rpx;
+  border-radius: 20rpx;
+  background: linear-gradient(90deg, #f3ede4, #fdfbf8, #f3ede4);
+  background-size: 200% 100%;
+  animation: skmove 1.4s infinite;
+}
+
+@keyframes skmove {
+  0% { background-position: 0% 0; }
+  100% { background-position: 200% 0; }
+}
+
+/* 空态 */
+.empty {
+  padding: 150rpx 60rpx;
+  text-align: center;
+}
+
+.empty-title {
+  display: block;
+  font-size: 28rpx;
+  font-weight: 600;
+  color: #3a332c;
+}
+
+.empty-sub {
+  display: block;
+  margin-top: 12rpx;
+  font-size: 23rpx;
+  color: #8c8175;
+  line-height: 1.6;
+}
+
+.empty-btn {
+  display: inline-block;
+  margin-top: 28rpx;
+  padding: 16rpx 44rpx;
+  border-radius: 999rpx;
+  background: linear-gradient(135deg, #c8452b, #dc6248);
+  color: #fff;
+  font-size: 25rpx;
+  font-weight: 600;
+}
+
+.load-more {
+  padding: 24rpx 0;
+  text-align: center;
+  font-size: 22rpx;
+  color: #b4a99b;
+}
+
+.bottom-space {
+  height: 40rpx;
+}

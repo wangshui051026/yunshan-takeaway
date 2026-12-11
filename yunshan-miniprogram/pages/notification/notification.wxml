@@ -1,0 +1,65 @@
+<view class="page">
+  <!-- 顶部：未读数 + 全部已读 -->
+  <view class="bar">
+    <view class="bar-left">
+      <text class="bar-title">消息</text>
+      <text wx:if="{{unread > 0}}" class="bar-badge">{{unread > 99 ? '99+' : unread}}</text>
+    </view>
+    <text class="bar-action" bindtap="onReadAll">全部已读</text>
+  </view>
+
+  <!-- 全部 / 未读 -->
+  <view class="tabs">
+    <view class="tab {{tab === 'all' ? 'is-on' : ''}}" data-tab="all" bindtap="onTab">全部</view>
+    <view class="tab {{tab === 'unread' ? 'is-on' : ''}}" data-tab="unread" bindtap="onTab">
+      未读{{unread > 0 ? '（' + unread + '）' : ''}}
+    </view>
+  </view>
+
+  <!-- 类型筛选 -->
+  <scroll-view class="chips" scroll-x enable-flex>
+    <view class="chip {{type === '' ? 'is-on' : ''}}" data-type="" bindtap="onType">不限类型</view>
+    <view class="chip {{type === '1' ? 'is-on' : ''}}" data-type="1" bindtap="onType">订单</view>
+    <view class="chip {{type === '2' ? 'is-on' : ''}}" data-type="2" bindtap="onType">优惠</view>
+    <view class="chip {{type === '3' ? 'is-on' : ''}}" data-type="3" bindtap="onType">系统</view>
+  </scroll-view>
+
+  <!-- 骨架 -->
+  <view wx:if="{{loading}}" class="sk-list">
+    <view wx:for="{{[1,2,3,4]}}" wx:key="*this" class="sk-row"></view>
+  </view>
+
+  <!-- 空态 -->
+  <view wx:elif="{{list.length === 0}}" class="empty">
+    <text class="empty-title">{{tab === 'unread' ? '没有未读消息' : '还没有消息'}}</text>
+    <text class="empty-sub">下单、领券、积分变动都会在这里通知你</text>
+    <view class="empty-btn" bindtap="goOrders">去看我的订单</view>
+  </view>
+
+  <!-- 列表 -->
+  <view wx:else class="list">
+    <view
+      wx:for="{{list}}"
+      wx:key="id"
+      class="item {{item.isRead ? 'is-read' : ''}}"
+      data-item="{{item}}"
+      bindtap="onOpen"
+    >
+      <view class="item-dot" wx:if="{{!item.isRead}}"></view>
+      <view class="item-body">
+        <view class="item-head">
+          <text class="item-type type-{{item.type}}">{{item.typeText}}</text>
+          <text class="item-time">{{item.timeText}}</text>
+        </view>
+        <text class="item-title">{{item.title}}</text>
+        <text wx:if="{{item.content}}" class="item-content">{{item.content}}</text>
+      </view>
+      <text wx:if="{{item.type === 1 && item.relatedId}}" class="item-arrow">›</text>
+    </view>
+  </view>
+
+  <view wx:if="{{loadingMore}}" class="load-more">加载中…</view>
+  <view wx:elif="{{noMore && list.length > 0}}" class="load-more">没有更多了</view>
+
+  <view class="bottom-space"></view>
+</view>

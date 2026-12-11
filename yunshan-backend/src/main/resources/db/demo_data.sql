@@ -286,3 +286,15 @@ SELECT d.id, CURDATE(),
 FROM dish d
 WHERE d.name IN ('宫保鸡丁', '红烧肉', '清炒时蔬', '麻婆豆腐', '米饭')
 ON DUPLICATE KEY UPDATE total_stock = VALUES(total_stock), sold_count = VALUES(sold_count), soldout = VALUES(soldout);
+
+-- ---------------------------------------------------------------------------
+-- 站内消息演示数据（W14）
+--
+-- 为什么需要：消息中心在全新部署时是空的，看不出这个页面长什么样。
+-- 三种类型各给一条，页面的类型标签、颜色区分、未读红点都能看到效果。
+-- ---------------------------------------------------------------------------
+INSERT INTO notification (user_id, type, title, content, read_flag, create_time) VALUES
+  (1, 1, '订单已完成',       '您的订单 YS202612110001 已送达，欢迎评价',        0, DATE_SUB(NOW(), INTERVAL 5 MINUTE)),
+  (1, 2, '您有一张券即将过期', '满 50 减 10 的券还有 2 天到期，别忘了用',        0, DATE_SUB(NOW(), INTERVAL 2 HOUR)),
+  (1, 3, '系统维护通知',      '今晚 23:00-24:00 系统升级，期间可能无法下单',    1, DATE_SUB(NOW(), INTERVAL 1 DAY)),
+  (2, 1, '订单已接单',       '商家已接单，正在为您准备',                    0, DATE_SUB(NOW(), INTERVAL 20 MINUTE));
