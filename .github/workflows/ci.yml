@@ -92,9 +92,12 @@ jobs:
         # 1) 覆盖上传目录 —— application.yml 里写死了本机 D:/ 路径，CI 上没有
         # 2) -B 让日志线性输出（方便看失败点）
         # 3) sms.require-issue=false 与 application-dev 保持一致，否则要先取验证码
+        # 用 verify 而不是 test：jacoco 的覆盖率门槛（行覆盖 >= 50%）
+        # 绑在 verify 阶段，只跑 test 的话这个门禁永远不会触发 ——
+        # 配了门槛却没人检查，等于没配。
         run: |
           mkdir -p "$RUNNER_TEMP/uploads"
-          mvn -B test \
+          mvn -B verify \
             -Dyunshan.image.upload-dir="$RUNNER_TEMP/uploads" \
             -Dyunshan.sms.require-issue=false
 
