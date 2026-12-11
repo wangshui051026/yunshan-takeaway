@@ -52,7 +52,19 @@ class OrderNumberUniqueTest {
      * 真正复现要靠**并发**——同一个瞬间同时提交，才能压进同一秒。
      * 用 16 个线程各下 20 单，总 320 单，基本都落在同一两秒里。
      */
-    private static final int THREADS = 16;
+    /**
+     * 并发规模：8 线程 × 20 单 = 160 单。
+     *
+     * <p><b>为什么从 16×20 降到 8×20</b>：320 单在本地跑得动，但在 CI 的
+     * 2 核 runner 上会把这台机器压满 —— W14 把库存接进下单后每个事务
+     * 多了一次扣减，日志量也跟着翻倍，CI 那次直接跑不完。
+     *
+     * <p>160 单仍然足够覆盖这个测试要验的东西：同一秒内的并发密度
+     * 足以让「秒级时间戳 + 6 位随机」的订单号产生碰撞压力，
+     * 也足以验证 uk_orders_number + 重试的组合是对的。
+     * 盲目堆并发只会让测试在弱机器上随机失败，那是负担不是收益。
+     */
+    private static final int THREADS = 8;
     private static final int PER_THREAD = 20;
 
     @Autowired

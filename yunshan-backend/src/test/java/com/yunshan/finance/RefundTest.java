@@ -62,6 +62,10 @@ class RefundTest {
 
     @BeforeEach
     void setUp() throws Exception {
+        // 本类只关心退款，不关心库存。显式把用到的菜设为不限量：
+        // W14 把库存接进下单后，前面测试残留的限量会让这里的下单被拒，
+        // 失败信息看起来像「退款坏了」，实际是「没菜可买」。
+        resetStockToUnlimited();
         shopToken = login("/api/shop/auth/login", "{\"username\":\"shop01\",\"password\":\"123456\"}");
         userToken = login("/api/user/auth/login", "{\"phone\":\"13800138000\",\"code\":\"1234\"}");
         seq = (int) (System.currentTimeMillis() % 100000);
@@ -242,6 +246,21 @@ class RefundTest {
     }
 
     // ---------------- 工具 ----------------
+
+    /**
+     * 把菜品 1 的今日库存设为不限量。
+     *
+     * <p>{@code total_stock = 0} 在库存模块里的语义就是「不限量」，
+     * 所以这条 UPDATE 不是在「清库存」，是在声明「这道菜随便买」。
+     */
+    private void resetStockToUnlimited() {
+        try {
+            jdbcTemplate.update("UPDATE dish_stock SET total_stock = 0, sold_count = 0, soldout = 0 "
+                    + "WHERE dish_id IN (1, 17, 18)");
+        } catch (Exception e) {
+            // 表不存在时忽略（纯财务测试不依赖库存模块）
+        }
+    }
 
     private String login(String url, String body) throws Exception {
         MvcResult result = mockMvc.perform(post(url).contentType(MediaType.APPLICATION_JSON).content(body))

@@ -71,8 +71,14 @@ public class TestDataCleaner {
         truncate("user_points");
 
         // 库存
+        //
+        // dish_stock 清空后，下一次 getOrInit 会按「不限量」重建 —— 这是对的默认值。
+        // 但有个时序坑：如果某个测试类在 @BeforeEach 里清表、接着在同一方法内
+        // 连下多单，中间设过的限量会一直累积到方法结束。
+        // 所以除了清表，还要显式把所有菜品重置为不限量（total_stock=0）。
         truncate("stock_soldout_record");
         truncate("dish_stock");
+        resetAllDishStockToUnlimited();
 
         // 预约与互动
         truncate("reservation");
@@ -100,6 +106,26 @@ public class TestDataCleaner {
         jdbc().update("DELETE FROM delivery_task WHERE rider_id IN "
                 + "(SELECT id FROM rider WHERE phone LIKE ?)", prefix + "%");
         jdbc().update("DELETE FROM rider WHERE phone LIKE ?", prefix + "%");
+    }
+
+    /**
+     * 把所有菜品的今日库存重置为「不限量」。
+     *
+     * <p>为什么需要：{@code dish_stock} 清空后由 {@code getOrInit} 按需重建，
+     * 重建时的默认值确实是不限量。但测试里可能存在「先设限量、再下单」
+     * 的组合，那些行一旦建出来就带着限量值。这个方法把已存在的行统一改回 0，
+     * 保证「清场后所有菜都能随便买」。
+     *
+     * <p>不删行只改值：删行会让并发下的 getOrInit 重新竞争建行，
+     * 反而增加死锁概率。
+     */
+    public int resetAllDishStockToUnlimited() {
+        try {
+            return jdbc().update("UPDATE dish_stock SET total_stock = 0, sold_count = 0, soldout = 0");
+        } catch (Exception e) {
+            System.err.println("[TestDataCleaner] 重置库存失败: " + e.getMessage());
+            return 0;
+        }
     }
 
     /**
