@@ -16,6 +16,7 @@
 | `mp_order_flow.js` | Node | 模拟器下单闭环（25 项） | 同上 |
 | `mp_preview.py` | Python 3 | WXSS→HTML 代理渲染截图 | 无头 Chrome |
 | `push_to_github.py` | Python 3 | 走 Git Data API 推仓库 | GitHub token |
+| `check_api_contract.py` | Python 3 | 前后端字段/路径一致性（零依赖，已接 CI） | 无 |
 
 ---
 
@@ -40,6 +41,35 @@
 - 前端断言 → 读 `pages/xxx/xxx.js` 的 `setData({...})`，看实际存了什么键
 - 后端断言 → 读 Controller 的 `@PostMapping` + Service 的 DTO 校验
 - 接口契约 → 读 `docs/api.md`，但它只写路径，**响应形状还是要看代码**
+
+---
+
+## 二之一、`check_api_contract.py`：把「猜字段名」这类错交给机器
+
+这个脚本是**唯一一个接进 CI 的诊断工具**，因为它零依赖、秒级、无副作用。
+
+### 它检什么
+
+| 类别 | 检法 | 误报 |
+|---|---|---|
+| `PATH` | 前端每个 `.get/.post` 路径能否在后端 `@XxxMapping` 里找到 | **零** |
+| `AUDIENCE` | 前端调的是不是自己那一端的接口（顾客端不应调 `/api/shop/**`） | **零** |
+| `FIELD` | 页面模板里 `{{ x.字段 }}` 的字段名是否出现在某个 VO/DTO | 有（启发式） |
+
+### 为什么 FIELD 类有误报还留着
+
+它首跑就抓到 `retention.rate` 应该是 `repeatRate` —— 后端给的是后者，
+页面读前者，那个百分比永远显示 0。这类错误**编译和测试都发现不了**。
+
+误报的是「页面自己拼的展示字段」（`length` / `hint` / `badge` 等），
+加进脚本的 `FRONTEND_OWN` 就安静了。宁可看几条噪音，也不要漏掉真错。
+
+### 什么时候跑
+
+- 改了任何 Controller 的 `@XxxMapping`
+- 改了任何 VO/DTO 的字段
+- 前端页面新读了一批字段
+- **提交前**（CI 也会跑）
 
 ---
 

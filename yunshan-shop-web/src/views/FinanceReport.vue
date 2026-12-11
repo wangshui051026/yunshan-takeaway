@@ -206,7 +206,7 @@
           </header>
           <div class="retention">
             <div class="ret-main">
-              <span class="ret-value serif">{{ retention.rate || 0 }}<span class="ret-unit">%</span></span>
+              <span class="ret-value serif">{{ retention.repeatRate || 0 }}<span class="ret-unit">%</span></span>
               <span class="ret-label">复购率</span>
             </div>
             <div class="ret-detail">

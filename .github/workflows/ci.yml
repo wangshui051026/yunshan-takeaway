@@ -74,6 +74,18 @@ jobs:
           mysql -h 127.0.0.1 -uroot -p123456 --default-character-set=utf8mb4 yunshan \
             -e "SELECT COUNT(*) AS tables_total FROM information_schema.tables WHERE table_schema='yunshan';"
 
+      # 前后端契约检查（W14）
+      #
+      # 为什么值得单独一步：这个项目在 W12 和 W14 两次因为「凭语义猜字段名」
+      # 翻车（共 9 处），全部是编译通过、构建通过、单元测试全绿，
+      # 但页面上显示 0 或空白。人眼发现不了，因为字段名"看起来就该叫这个"。
+      #
+      # 这个脚本纯静态扫描（控制器映射 vs 前端调用 / VO 字段 vs 页面读取），
+      # 不依赖任何服务，几秒跑完。PATH/AUDIENCE 类零误报，
+      # FIELD 类带白名单也有实际检出（首跑就抓到 retention.rate 应为 repeatRate）。
+      - name: Check frontend/backend contract
+        run: python3 tools/check_api_contract.py
+
       - name: Run tests
         working-directory: yunshan-backend
         # 三件事：
