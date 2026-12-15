@@ -72,7 +72,7 @@ scripts\reset-demo-data.cmd
 cd yunshan-backend
 mvn spring-boot:run          # 8080
 
-# 4. 全量测试（119 例，约 45 秒）
+# 4. 全量测试（262 例，约 90 秒）
 mvn test
 ```
 
