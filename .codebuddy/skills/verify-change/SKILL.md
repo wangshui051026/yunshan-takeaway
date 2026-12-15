@@ -42,7 +42,7 @@ git diff --stat
 | 只有文档 | 只需检查链接 |
 | 混合 | 对应的都跑 |
 
-**不要图省事「反正都跑一遍」**——后端测试要 45 秒，小程序走查要 2 分钟，
+**不要图省事「反正都跑一遍」**——后端测试要 90 秒，小程序走查要 2 分钟，
 跑不相关的会拖慢节奏，也会让人懒得跑。
 
 ---
@@ -165,7 +165,7 @@ cd /d/xxxxxxxxxxxxxxxxxx/yunshan-takeaway
 cmd.exe /c "scripts\reset-demo-data.cmd"
 ```
 
-期望最后一行：`OK: 15 tables + demo data restored.`
+期望最后一行：`OK: 33 tables + demo data restored`
 
 **所有验证脚本都会写库**（下单、支付、评价、删菜品）。不复位，
 下一轮跑测试就是脏数据。
@@ -213,7 +213,7 @@ git diff --cached | grep -iE "password=|ghp_|secret|BEGIN PRIVATE KEY" || echo "
 ```
 改了什么：<文件列表>
 验证结果：
-  - 后端测试：122 例，Fail 0，Err 0
+  - 后端测试：262 例，Fail 0，Err 0
   - 前端构建：shop OK / admin OK
   - 小程序：49/49 + 22/22 + 25/25
   - 数据已复位
