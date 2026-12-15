@@ -200,6 +200,7 @@ export PATH="/d/xxxxxxxxxxxxxxxxxx/jdk8/bin:/d/xxxxxxxxxxxxxxxxxx/apache-maven-3
 | 工程评审清单 | [`review/`](review/) |
 | 设计系统 token | [`docs/design-system.md`](docs/design-system.md) |
 | 扩展模块的并发/幂等规范 | [`review/checklists/extended.md`](review/checklists/extended.md) |
+| **各级 AGENTS.md 汇总**（13 份拼成一份，交作业 / 全量查阅用） | [`docs/AGENTS-汇总.md`](docs/AGENTS-汇总.md) |
 
 **不要凭猜测写代码**。上面这些文档里几乎每个反直觉的设计都有记录，
 先查再问再动手。
