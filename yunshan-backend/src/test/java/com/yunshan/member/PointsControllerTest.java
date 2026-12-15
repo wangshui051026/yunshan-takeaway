@@ -200,9 +200,19 @@ class PointsControllerTest {
         assertTrue(body.contains("验收调整") || body.contains("管理员调整"),
                 "流水里应该能查到这笔调整");
 
-        // 扣到负数被拒：先看当前余额，扣「余额 + 1」必然失败。
-        // 这里刻意不传超大负数 —— 那会先撞 DTO 的参数校验（400），
-        // 测不到「余额不足」这个业务分支。
+        // 扣到负数被拒。
+        //
+        // 这里有两个坑，都踩过：
+        //
+        // 1) 不能传超大负数（如 -99999999）—— 那会先撞 DTO 的参数校验（400），
+        //    测不到「余额不足」这个业务分支。
+        // 2) 不能传「余额 + 1」这种贴身数—— 从「读余额」到「发扣款」之间有窗口，
+        //    别的线程可能刚好给这个用户加了积分（积分补发定时任务就会），
+        //    于是「余额+1」变成了够扣，断言从 600 变 200。
+        //    CI 上真挂过这一次（时间更短、调度器更容易撞进这个窗口）。
+        //
+        // 所以取一个「明显超过任何可能的中间变化」的数：余额 + 1000。
+        // 即使期间补发了几百积分，也仍然超限；同时它远小于 DTO 的校验上限。
         MvcResult acc = mockMvc.perform(get("/api/user/points/account")
                         .header("Authorization", "Bearer " + userToken))
                 .andExpect(jsonPath("$.code").value(200))
@@ -213,7 +223,7 @@ class PointsControllerTest {
                         .header("Authorization", "Bearer " + adminToken)
                         .contentType(MediaType.APPLICATION_JSON)
                         .content("{\"userId\":" + userId + ",\"delta\":-"
-                                + (balance + 1) + ",\"reason\":\"扣穿测试\"}"))
+                                + (balance + 1000) + ",\"reason\":\"扣穿测试\"}"))
                 .andExpect(jsonPath("$.code").value(600));
     }
 

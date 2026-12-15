@@ -138,6 +138,15 @@
                         -Dyunshan.rate-limit.login-per-minute=10000
                         -Dyunshan.rate-limit.shop-login-per-minute=10000
                         -Dyunshan.rate-limit.admin-login-per-minute=10000
+                        <!--
+                            测试里把「积分补发」定时任务推到 24 小时后再跑。
+                            为什么：它启动 30 秒后先跑一次、之后每 60 秒扫一次，
+                            会给「已支付但没发积分」的订单补发积分。
+                            测试跑到一半被它改了余额 → 断言「扣到负数被拒」失败
+                            （CI 上真挂过 1 例，本地是运气好没撞上）。
+                        -->
+                        -Dyunshan.points.settle-initial-delay-ms=86400000
+                        -Dyunshan.points.settle-interval-ms=86400000
                     </argLine>
                 </configuration>
             </plugin>
