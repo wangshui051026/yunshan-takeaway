@@ -10,24 +10,48 @@
 
 ```
 com.yunshan
-├── common/          公共设施（无业务）
+├── common/          公共设施（无业务）← 有独立 AGENTS.md
 │   ├── aspect/      切面：ShopAuditAspect（商家写操作审计）
 │   ├── cache/       CacheAsideReader（通用缓存 + 30s 熔断）
 │   ├── config/      Jackson / MyBatis-Plus / Web / CORS
 │   ├── exception/   BusinessException + GlobalExceptionHandler
 │   ├── interceptor/ JWT 拦截器（三端受众隔离）
 │   ├── result/      Result<T> + ErrorCode
-│   ├── security/    JwtUtils
-│   └── util/        MoneyUtils / CursorUtils
-├── security/        当前登录主体（LoginContext）
+│   ├── security/    RateLimiter（JwtTokenProvider 在 security/ 包）
+│   ├── constant/    OrderStatus（7 态矩阵）
+│   ├── vo/          CursorPage / LoginVO
+│   └── util/        MoneyUtils / CursorUtils / MaskUtils
+├── security/        登录主体与 JWT（Audience / JwtTokenProvider / LoginContext）
 ├── admin/           后台端：controller / service / mapper / entity / dto / vo
 ├── shop/            商家端：同上
 ├── user/            顾客端：同上
-├── payment/         支付流水（独立模块，被 user 与 shop 共用）
+├── payment/         支付流水（user 与 shop 共用）← 有独立 AGENTS.md
 ├── mock/            MockPayComponent（本地模拟支付网关）
 ├── scheduler/       定时任务（超时未支付自动取消）
-└── websocket/       OrderNotifier（来单推送）
+└── websocket/       OrderNotifier（来单推送）← 有独立 AGENTS.md
 ```
+
+### 包级规约索引
+
+改哪个包，先读那个包的 `AGENTS.md`（共 9 份）：
+
+| 包 | 规约 |
+|---|---|
+| `common/` | [`src/main/java/com/yunshan/common/AGENTS.md`](src/main/java/com/yunshan/common/AGENTS.md) |
+| `payment/` | [`src/main/java/com/yunshan/payment/AGENTS.md`](src/main/java/com/yunshan/payment/AGENTS.md) |
+| `websocket/` | [`src/main/java/com/yunshan/websocket/AGENTS.md`](src/main/java/com/yunshan/websocket/AGENTS.md) |
+| `marketing/` | [`src/main/java/com/yunshan/marketing/AGENTS.md`](src/main/java/com/yunshan/marketing/AGENTS.md) |
+| `member/` | [`src/main/java/com/yunshan/member/AGENTS.md`](src/main/java/com/yunshan/member/AGENTS.md) |
+| `stock/` | [`src/main/java/com/yunshan/stock/AGENTS.md`](src/main/java/com/yunshan/stock/AGENTS.md) |
+| `delivery/` | [`src/main/java/com/yunshan/delivery/AGENTS.md`](src/main/java/com/yunshan/delivery/AGENTS.md) |
+| `engage/` | [`src/main/java/com/yunshan/engage/AGENTS.md`](src/main/java/com/yunshan/engage/AGENTS.md) |
+| `finance/` | [`src/main/java/com/yunshan/finance/AGENTS.md`](src/main/java/com/yunshan/finance/AGENTS.md) |
+
+**为什么基础包也要单独写**：`common/` 是 189 个接口的底座
+（拦截器、异常包装、缓存熔断、金额工具都在这里），
+只在目录树里出现一行，等于没有「改之前必须读」的落点。
+
+---
 
 ### 三条分层纪律
 
