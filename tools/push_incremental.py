@@ -153,20 +153,31 @@ def main():
         if i % 10 == 0 or i == len(changed):
             print('  %d/%d' % (i, len(changed)))
 
-    # 组装整棵 tree：远端有的复用，改过的用新 sha
+    # 用 base_tree 增量提交：只给「上传过的」条目，GitHub 基于 base_tree 合并。
+    #
+    # 为什么不用「整棵 tree」：669 项的全量 tree 在 GitHub 上会 422
+    # （input was too large to process）—— 项目变大后这条路走不通了。
+    # base_tree + 变更条目只需要几个 item，稳定得多。
+    base_tree_sha = None
+    if parent:
+        base_tree_sha = api('/repos/%s/%s/git/commits/%s' % (owner, repo, parent), token)['tree']['sha']
     tree_items = []
-    for rel, sha in files:
-        final_sha = uploaded.get(rel) or remote.get(rel) or sha
+    for rel, _sha in files:
+        if rel not in uploaded:
+            continue
         full = os.path.join(REPO_ROOT, rel.replace('/', os.sep))
         tree_items.append({
             'path': rel,
             'mode': '100755' if os.access(full, os.X_OK) else '100644',
             'type': 'blob',
-            'sha': final_sha,
+            'sha': uploaded[rel],
         })
 
-    print('创建 tree（%d 项）…' % len(tree_items))
-    tree = api('/repos/%s/%s/git/trees' % (owner, repo), token, 'POST', {'tree': tree_items})
+    print('创建 tree（%d 项，base_tree 增量）…' % len(tree_items))
+    tree_payload = {'tree': tree_items}
+    if base_tree_sha:
+        tree_payload['base_tree'] = base_tree_sha
+    tree = api('/repos/%s/%s/git/trees' % (owner, repo), token, 'POST', tree_payload)
 
     msg = git('log', '-1', '--pretty=%B').decode('utf-8', 'replace').strip()
     payload = {'message': msg, 'tree': tree['sha']}

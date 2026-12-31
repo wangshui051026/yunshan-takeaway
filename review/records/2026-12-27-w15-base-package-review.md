@@ -4,7 +4,8 @@
 - **评审层级：L2 交叉评审**（单人项目，按 `docs/L2交叉评审流程.md` 走 PR）
 - 评审人：同一人，以审查者身份在 PR 的 Files changed 界面复核
 - 改动范围：3 份新增包级规约 + 2 份规约索引更新 + 1 份流程定义 + 本记录
-- PR：见本文件第七节
+- PR：#1（`review/w15-base-package-rules` → `master`）
+- 合并 commit：`268dcd6`
 - 触发原因：AI 代理规约覆盖有盲区 —— `payment/` `websocket/` `common/`
   是所有业务模块的底座，却只在目录树里出现一行，没有「改之前必须读」的落点
 
@@ -91,9 +92,12 @@ PR 描述里的「审查者视角三个问题」是本流程新加的，
 
 ## 七、PR 与合并
 
-- PR 编号：见 `docs/L2交叉评审流程.md` 执行后补
+- PR 编号：**#1** —— https://github.com/wangshui051026/yunshan-takeaway/pull/1
+- 分支：`review/w15-base-package-rules` → `master`
 - 合并方式：merge commit（保留 PR 关联，作为 L2 证据）
-- 合并后本记录的 commit 字段填合并 commit 的 sha
+- 合并 commit：`268dcd6`
+- 审查方式：以审查者身份在 PR 的 Files changed 界面逐文件复核，
+  三个问题的回答见本记录第四节
 
 ---
 

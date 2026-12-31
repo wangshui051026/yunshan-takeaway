@@ -4,7 +4,7 @@
 |---|---|---|---|---|
 | 2026-12-08 | 订单号同秒碰撞修复 | backend / testing / release | PASS | `fe30daa` |
 | 2026-12-08 | 小程序三层走查 | miniprogram / testing | PASS | `bac3af5` |
-| 2026-12-27 | W15 基础包规约与 L2 流程（**L2 交叉评审**） | release / backend | PASS | PR 合并后补 |
+| 2026-12-27 | W15 基础包规约与 L2 流程（**L2 交叉评审**，PR #1） | release / backend | PASS | `268dcd6` |
 
 ---
 

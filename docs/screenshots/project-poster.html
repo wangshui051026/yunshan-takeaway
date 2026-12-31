@@ -1,0 +1,283 @@
+<!DOCTYPE html>
+<html lang="zh-CN"><head><meta charset="utf-8">
+<style>
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  :root {
+    --ink-900:#14110e; --ink-800:#241f1a; --ink-700:#3a332c;
+    --ink-600:#554c42; --ink-500:#6e6459; --ink-400:#8c8175; --ink-300:#b4a99b;
+    --paper:#faf7f2; --paper-deep:#f3ede4; --surface:#ffffff; --surface-2:#f7f2ea;
+    --line:#e8ded0; --line-soft:#f0e8dc; --line-strong:#d8cab6;
+    --ember-700:#96301c; --ember-600:#b03a22; --ember-500:#c8452b; --ember-400:#dc6248;
+    --ember-100:#f8e4dc; --ember-050:#fdf2ed;
+    --ok:#2f7d4f; --ok-bg:#e8f3ea;
+  }
+  body {
+    width:1600px; background:var(--paper); color:var(--ink-800);
+    font-family:"Microsoft YaHei","PingFang SC","Segoe UI",sans-serif;
+    -webkit-font-smoothing:antialiased;
+  }
+  .poster { width:1600px; padding:0 0 44px; position:relative; overflow:hidden; }
+
+  /* ---------- 顶部深色控制带 ---------- */
+  .hero {
+    position:relative; background:linear-gradient(135deg,#14110e 0%,#241d15 52%,#3a2b1c 100%);
+    padding:64px 80px 58px; color:#f6f1e8; overflow:hidden;
+  }
+  .glow {
+    position:absolute; inset:-45% -18% auto auto; width:820px; height:820px;
+    background:radial-gradient(circle,rgba(200,69,43,.42),transparent 66%); pointer-events:none;
+  }
+  .lines {
+    position:absolute; inset:0; pointer-events:none;
+    background-image:repeating-linear-gradient(115deg,rgba(255,255,255,.028) 0 1px,transparent 1px 22px);
+  }
+  .brandline { position:relative; display:flex; align-items:center; gap:18px; margin-bottom:42px; }
+  .mark {
+    width:64px; height:64px; border-radius:18px; background:var(--ember-500);
+    display:flex; align-items:center; justify-content:center;
+    font-size:30px; font-weight:700; letter-spacing:-2px; color:#fff;
+    box-shadow:0 10px 30px -8px rgba(200,69,43,.7);
+  }
+  .brand-cn { font-size:25px; font-weight:650; letter-spacing:.14em; }
+  .brand-en { font-size:12.5px; color:rgba(246,241,232,.5); letter-spacing:.22em; margin-top:5px; }
+  .badge-top {
+    margin-left:auto; padding:9px 18px; border-radius:99px;
+    border:1px solid rgba(255,255,255,.2); background:rgba(255,255,255,.06);
+    font-size:12.5px; color:rgba(246,241,232,.75); letter-spacing:.06em;
+  }
+
+  h1 { position:relative; font-size:66px; font-weight:700; letter-spacing:-.02em; line-height:1.14; }
+  h1 em { font-style:normal; color:var(--ember-400); }
+  .sub { position:relative; margin-top:20px; font-size:19px; color:rgba(246,241,232,.62); line-height:1.7; max-width:1080px; }
+
+  /* 6 个核心指标 */
+  .kpis { position:relative; display:grid; grid-template-columns:repeat(6,1fr); gap:1px;
+          margin-top:52px; background:rgba(255,255,255,.11); border-radius:16px; overflow:hidden; }
+  .kpi { padding:22px 20px 20px; background:rgba(16,13,10,.62); }
+  .kpi-v { font-size:37px; font-weight:700; line-height:1.05; letter-spacing:-.02em;
+           font-variant-numeric:tabular-nums; }
+  .kpi-v small { font-size:16px; font-weight:500; color:rgba(246,241,232,.6); margin-left:3px; }
+  .kpi-l { margin-top:9px; font-size:12.5px; color:rgba(246,241,232,.55); letter-spacing:.04em; }
+  .kpi-f { margin-top:5px; font-size:11.5px; color:rgba(246,241,232,.38); }
+  .kpi.hi .kpi-v { color:#ee9b7f; }
+
+  /* ---------- 通用区块 ---------- */
+  .sec { padding:58px 80px 0; }
+  .sec-head { display:flex; align-items:baseline; gap:16px; margin-bottom:26px; }
+  .sec-no { font-size:13px; color:var(--ember-500); font-weight:700; letter-spacing:.16em; }
+  .sec-t { font-size:29px; font-weight:650; letter-spacing:-.01em; }
+  .sec-d { font-size:14px; color:var(--ink-400); margin-left:auto; }
+
+  .card { background:var(--surface); border-radius:18px; padding:30px 32px;
+          box-shadow:0 10px 34px -22px rgba(20,17,14,.45), inset 0 0 0 1px var(--line-soft); }
+
+  /* ---------- 三端架构 ---------- */
+  .arch { display:grid; grid-template-columns:repeat(3,1fr); gap:18px; }
+  .arch-c { background:var(--surface); border-radius:18px; overflow:hidden;
+            box-shadow:0 10px 34px -22px rgba(20,17,14,.4), inset 0 0 0 1px var(--line-soft); }
+  .arch-h { padding:22px 26px 18px; color:#f6f1e8; position:relative; overflow:hidden; }
+  .arch-c:nth-child(1) .arch-h { background:linear-gradient(135deg,#1b1712,#33251a); }
+  .arch-c:nth-child(2) .arch-h { background:linear-gradient(135deg,#3a2b1c,#6a3a22); }
+  .arch-c:nth-child(3) .arch-h { background:linear-gradient(135deg,#241d15,#4a3524); }
+  .arch-port { font-size:11.5px; letter-spacing:.16em; color:rgba(246,241,232,.5); }
+  .arch-name { font-size:23px; font-weight:650; margin-top:7px; }
+  .arch-stack { font-size:12.5px; color:rgba(246,241,232,.62); margin-top:6px; }
+  .arch-b { padding:20px 26px 24px; }
+  .arch-b ul { list-style:none; }
+  .arch-b li { font-size:13.5px; color:var(--ink-700); line-height:1.85;
+               padding-left:16px; position:relative; }
+  .arch-b li::before { content:""; position:absolute; left:0; top:11px;
+                       width:6px; height:6px; border-radius:50%; background:var(--ember-400); }
+  .arch-foot { margin-top:16px; padding-top:14px; border-top:1px solid var(--line-soft);
+               display:flex; justify-content:space-between; font-size:12px; color:var(--ink-400); }
+  .arch-foot b { color:var(--ink-700); font-weight:600; }
+
+  /* ---------- 六个模块 ---------- */
+  .mods { display:grid; grid-template-columns:repeat(3,1fr); gap:16px; }
+  .mod { background:var(--surface); border-radius:15px; padding:22px 24px;
+         box-shadow:0 8px 26px -20px rgba(20,17,14,.4), inset 0 0 0 1px var(--line-soft);
+         position:relative; overflow:hidden; }
+  .mod::before { content:""; position:absolute; left:0; top:0; bottom:0; width:3px; background:var(--ember-500); }
+  .mod:nth-child(2)::before,.mod:nth-child(5)::before { background:#c8a24a; }
+  .mod:nth-child(3)::before,.mod:nth-child(6)::before { background:#7d9a8b; }
+  .mod-t { font-size:17.5px; font-weight:650; }
+  .mod-en { font-size:11px; color:var(--ink-300); letter-spacing:.12em; margin-top:3px; }
+  .mod-d { font-size:12.8px; color:var(--ink-600); line-height:1.7; margin-top:11px; }
+  .mod-tag { display:inline-block; margin-top:12px; padding:4px 10px; border-radius:6px;
+             background:var(--ember-050); color:var(--ember-700); font-size:11.5px; }
+  .mod-tag.g { background:#f3f6ec; color:#5c7245; }
+  .mod-tag.b { background:#eef4f8; color:#2f5d7d; }
+
+  /* ---------- 质量保障 ---------- */
+  .quality { display:grid; grid-template-columns:1.15fr .85fr; gap:18px; }
+  .qlist { display:grid; grid-template-columns:1fr 1fr; gap:1px; background:var(--line-soft);
+           border-radius:14px; overflow:hidden; }
+  .q { background:var(--surface); padding:17px 20px; }
+  .q-t { font-size:13.5px; font-weight:650; color:var(--ink-800); }
+  .q-d { font-size:12px; color:var(--ink-400); line-height:1.6; margin-top:5px; }
+  .q-n { font-size:22px; font-weight:700; color:var(--ember-500); font-variant-numeric:tabular-nums; }
+  .iron { background:linear-gradient(135deg,#1b1712,#33251a); color:#f6f1e8;
+          border-radius:14px; padding:26px 28px; }
+  .iron h3 { font-size:19px; font-weight:650; }
+  .iron p { font-size:12.5px; color:rgba(246,241,232,.55); margin-top:6px; line-height:1.6; }
+  .iron ol { margin-top:18px; padding-left:0; list-style:none; counter-reset:r; }
+  .iron li { counter-increment:r; font-size:13.2px; line-height:1.75;
+             padding:10px 0 10px 34px; position:relative; border-bottom:1px solid rgba(255,255,255,.08); }
+  .iron li:last-child { border-bottom:0; }
+  .iron li::before { content:counter(r,decimal-leading-zero); position:absolute; left:0;
+                     color:var(--ember-400); font-size:12px; font-weight:700; top:9px; }
+
+  /* ---------- 底部条 ---------- */
+  .footer { margin:44px 80px 0; padding:30px 34px; border-radius:18px;
+            background:linear-gradient(135deg,#1b1712,#3a2b1c); color:#f6f1e8;
+            display:flex; align-items:center; gap:34px; position:relative; overflow:hidden; }
+  .footer::after { content:""; position:absolute; right:-60px; top:-160px; width:420px; height:420px;
+                   background:radial-gradient(circle,rgba(200,69,43,.3),transparent 68%); }
+  .f-l { font-size:21px; font-weight:650; letter-spacing:.02em; }
+  .f-s { font-size:12.5px; color:rgba(246,241,232,.55); margin-top:6px; }
+  .f-r { margin-left:auto; text-align:right; position:relative; z-index:1; }
+  .f-repo { font-size:13px; color:rgba(246,241,232,.8); font-family:Consolas,monospace; }
+  .f-ci { display:inline-block; margin-top:9px; padding:6px 14px; border-radius:99px;
+          background:rgba(143,212,168,.14); border:1px solid rgba(143,212,168,.3);
+          color:#8fd4a8; font-size:12px; }
+</style></head>
+<body>
+<div class="poster">
+
+  <!-- ============ 顶部 ============ -->
+  <div class="hero">
+    <span class="glow"></span><span class="lines"></span>
+    <div class="brandline">
+      <div class="mark">云膳</div>
+      <div>
+        <div class="brand-cn">云膳外卖</div>
+        <div class="brand-en">YUNSHAN TAKEAWAY · 课程设计级三端系统</div>
+      </div>
+      <div class="badge-top">软件工程课程设计 · 全链路真实可跑</div>
+    </div>
+
+    <h1>看得见每一单<br>才管得住<em>一间店</em></h1>
+    <p class="sub">顾客小程序点餐 → 商家端接单派送 → 后台端监管审计。
+       后端单体 + 三个前端，模拟支付、WebSocket 来单提醒、七态订单流转、审计日志全部打通，
+       不是玩具 Demo。</p>
+
+    <div class="kpis">
+      <div class="kpi hi"><div class="kpi-v">57,999<small>行</small></div><div class="kpi-l">主代码规模</div><div class="kpi-f">后端 / 双 Web 端 / 小程序 / SQL</div></div>
+      <div class="kpi"><div class="kpi-v">189<small>个</small></div><div class="kpi-l">HTTP 接口</div><div class="kpi-f">三端受众独立鉴权</div></div>
+      <div class="kpi"><div class="kpi-v">262<small>例</small></div><div class="kpi-l">自动化用例</div><div class="kpi-f">Fail 0 / Err 0</div></div>
+      <div class="kpi"><div class="kpi-v">33<small>张</small></div><div class="kpi-l">数据库表</div><div class="kpi-f">16 基础 + 17 扩展</div></div>
+      <div class="kpi"><div class="kpi-v">66<small>%</small></div><div class="kpi-l">行覆盖率</div><div class="kpi-f">JaCoCo 门禁 50%</div></div>
+      <div class="kpi"><div class="kpi-v">16<small>份</small></div><div class="kpi-l">AGENTS.md</div><div class="kpi-f">根 / 端 / 包三级规约</div></div>
+    </div>
+  </div>
+
+  <!-- ============ 三端架构 ============ -->
+  <div class="sec">
+    <div class="sec-head"><span class="sec-no">01</span><span class="sec-t">三端架构 · 各司其职</span>
+      <span class="sec-d">路径前缀即受众，跨端令牌一律 401</span></div>
+    <div class="arch">
+      <div class="arch-c">
+        <div class="arch-h"><div class="arch-port">/api/user/** · 顾客端</div>
+          <div class="arch-name">微信小程序</div><div class="arch-stack">原生 WXML / WXSS / rpx · 14 页</div></div>
+        <div class="arch-b"><ul>
+          <li>手机号 + 验证码登录，固定码 1234</li>
+          <li>菜单：菜品/套餐混排，评分与评价</li>
+          <li>购物车 → 提交订单 → 模拟支付</li>
+          <li>订单游标分页、整单评价、地址管理</li>
+          <li>领券中心 / 积分 / 收藏 / 消息中心</li>
+        </ul><div class="arch-foot"><span>页面 <b>14 个</b></span><span>鉴权 <b>Audience.USER</b></span></div></div>
+      </div>
+      <div class="arch-c">
+        <div class="arch-h"><div class="arch-port">/api/shop/** · 商家端 :8081</div>
+          <div class="arch-name">商家工作台</div><div class="arch-stack">Vue 2.6 + vue-router 3 · 9 页</div></div>
+        <div class="arch-b"><ul>
+          <li>实时来单 WebSocket，在线时不轮询</li>
+          <li>菜品/套餐 CRUD、上下架、口味管理</li>
+          <li>订单状态流转：接单 → 派送 → 完成</li>
+          <li>经营统计、财务报表、CSV 导出</li>
+          <li>优惠券 / 库存沽清 / 骑手配送</li>
+        </ul><div class="arch-foot"><span>页面 <b>9 个</b></span><span>鉴权 <b>Audience.SHOP</b></span></div></div>
+      </div>
+      <div class="arch-c">
+        <div class="arch-h"><div class="arch-port">/api/admin/** · 后台端 :8082</div>
+          <div class="arch-name">运营控制台</div><div class="arch-stack">Vue 2.6 + vue-router 3 · 8 页</div></div>
+        <div class="arch-b"><ul>
+          <li>总览：4 指标 + 7 日趋势 + 热销</li>
+          <li>全量订单监控、菜品/套餐审核（只读）</li>
+          <li>运营监控：配送/库存/收款三线</li>
+          <li>会员积分与等级、账号权限（仅超管）</li>
+          <li>操作日志，带 source 区分商家/后台</li>
+        </ul><div class="arch-foot"><span>页面 <b>8 个</b></span><span>鉴权 <b>Audience.ADMIN</b></span></div></div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ============ 六个业务模块 ============ -->
+  <div class="sec">
+    <div class="sec-head"><span class="sec-no">02</span><span class="sec-t">六大业务模块 · 经营闭环</span>
+      <span class="sec-d">每个模块都有独立规约、测试与真实页面</span></div>
+    <div class="mods">
+      <div class="mod"><div class="mod-t">优惠券营销</div><div class="mod-en">MARKETING</div>
+        <div class="mod-d">券模板 / 领券 / 核销 / 退款回退。CAS 扣发行量 + FOR UPDATE 校验限领 + 唯一索引兜底，三层防超发。</div>
+        <span class="mod-tag">2,662 行 · 3 个测试类</span></div>
+      <div class="mod"><div class="mod-t">会员积分</div><div class="mod-en">MEMBER</div>
+        <div class="mod-d">发放 / 抵扣 / 等级 / 兑换。唯一索引防重复发分，扣减走 balance 条件更新，退款只扣回剩余不扣成负数。</div>
+        <span class="mod-tag g">3,067 行 · 5 档等级</span></div>
+      <div class="mod"><div class="mod-t">库存沽清</div><div class="mod-en">STOCK</div>
+        <div class="mod-d">日库存 / 沽清 / 低库存预警。下单占库存、取消归还、套餐展开成子菜，按 dishId 排序加锁防死锁。</div>
+        <span class="mod-tag b">2,111 行 · 原子 SQL</span></div>
+      <div class="mod"><div class="mod-t">骑手配送</div><div class="mod-en">DELIVERY</div>
+        <div class="mod-d">骑手 / 派单 / 状态机 / 轨迹。自动挑在手最少的骑手，抢运力失败会回滚，送达 CAS 防重复计数。</div>
+        <span class="mod-tag">2,513 行 · 5 态流转</span></div>
+      <div class="mod"><div class="mod-t">互动与预约</div><div class="mod-en">ENGAGE</div>
+        <div class="mod-d">预约单 / 收藏 / 浏览历史 / 站内消息。配额 FOR UPDATE 二次校验，收藏幂等，历史 upsert 不刷屏。</div>
+        <span class="mod-tag g">2,625 行 · 4 类互动</span></div>
+      <div class="mod"><div class="mod-t">财务对账</div><div class="mod-en">FINANCE</div>
+        <div class="mod-d">退款 / 日对账 / 12 类经营报表 / CSV 导出。区分两个唯一键，封账后拒绝重算，趋势只查天粒度。</div>
+        <span class="mod-tag b">3,643 行 · 12 条报表 SQL</span></div>
+    </div>
+  </div>
+
+  <!-- ============ 质量保障 ============ -->
+  <div class="sec">
+    <div class="sec-head"><span class="sec-no">03</span><span class="sec-t">工程质量 · 不是写完就算</span>
+      <span class="sec-d">262 例测试 · CI 门禁 · 三级评审</span></div>
+    <div class="quality">
+      <div class="card">
+        <div class="qlist">
+          <div class="q"><div class="q-n">262</div><div class="q-t">MockMvc 真实接口测试</div><div class="q-d">连真实 MySQL，不用 @MockBean；并发场景用 CountDownLatch 真并发</div></div>
+          <div class="q"><div class="q-n">66.1%</div><div class="q-t">JaCoCo 行覆盖率</div><div class="q-d">verify 阶段 50% 门禁，CI 上真实生效</div></div>
+          <div class="q"><div class="q-n">153</div><div class="q-t">评审检查项</div><div class="q-d">8 份清单，按改动范围按需加载，release 必过</div></div>
+          <div class="q"><div class="q-n">0</div><div class="q-t">前后端契约不一致</div><div class="q-d">check_api_contract.py 静态比对 189 映射 / 96 调用，已接 CI</div></div>
+          <div class="q"><div class="q-n">16</div><div class="q-t">AGENTS.md 规约</div><div class="q-d">根级 1 + 二级 6 + 包级 9，改哪个模块先读哪个</div></div>
+          <div class="q"><div class="q-n">3</div><div class="q-t">自编 Skill</div><div class="q-d">verify-change / trace-bug / mp-walkthrough，含 references</div></div>
+        </div>
+      </div>
+      <div class="iron">
+        <h3>六条不可妥协的铁律</h3>
+        <p>不是文档口号，每一条都有代码或测试兜着</p>
+        <ol>
+          <li>金额只信后端，前端传值仅做篡改检测</li>
+          <li>状态只走 CAS，禁止先查后改</li>
+          <li>幂等靠唯一索引，不靠先查后插</li>
+          <li>空串必须转 null，唯一索引列尤其如此</li>
+          <li>新接口必须同时写测试</li>
+          <li>测试会写库，跑完必须复位</li>
+        </ol>
+      </div>
+    </div>
+  </div>
+
+  <!-- ============ 底部 ============ -->
+  <div class="footer">
+    <div>
+      <div class="f-l">71 次提交 · 一套可复现的工程方法</div>
+      <div class="f-s">JDK 8 · Spring Boot 2.7.18 · MyBatis-Plus 3.5.3 · MySQL 8 · Redis · Vue 2.6</div>
+    </div>
+    <div class="f-r">
+      <div class="f-repo">github.com/wangshui051026/yunshan-takeaway</div>
+      <div><span class="f-ci">● CI 全绿 · 262 例通过</span></div>
+    </div>
+  </div>
+</div>
+</body></html>
