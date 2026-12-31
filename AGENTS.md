@@ -185,6 +185,19 @@ export PATH="/d/xxxxxxxxxxxxxxxxxx/jdk8/bin:/d/xxxxxxxxxxxxxxxxxx/apache-maven-3
 **这六个模块的风险集中在并发扣减、幂等、口径一致三类**，
 与基础 CRUD 不同，改之前务必先读对应规约。
 
+### 后端基础包（W15 补规约）
+
+| 包 | 规约 | 管什么 |
+|---|---|---|
+| 公共设施 | [`common/AGENTS.md`](yunshan-backend/src/main/java/com/yunshan/common/AGENTS.md) | 拦截器/异常/缓存/金额工具/分页/审计，16 个文件 1102 行 |
+| 支付流水 | [`payment/AGENTS.md`](yunshan-backend/src/main/java/com/yunshan/payment/AGENTS.md) | `payment_record`，一单只付一次的唯一索引 |
+| WebSocket | [`websocket/AGENTS.md`](yunshan-backend/src/main/java/com/yunshan/websocket/AGENTS.md) | 来单推送，afterCommit + SHOP 受众鉴权 |
+
+**为什么单独补**：这三个包是所有业务模块的底座，
+之前只在 `yunshan-backend/AGENTS.md` 的目录树里出现一行，
+没有「改之前必须读」的落点。现在从 6 个扩展模块 + 3 个基础包 = 9 个包级规约，
+加上 6 份二级规约与 1 份根规约，共 **16 份 AGENTS.md**。
+
 ---
 
 ## 六、需要更多上下文时按需加载
